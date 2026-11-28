@@ -1018,7 +1018,7 @@ body.mivo-no-ambient .np-backdrop:after{display:none!important}
 <input class="modal-input" id="playlistNameInput" type="text" maxlength="48" placeholder="Например, Ночной город" autocomplete="off">
 <div class="modal-counter"><span>Название плейлиста</span><span id="playlistNameCount">0 / 48</span></div>
 <div class="modal-actions"><button class="modal-cancel" id="playlistCancel" type="button">ОТМЕНА</button><button class="modal-create" id="playlistCreate" type="button">СОЗДАТЬ</button></div>
-</div></div><div class="mivo-modal" id="customizeModal" aria-hidden="true"><div class="modal-card customize-card"><div class="modal-kicker">MIVO / ТВОЁ ПРОСТРАНСТВО</div><h3>Настрой свою MIVO</h3><p>Выбери атмосферу, цвет и плотность карточек. Настройки сохранятся на этом устройстве.</p><label class="custom-label">Атмосфера</label><select class="modal-input" id="themeSelect"><option value="aurora">Ледяное сияние</option><option value="violet">Фиолетовый космос</option><option value="sunset">Тёплый закат</option><option value="ocean">Океан</option><option value="mono">Чёрно-белая классика</option></select><label class="custom-label">Свой цвет акцента</label><input class="modal-input color-input" id="accentPicker" type="color" value="#b99cff"><label class="custom-label">Вид карточек</label><select class="modal-input" id="densitySelect"><option value="comfortable">Просторные</option><option value="compact">Компактные</option></select><div class="modal-actions"><button class="modal-cancel" id="resetCustomize">СБРОСИТЬ</button><button class="modal-create" id="saveCustomize">СОХРАНИТЬ</button></div></div></div><div class="mivo-modal action-modal" id="actionModal" aria-hidden="true"><div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="actionTitle"><div class="modal-kicker">MIVO / ДЕЙСТВИЕ</div><h3 id="actionTitle">Подтверждение</h3><p id="actionMessage"></p><input class="modal-input" id="actionInput" type="text" maxlength="48" autocomplete="off"><div class="modal-actions"><button class="modal-cancel" id="actionCancel" type="button">ОТМЕНА</button><button class="modal-create" id="actionAccept" type="button">ПОДТВЕРДИТЬ</button></div></div></div><div class="lyrics-modal" id="lyricsModal" aria-hidden="true"><div class="lyrics-panel"><div class="lyrics-head"><div><div class="modal-kicker">MIVO / ТЕКСТ ПЕСНИ</div><h3 id="lyricsTrackTitle">Текст композиции</h3><p id="lyricsTrackArtist"></p></div><button id="closeLyrics" type="button">×</button></div><div class="lyrics-content" id="lyricsContent"><div class="lyrics-loading">Выбери композицию, чтобы найти её текст.</div></div><div class="lyrics-foot">Текст доступен не для каждой песни. Источник — открытая база LRCLIB.</div></div></div><div class="toast" id="toast"></div>
+</div></div><div class="mivo-modal" id="customizeModal" aria-hidden="true"><div class="modal-card customize-card"><div class="modal-kicker">MIVO / ТВОЁ ПРОСТРАНСТВО</div><h3>Настрой свою MIVO</h3><p>Выбери атмосферу, цвет и плотность карточек. Настройки сохранятся на этом устройстве.</p><label class="custom-label">Атмосфера</label><select class="modal-input" id="themeSelect"><option value="aurora">Ледяное сияние</option><option value="violet">Фиолетовый космос</option><option value="sunset">Тёплый закат</option><option value="ocean">Океан</option><option value="mono">Чёрно-белая классика</option></select><label class="custom-label">Свой цвет акцента</label><input class="modal-input color-input" id="accentPicker" type="color" value="#ffffff"><label class="custom-label">Вид карточек</label><select class="modal-input" id="densitySelect"><option value="comfortable">Просторные</option><option value="compact">Компактные</option></select><div class="modal-actions"><button class="modal-cancel" id="resetCustomize">СБРОСИТЬ</button><button class="modal-create" id="saveCustomize">СОХРАНИТЬ</button></div></div></div><div class="mivo-modal action-modal" id="actionModal" aria-hidden="true"><div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="actionTitle"><div class="modal-kicker">MIVO / ДЕЙСТВИЕ</div><h3 id="actionTitle">Подтверждение</h3><p id="actionMessage"></p><input class="modal-input" id="actionInput" type="text" maxlength="48" autocomplete="off"><div class="modal-actions"><button class="modal-cancel" id="actionCancel" type="button">ОТМЕНА</button><button class="modal-create" id="actionAccept" type="button">ПОДТВЕРДИТЬ</button></div></div></div><div class="lyrics-modal" id="lyricsModal" aria-hidden="true"><div class="lyrics-panel"><div class="lyrics-head"><div><div class="modal-kicker">MIVO / ТЕКСТ ПЕСНИ</div><h3 id="lyricsTrackTitle">Текст композиции</h3><p id="lyricsTrackArtist"></p></div><button id="closeLyrics" type="button">×</button></div><div class="lyrics-content" id="lyricsContent"><div class="lyrics-loading">Выбери композицию, чтобы найти её текст.</div></div><div class="lyrics-foot">Текст доступен не для каждой песни. Источник — открытая база LRCLIB.</div></div></div><div class="toast" id="toast"></div>
 <audio id="audio" preload="none"></audio>
 
 <script>
@@ -1257,7 +1257,7 @@ function playPlaylist(id){
  });
  const available=p.tracks.map(k=>tracks.find(t=>trackKey(t)===k)).filter(t=>t&&t.url);
  if(!available.length){toast("В плейлисте пока нет доступных композиций. Для локальных файлов выбери их на этом устройстве ещё раз.");return}
- queue=available.map(trackKey);playTrack(tracks.indexOf(available[0]));
+ startQueueFrom(available);
  const missing=p.tracks.length-available.length;
  toast(missing?"Запущены доступные треки. Пока недоступно: "+missing:"Запущен плейлист «"+p.name+"»");
 }
@@ -1277,7 +1277,7 @@ function renderMixes(){
  mixes.forEach((m,i)=>{
   const btn=document.createElement("button");btn.type="button";btn.className="mix personal-mix";btn.disabled=!m.list.length;
   btn.innerHTML='<small>МИКС MIVO / 0'+(i+1)+'</small><strong>'+escapeHtml(m.title)+'</strong><span>'+escapeHtml(m.sub)+'</span><i>'+m.list.length+' треков　↗</i>';
-  btn.addEventListener("click",()=>{queue=m.list.map(trackKey);playTrack(allTracks().indexOf(m.list[0]));toast("Запущен микс «"+m.title+"»")});root.appendChild(btn);
+  btn.addEventListener("click",()=>startQueueFrom(m.list,"микс «"+m.title+"»"));root.appendChild(btn);
  });
  empty.style.display=tracks.length?"none":"block";
 }
@@ -1317,16 +1317,37 @@ function syncNowPlaying(){const t=getCurrentTrack();if(!t)return;$("npTitle").te
  $("npArt").style.backgroundImage=art?'url("'+art+'")':"";$("npArt").style.backgroundSize="cover";$("npArt").style.backgroundPosition="center";$("npArt").style.color=art?"transparent":"#fff";$("npLike").classList.toggle("active",liked.has(trackKey(t)));$("npLike").innerHTML=liked.has(trackKey(t))?"♥ <span>В избранном</span>":"♡ <span>В избранное</span>";}
 function openNowPlaying(){if(current<0&&!allTracks().length){toast("Сначала добавь аудиофайл или найди музыку через поиск");return}if(current<0){playTrack(0)}syncNowPlaying();$("nowPlaying").classList.add("open");$("nowPlaying").setAttribute("aria-hidden","false");document.body.style.overflow="hidden";$("npPlay").textContent=audio.paused?"▶":"Ⅱ";$("nowPlaying").classList.toggle("playing",!audio.paused)}
 function closeNowPlaying(){$("nowPlaying").classList.remove("open");$("nowPlaying").setAttribute("aria-hidden","true");document.body.style.overflow=""}
-function playTrack(index){const tracks=allTracks();if(index<0||index>=tracks.length)return;current=index;const t=tracks[index];currentTrackKey=trackKey(t);if(!queue.length||!queue.includes(trackKey(t)))queue=tracks.map(trackKey);saveRecent(t);renderMixes();audio.pause();audio.removeAttribute("src");audio.load();$("progress").value=0;$("npProgress").value=0;$("currentTime").textContent="0:00";$("npCurrent").textContent="0:00";$("duration").textContent="0:00";$("npDuration").textContent="0:00";let started=false;const startFromBeginning=()=>{if(started)return;started=true;try{audio.currentTime=0}catch(_){}audio.play().then(()=>{$("play").textContent="Ⅱ";$("npPlay").textContent="Ⅱ";$("nowPlaying").classList.add("playing")}).catch(()=>{toast("Не удалось запустить аудио. Проверь подключение или выбери локальный файл.");$("play").textContent="▶";$("npPlay").textContent="▶"})};audio.addEventListener("loadedmetadata",startFromBeginning,{once:true});audio.crossOrigin="anonymous";audio.src=t.url;audio.load();if(audio.readyState>=1)startFromBeginning();$("nowTitle").textContent=t.title;$("nowArtist").textContent=t.artist+" · "+genreRu(t.genre);$("nowArt").textContent=t.symbol||"♪";$("likeBtn").classList.toggle("on",liked.has(trackKey(t)));syncNowPlaying();}
+function playTrack(index){const tracks=allTracks();if(index<0||index>=tracks.length)return;const t=tracks[index];if(!t||!t.url){toast("Полное воспроизведение этой композиции пока недоступно в MIVO");return}current=index;currentTrackKey=trackKey(t);if(!queue.length||!queue.includes(trackKey(t)))queue=tracks.map(trackKey);saveRecent(t);renderMixes();audio.pause();audio.removeAttribute("src");audio.load();$("progress").value=0;$("npProgress").value=0;$("currentTime").textContent="0:00";$("npCurrent").textContent="0:00";$("duration").textContent="0:00";$("npDuration").textContent="0:00";let started=false;const startFromBeginning=()=>{if(started)return;started=true;try{audio.currentTime=0}catch(_){}audio.play().then(()=>{$("play").textContent="Ⅱ";$("npPlay").textContent="Ⅱ";$("nowPlaying").classList.add("playing")}).catch(()=>{toast("Не удалось запустить аудио. Проверь подключение или выбери локальный файл.");$("play").textContent="▶";$("npPlay").textContent="▶"})};audio.addEventListener("loadedmetadata",startFromBeginning,{once:true});audio.crossOrigin="anonymous";audio.src=t.url;audio.load();if(audio.readyState>=1)startFromBeginning();$("nowTitle").textContent=t.title;$("nowArtist").textContent=t.artist+" · "+genreRu(t.genre);$("nowArt").textContent=t.symbol||"♪";$("likeBtn").classList.toggle("on",liked.has(trackKey(t)));syncNowPlaying();}
 function togglePlay(){if(!audio.src){if(allTracks().length)playTrack(0);else toast("Добавь аудиофайл или найди трек через поиск");return}if(audio.paused){audio.play().then(()=>{$("play").textContent="Ⅱ";$("npPlay").textContent="Ⅱ";$("nowPlaying").classList.add("playing")}).catch(()=>toast("Не удалось продолжить воспроизведение"))}else{audio.pause();$("play").textContent="▶";$("npPlay").textContent="▶";$("nowPlaying").classList.remove("playing")}}
+function startQueueFrom(list,label){
+ const tracks=allTracks(),seen=new Set(),playable=[];
+ (Array.isArray(list)?list:[]).forEach(item=>{
+  if(!item||typeof item!=="object")return;
+  const track=tracks.find(t=>trackKey(t)===trackKey(item));
+  if(!track||!track.url)return;
+  const key=trackKey(track);if(seen.has(key))return;
+  seen.add(key);playable.push(track);
+ });
+ if(!playable.length){toast("В этой подборке пока нет доступных композиций");return false}
+ queue=playable.map(trackKey);
+ const index=tracks.findIndex(t=>trackKey(t)===trackKey(playable[0]));
+ if(index<0){queue=[];toast("Не удалось открыть композицию из подборки");return false}
+ playTrack(index);
+ if(label)toast("Запущено: "+label+" · "+playable.length+" треков");
+ return true;
+}
 function move(step){
- const tracks=allTracks();if(!tracks.length){toast("В медиатеке пока нет музыки");return}
- let keys=queue.length?queue.filter(k=>tracks.some(t=>trackKey(t)===k)):tracks.map(trackKey);
- if(!keys.length)keys=tracks.map(trackKey);
+ const tracks=allTracks(),hasQueue=queue.length>0;
+ const keys=hasQueue
+  ?queue.filter(k=>tracks.some(t=>trackKey(t)===k&&!!t.url))
+  :tracks.filter(t=>t&&t.url).map(trackKey);
+ if(!keys.length){toast(hasQueue?"В очереди нет доступных композиций":"В медиатеке пока нет доступных композиций");return}
  const active=trackKey(getCurrentTrack()||{});let pos=keys.indexOf(active);
  if(shuffle&&keys.length>1){let next=pos;while(next===pos)next=Math.floor(Math.random()*keys.length);pos=next}
- else pos=(pos<0?0:(pos+step+keys.length)%keys.length);
- const nextTrack=tracks.find(t=>trackKey(t)===keys[pos]);if(nextTrack)playTrack(tracks.indexOf(nextTrack));
+ else if(pos<0)pos=step>0?0:keys.length-1;
+ else pos=(pos+step+keys.length)%keys.length;
+ const nextTrack=tracks.find(t=>trackKey(t)===keys[pos]&&t.url);
+ if(nextTrack)playTrack(tracks.indexOf(nextTrack));
 }
 function fmt(s){if(!Number.isFinite(s))return"0:00";return Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0")}
 $("play").onclick=togglePlay;$("next").onclick=()=>move(1);$("prev").onclick=()=>{if(audio.currentTime>3){audio.currentTime=0}else move(-1)};
@@ -1485,17 +1506,19 @@ render(allTracks());renderLocal();renderMixes();renderPlaylists();
 <script>
 /* MIVO PERSONALIZATION + LYRICS */
 (function(){
- const defaults={theme:"violet",accent:"#b99cff",density:"comfortable"};
- let prefs=Object.assign({},defaults,readStore("mivo_appearance_v1",{}));if(String(prefs.accent).toLowerCase()==="#a8ff60"){prefs.accent="#b99cff";prefs.theme="violet";writeStore("mivo_appearance_v1",prefs);}
+ const defaults={theme:"mono",accent:"#ffffff",density:"comfortable"};
+ let prefs=Object.assign({},defaults,readStore("mivo_appearance_v1",{}));
+ const legacyAccents=new Set(["#b99cff","#a8ff60","#d7ff62"]);
+ if(legacyAccents.has(String(prefs.accent||"").toLowerCase())){prefs.theme="mono";prefs.accent="#ffffff";writeStore("mivo_appearance_v1",prefs);}
  function applyPrefs(){
-  document.body.dataset.mivoTheme=prefs.theme||"violet";
+  document.body.dataset.mivoTheme=prefs.theme||"mono";
   document.body.style.setProperty("--accent",prefs.accent||defaults.accent);
   document.body.classList.toggle("mivo-compact",prefs.density==="compact");
   $("themeSelect").value=prefs.theme||"aurora";$("accentPicker").value=prefs.accent||defaults.accent;$("densitySelect").value=prefs.density||"comfortable";
  }
  function closeCustomize(){$("customizeModal").classList.remove("open");$("customizeModal").setAttribute("aria-hidden","true");if(!$("lyricsModal").classList.contains("open")&&!$("nowPlaying").classList.contains("open"))document.body.style.overflow=""}
  $("openCustomize").addEventListener("click",()=>{document.querySelector('[data-view="settings"]')?.click()});
- const presetAccents={aurora:"#8ddcff",violet:"#b99cff",sunset:"#ffad91",ocean:"#65d8e8",mono:"#ffffff"};$("themeSelect").addEventListener("change",()=>{$("accentPicker").value=presetAccents[$("themeSelect").value]||"#b99cff"});
+ const presetAccents={aurora:"#8ddcff",violet:"#b99cff",sunset:"#ffad91",ocean:"#65d8e8",mono:"#ffffff"};$("themeSelect").addEventListener("change",()=>{$("accentPicker").value=presetAccents[$("themeSelect").value]||"#ffffff"});
  $("saveCustomize").addEventListener("click",()=>{prefs={theme:$("themeSelect").value,accent:$("accentPicker").value,density:$("densitySelect").value};writeStore("mivo_appearance_v1",prefs);applyPrefs();closeCustomize();toast("Оформление MIVO сохранено")});
  $("resetCustomize").addEventListener("click",()=>{prefs=Object.assign({},defaults);writeStore("mivo_appearance_v1",prefs);applyPrefs();toast("Стандартное оформление восстановлено")});
  $("customizeModal").addEventListener("click",e=>{if(e.target.id==="customizeModal")closeCustomize()});
@@ -1710,10 +1733,11 @@ render(allTracks());renderLocal();renderMixes();renderPlaylists();
  const $=id=>document.getElementById(id);
  const defaults={accent:"#ffffff",theme:"dark",font:"normal",density:"comfortable",corners:"soft",columns:"auto",motion:true,ambient:true,autoplay:true,rememberVolume:true,autoPlayer:false,autoLyrics:false,dataSaver:false,reduceMotion:false,language:"ru",start:"home"};
  let p={...defaults};
- try{const saved=JSON.parse(localStorage.getItem("mivo_ui_settings_v1")||"{}");p={...p,...saved};if(String(saved.accent||"").toLowerCase()==="#b99cff")p.accent=defaults.accent}catch(_){}
+ try{const saved=JSON.parse(localStorage.getItem("mivo_ui_settings_v1")||"{}");p={...p,...saved};if(["#b99cff","#a8ff60","#d7ff62"].includes(String(saved.accent||"").toLowerCase()))p.accent=defaults.accent}catch(_){}
  const ids={accent:"uiAccent",theme:"uiTheme",font:"uiFont",density:"uiDensity",corners:"uiCorners",columns:"uiColumns",motion:"uiMotion",ambient:"uiAmbient",autoplay:"uiAutoplay",rememberVolume:"uiRememberVolume",autoPlayer:"uiAutoPlayer",autoLyrics:"uiAutoLyrics",dataSaver:"uiDataSaver",reduceMotion:"uiReduceMotion",language:"uiLanguage",start:"uiStart"};
  function apply(){
   document.documentElement.style.setProperty("--accent",p.accent);
+  document.body.style.setProperty("--accent",p.accent);
   document.body.dataset.uiTheme=p.theme;
   document.body.dataset.uiFont=p.font;
   document.body.dataset.uiCorners=p.corners;
@@ -1848,8 +1872,8 @@ render(allTracks());renderLocal();renderMixes();renderPlaylists();
   const title=document.createElement("h1");title.textContent=name;
   const meta=document.createElement("p");meta.textContent=tracks.length?tracks.length+" композиций найдено в каталоге MIVO":"Пока нет композиций этого исполнителя в доступном каталоге.";
   const actions=document.createElement("div");actions.className="artist-actions";
-  const play=document.createElement("button");play.className="primary";play.textContent="▶ Слушать";play.disabled=!tracks.some(t=>t.url);play.onclick=()=>{const t=tracks.find(x=>x.url);if(t)playTrack(all().findIndex(x=>trackKey(x)===trackKey(t)))};
-  const shuffleBtn=document.createElement("button");shuffleBtn.textContent="⤨ Перемешать";shuffleBtn.disabled=!tracks.length;shuffleBtn.onclick=()=>{queue=tracks.map(trackKey);const t=tracks.find(x=>x.url);if(t)playTrack(all().findIndex(x=>trackKey(x)===trackKey(t)))};
+  const play=document.createElement("button");play.className="primary";play.textContent="▶ Слушать";play.disabled=!tracks.some(t=>t.url);play.onclick=()=>startQueueFrom(tracks,"исполнитель "+name);
+  const shuffleBtn=document.createElement("button");shuffleBtn.textContent="⤨ Перемешать";shuffleBtn.disabled=!tracks.some(t=>t.url);shuffleBtn.onclick=()=>{shuffle=true;$("shuffle").style.color="var(--accent)";startQueueFrom(tracks,"перемешанная дискография "+name)};
   actions.append(play,shuffleBtn);hero.append(back,kicker,title,meta,actions);p.append(hero);
   const albums=new Map();tracks.forEach(t=>{const k=t.collectionName||"Синглы";if(!albums.has(k))albums.set(k,t)});
   if(albums.size){const head=document.createElement("div");head.className="section-head";head.innerHTML="<div><div class='eyebrow-line'>ДИСКОГРАФИЯ</div><h2>Альбомы и синглы</h2></div>";p.append(head);const strip=document.createElement("div");strip.className="artist-album-strip";albums.forEach((t,album)=>{const b=document.createElement("button");b.className="artist-album";const img=document.createElement("img");img.loading="lazy";img.src=t.artworkUrl100||"";img.alt="";const strong=document.createElement("strong");strong.textContent=album;const small=document.createElement("small");small.textContent=t.artist;b.append(img,strong,small);b.onclick=()=>renderAlbum(album,t.artist);strip.append(b)});p.append(strip)}
@@ -1865,7 +1889,7 @@ render(allTracks());renderLocal();renderMixes();renderPlaylists();
   const back=document.createElement("button");back.className="back-link";back.textContent="← К исполнителю";back.onclick=()=>renderArtist(artist);
   const kicker=document.createElement("div");kicker.className="artist-kicker";kicker.textContent="РЕЛИЗ · MIVO";
   const title=document.createElement("h1");title.textContent=album;const by=document.createElement("p");by.textContent=artist+" · "+tracks.length+" композиций";
-  const play=document.createElement("button");play.className="primary";play.textContent="▶ Слушать альбом";play.onclick=()=>{const t=tracks.find(x=>x.url);if(t)playTrack(all().findIndex(x=>trackKey(x)===trackKey(t)))};
+  const play=document.createElement("button");play.className="primary";play.textContent="▶ Слушать альбом";play.disabled=!tracks.some(t=>t.url);play.onclick=()=>startQueueFrom(tracks,"альбом "+album);
   const actions=document.createElement("div");actions.className="artist-actions";actions.append(play);head.append(back,kicker,title,by,actions);p.append(head);
   tracks.forEach((t,i)=>{const row=document.createElement("div");row.className="artist-track-row";const n=document.createElement("span");n.className="num";n.textContent=String(i+1).padStart(2,"0");const img=document.createElement("img");img.src=t.artworkUrl100||"";const meta=document.createElement("span");const strong=document.createElement("strong");strong.textContent=t.title;const small=document.createElement("small");small.textContent=artist;meta.append(strong,small);const go=document.createElement("span");go.textContent="▶";row.append(n,img,meta,go);row.onclick=()=>{const ix=all().findIndex(x=>trackKey(x)===trackKey(t));if(t.url&&ix>=0)playTrack(ix);else toast("Полное воспроизведение этой композиции пока недоступно в MIVO")};p.append(row)});
   activate("album");
@@ -1926,7 +1950,7 @@ render(allTracks());renderLocal();renderMixes();renderPlaylists();
    {title:"Твои любимые",sub:"Избранные композиции",list:likedTracks},
    {title:"Недавно звучало",sub:"История прослушиваний",list:recentTracks}
   ];
-  mixes.forEach((m,i)=>{const btn=document.createElement("button");btn.type="button";btn.className="mix personal-mix";btn.disabled=!m.list.length;btn.innerHTML='<small>MIVO / ПОДБОРКА 0'+(i+1)+'</small><strong>'+escapeHtml(m.title)+'</strong><span>'+escapeHtml(m.sub)+'</span><i>'+m.list.length+' треков　↗</i>';btn.onclick=()=>{if(!m.list.length)return;queue=m.list.map(trackKey);const t=m.list.find(x=>x.url);if(t)playTrack(all().findIndex(x=>trackKey(x)===trackKey(t)));else toast("Для этой подборки пока нет доступных фрагментов воспроизведения")};root.append(btn)});
+  mixes.forEach((m,i)=>{const btn=document.createElement("button");btn.type="button";btn.className="mix personal-mix";btn.disabled=!m.list.length;btn.innerHTML='<small>MIVO / ПОДБОРКА 0'+(i+1)+'</small><strong>'+escapeHtml(m.title)+'</strong><span>'+escapeHtml(m.sub)+'</span><i>'+m.list.length+' треков　↗</i>';btn.onclick=()=>{if(!m.list.length)return;startQueueFrom(m.list,"микс «"+m.title+"»")};root.append(btn)});
   empty.style.display=tracks.length?"none":"block";
  };
  function renderWaveShelves(){
