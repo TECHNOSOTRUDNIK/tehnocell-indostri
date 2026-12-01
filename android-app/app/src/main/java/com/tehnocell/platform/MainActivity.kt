@@ -4,9 +4,13 @@ import android.annotation.SuppressLint
 import android.Manifest
 import android.content.pm.PackageManager
 import android.webkit.PermissionRequest
+import android.webkit.JavascriptInterface
 import androidx.core.content.ContextCompat
 import android.app.DownloadManager
 import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -38,6 +42,52 @@ class MainActivity : ComponentActivity() {
     private lateinit var webView: WebView
     private var uploadCallback: ValueCallback<Array<Uri>>? = null
     private var pendingWebPermissionRequest: PermissionRequest? = null
+
+    private var previousAudioMode = AudioManager.MODE_NORMAL
+    private var callAudioFocusRequest: AudioFocusRequest? = null
+    private val callAudioFocusListener = AudioManager.OnAudioFocusChangeListener { }
+
+    private fun prepareCallAudio(): Boolean {
+        val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        if (callAudioFocusRequest == null) {
+            previousAudioMode = audioManager.mode
+            callAudioFocusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
+                .setOnAudioFocusChangeListener(callAudioFocusListener)
+                .setAcceptsDelayedFocusGain(false)
+                .build()
+        }
+        val focusRequest = callAudioFocusRequest ?: return false
+        val focusGranted = audioManager.requestAudioFocus(focusRequest) ==
+            AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        // Put Android's audio stack into communication mode before Chromium opens the mic.
+        // Even if another app declines to release audio focus, still attempt the call.
+        audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+        return focusGranted
+    }
+
+    private fun releaseCallAudio() {
+        val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        callAudioFocusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
+        callAudioFocusRequest = null
+        audioManager.mode = previousAudioMode
+    }
+
+    private inner class CallAudioBridge {
+        @JavascriptInterface
+        fun prepareCallAudio(): Boolean = runCatching { this@MainActivity.prepareCallAudio() }
+            .getOrDefault(false)
+
+        @JavascriptInterface
+        fun releaseCallAudio() {
+            runCatching { this@MainActivity.releaseCallAudio() }
+        }
+    }
 
     private val webMediaPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -149,9 +199,16 @@ class MainActivity : ComponentActivity() {
                     request: WebResourceRequest
                 ): Boolean {
                     val uri = request.url
-                    return when (uri.scheme?.lowercase()) {
-                        "https", "http" -> false
-                        "tel", "mailto" -> {
+                    return when {
+                        uri.scheme.equals("https", ignoreCase = true) &&
+                            uri.host.equals("technosotrudnik.github.io", ignoreCase = true) -> false
+                        uri.scheme.equals("tel", ignoreCase = true) ||
+                            uri.scheme.equals("mailto", ignoreCase = true) -> {
+                            runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                            true
+                        }
+                        uri.scheme.equals("https", ignoreCase = true) ||
+                            uri.scheme.equals("http", ignoreCase = true) -> {
                             runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
                             true
                         }
@@ -264,6 +321,8 @@ class MainActivity : ComponentActivity() {
             })
         }
 
+        webView.addJavascriptInterface(CallAudioBridge(), "TCAndroidAudio")
+
         val root = FrameLayout(this).apply {
             setBackgroundColor(android.graphics.Color.rgb(8, 8, 8))
             ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
@@ -323,6 +382,7 @@ class MainActivity : ComponentActivity() {
         uploadCallback = null
         pendingWebPermissionRequest?.deny()
         pendingWebPermissionRequest = null
+        releaseCallAudio()
         if (::webView.isInitialized) {
             webView.stopLoading()
             webView.destroy()
