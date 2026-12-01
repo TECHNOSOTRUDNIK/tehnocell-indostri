@@ -2482,6 +2482,19 @@ function tcCallPlayTone(kind){
  pulse();tcCallToneTimer=setInterval(pulse,kind==="incoming"?3400:5000);
 }
 
+function tcCallShow(mode,name){
+ const label=name||"Участник";
+ tcCallStage(true);
+ tcCallSetInfo(mode==="video"?"Видеозвонок":"Голосовой звонок",tcCall?.role==="callee"?label+" звонит вам":"Вызов для "+label);
+ const remoteName=$("tcCallRemoteName");if(remoteName)remoteName.textContent=label;
+ const accept=$("tcCallAccept");if(accept)accept.hidden=tcCall?.role!=="callee";
+ const reject=$("tcCallReject");if(reject){reject.hidden=false;reject.dataset.confirm="";reject.textContent=tcCall?.role==="callee"?"Отклонить":"Отменить вызов";}
+ const timer=$("tcCallTimer");if(timer)timer.textContent="00:00";
+ const fallback=$("tcCallRemoteFallback");if(fallback)fallback.hidden=false;
+ const remoteVideo=$("tcCallRemoteVideo");if(remoteVideo)remoteVideo.hidden=true;
+ const remoteAudio=$("tcCallRemoteAudio");if(remoteAudio)remoteAudio.srcObject=null;
+ const localVideo=$("tcCallLocalVideo");if(localVideo)localVideo.srcObject=null;
+}
 function tcCallStage(open){const el=$("tcCallStage");el.classList.toggle("open",open);el.setAttribute("aria-hidden",String(!open));document.body.style.overflow=open?"hidden":"";}
 function tcCallSetInfo(title,subtitle){$("tcCallTitle").textContent=title;$("tcCallSubtitle").textContent=subtitle;}
 function tcCallFormat(ms){const n=Math.floor(ms/1000);return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");}
