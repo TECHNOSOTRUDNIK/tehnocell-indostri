@@ -1160,6 +1160,23 @@ button,a,[role="button"],input,select,textarea,label,[tabindex]{-webkit-tap-high
 @media(max-width:650px){.tc-voice-player{width:min(78vw,330px);padding:9px 11px;grid-template-columns:39px minmax(0,1fr);gap:0 10px}.tc-voice-play{width:37px;height:37px}.tc-voice-wave{height:25px}}
 @media(prefers-reduced-motion:reduce){.tc-voice-play{transition:none}}
 </style>
+
+<style id="tc-voice-player-polish-v3">
+/* Refined monochrome voice notes; native audio controls stay fully hidden */
+.tc-voice-player{width:min(100%,370px)!important;min-height:74px;padding:11px 14px!important;grid-template-columns:44px minmax(0,1fr)!important;gap:0 13px!important;border:1px solid #ffffff24!important;border-radius:17px!important;background:radial-gradient(ellipse at 0% 0%,#ffffff0d,transparent 58%),linear-gradient(135deg,#202020,#111 78%)!important;box-shadow:inset 0 1px 0 #ffffff0b,0 8px 22px #0003!important;overflow:hidden}
+.tc-voice-player audio{display:none!important;position:absolute!important;width:0!important;height:0!important;opacity:0!important;pointer-events:none!important}
+.tc-voice-play{width:42px!important;height:42px!important;background:linear-gradient(145deg,#fff,#dcdcdc)!important;color:#111!important;box-shadow:0 3px 13px #0005,inset 0 1px 0 #fff!important}
+.tc-voice-play svg{width:16px!important;height:16px!important}
+.tc-voice-track{grid-template-rows:29px 16px!important}
+.tc-voice-wave{height:29px!important;gap:3px!important}
+.tc-voice-wave i{max-width:5px!important;min-width:2px!important;border-radius:7px!important;background:#777!important;opacity:.76!important}
+.tc-voice-player.is-playing .tc-voice-wave i{background:#f2f2f2!important;opacity:.96!important;box-shadow:0 0 7px #ffffff22}
+.tc-voice-track input{height:16px!important}
+.tc-voice-meta{font-size:9px!important;color:#b8b8b8!important;letter-spacing:.1px}
+.tc-voice-player.is-playing{border-color:#ffffff38!important;background:linear-gradient(135deg,#252525,#111 78%)!important}
+@media(max-width:650px){.tc-voice-player{width:min(84vw,340px)!important;min-height:70px;padding:10px 12px!important;grid-template-columns:40px minmax(0,1fr)!important;gap:0 11px!important}.tc-voice-play{width:38px!important;height:38px!important}.tc-voice-wave{height:26px!important}}
+@media(prefers-reduced-motion:reduce){.tc-voice-play,.tc-voice-wave i{transition:none!important}}
+</style>
 </head>
 <body>
 <div class="tc-ny-overlay tc-ny-platform" aria-hidden="true"></div>
@@ -2375,9 +2392,9 @@ $("chatRecordButton").addEventListener("click",async()=>{
  if(chatRecorder)return;
  if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==="undefined"){showNotice("Запись недоступна. Откройте платформу по HTTPS и разрешите микрофон.");return;}
  try{
-  chatRecorderStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1,sampleRate:48000}});chatRecorderChunks=[];
+  chatRecorderStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:{ideal:true},noiseSuppression:{ideal:true},autoGainControl:{ideal:true},channelCount:{ideal:1},sampleRate:{ideal:48000},sampleSize:{ideal:16}}});chatRecorderChunks=[];
   const supported=["audio/webm;codecs=opus","audio/ogg;codecs=opus","audio/mp4","audio/webm","audio/ogg"],mimeType=supported.find(type=>MediaRecorder.isTypeSupported(type))||"";
-  chatRecorder=new MediaRecorder(chatRecorderStream,mimeType?{mimeType,audioBitsPerSecond:96000}:{audioBitsPerSecond:96000});
+  chatRecorder=new MediaRecorder(chatRecorderStream,mimeType?{mimeType,audioBitsPerSecond:128000}:{audioBitsPerSecond:128000});
   chatRecorder.ondataavailable=e=>{if(e.data&&e.data.size>0)chatRecorderChunks.push(e.data);};
   chatRecorder.onerror=e=>{console.error("Voice recorder error",e.error||e);showNotice("Ошибка записи голоса. Попробуйте ещё раз.");chatDiscardRecording=true;try{chatRecorder?.stop();}catch(_){chatVoiceCleanup();}};
   chatRecorder.onstop=async()=>{
