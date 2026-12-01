@@ -1,6 +1,10 @@
 package com.tehnocell.platform
 
 import android.annotation.SuppressLint
+import android.Manifest
+import android.content.pm.PackageManager
+import android.webkit.PermissionRequest
+import androidx.core.content.ContextCompat
 import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
@@ -33,6 +37,36 @@ private const val PLATFORM_URL =
 class MainActivity : ComponentActivity() {
     private lateinit var webView: WebView
     private var uploadCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingWebPermissionRequest: PermissionRequest? = null
+
+    private val webMediaPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        val request = pendingWebPermissionRequest
+        pendingWebPermissionRequest = null
+        if (request == null) return@registerForActivityResult
+
+        val resources = request.resources.filter {
+            it == PermissionRequest.RESOURCE_AUDIO_CAPTURE ||
+                it == PermissionRequest.RESOURCE_VIDEO_CAPTURE
+        }
+        val allRequestedResourcesSupported = resources.size == request.resources.size
+        val allPermissionsGranted = grants.values.all { it } &&
+            resources.all { resource ->
+                val permission = if (resource == PermissionRequest.RESOURCE_AUDIO_CAPTURE) {
+                    Manifest.permission.RECORD_AUDIO
+                } else {
+                    Manifest.permission.CAMERA
+                }
+                checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+            }
+
+        if (allRequestedResourcesSupported && resources.isNotEmpty() && allPermissionsGranted) {
+            request.grant(resources.toTypedArray())
+        } else {
+            request.deny()
+        }
+    }
 
     private val filePicker = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -127,6 +161,50 @@ class MainActivity : ComponentActivity() {
             }
 
             webChromeClient = object : WebChromeClient() {
+                override fun onPermissionRequest(request: PermissionRequest) {
+                    val origin = request.origin
+                    val trustedOrigin = origin.scheme.equals("https", ignoreCase = true) &&
+                        origin.host.equals("technosotrudnik.github.io", ignoreCase = true)
+                    val resources = request.resources.filter {
+                        it == PermissionRequest.RESOURCE_AUDIO_CAPTURE ||
+                            it == PermissionRequest.RESOURCE_VIDEO_CAPTURE
+                    }
+                    if (!trustedOrigin || resources.isEmpty() || resources.size != request.resources.size) {
+                        request.deny()
+                        return
+                    }
+
+                    pendingWebPermissionRequest?.deny()
+                    val requiredPermissions = buildList {
+                        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE in resources) {
+                            add(Manifest.permission.RECORD_AUDIO)
+                        }
+                        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE in resources) {
+                            add(Manifest.permission.CAMERA)
+                        }
+                    }.distinct()
+
+                    if (requiredPermissions.all {
+                            checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED
+                        }) {
+                        request.grant(resources.toTypedArray())
+                    } else {
+                        pendingWebPermissionRequest = request
+                        try {
+                            webMediaPermissionLauncher.launch(requiredPermissions.toTypedArray())
+                        } catch (_: Exception) {
+                            pendingWebPermissionRequest = null
+                            request.deny()
+                        }
+                    }
+                }
+
+                override fun onPermissionRequestCanceled(request: PermissionRequest) {
+                    if (pendingWebPermissionRequest === request) {
+                        pendingWebPermissionRequest = null
+                    }
+                }
+
                 override fun onShowFileChooser(
                     view: WebView?,
                     callback: ValueCallback<Array<Uri>>?,
@@ -243,6 +321,8 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         uploadCallback?.onReceiveValue(null)
         uploadCallback = null
+        pendingWebPermissionRequest?.deny()
+        pendingWebPermissionRequest = null
         if (::webView.isInitialized) {
             webView.stopLoading()
             webView.destroy()
