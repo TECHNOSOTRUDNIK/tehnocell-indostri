@@ -2343,6 +2343,8 @@ async function appendRealtimeChatMessage(message){
  const other=message.sender_id===currentUser.id?message.receiver_id:message.sender_id;
  if(other!==activeChatId)return;
  if(chatMessagesCache.some(x=>x.id===message.id))return;
+ // Резервируем ID сразу: realtime может прислать повторное событие, пока идут запросы вложений/ответа.
+ chatMessagesCache.push(message);
  const box=$("chatThread"),wasNearBottom=box.scrollHeight-box.clientHeight-box.scrollTop<120;
  let attachmentUrls=new Map(),momentMap=new Map(),replyMap=new Map();
  if(message.reply_to_id){
@@ -2359,12 +2361,13 @@ async function appendRealtimeChatMessage(message){
  }
  const momentId=tcMomentMessageId(message.body);
  if(momentId){await loadChatThread({preserveScroll:true});return;}
- chatMessagesCache.push(message);
  const dayKey=chatDayKey(message.created_at),day=formatChatDay(message.created_at);
- if(!box.querySelector('.chat-day-divider[data-chat-day="'+dayKey+'"]')){const divider=document.createElement("div");divider.className="chat-day-divider";divider.dataset.chatDay=dayKey;const span=document.createElement("span");span.textContent=day;divider.appendChild(span);box.appendChild(divider);}
+ if(!Array.from(box.querySelectorAll(".chat-day-divider")).some(el=>el.dataset.chatDay===dayKey)){const divider=document.createElement("div");divider.className="chat-day-divider";divider.dataset.chatDay=dayKey;const span=document.createElement("span");span.textContent=day;divider.appendChild(span);box.appendChild(divider);}
  const wrap=document.createElement("div");
  wrap.innerHTML=renderChatMessage(message,[],replyMap,attachmentUrls,momentMap);
  if(wrap.firstElementChild)box.appendChild(wrap.firstElementChild);
+ // Удаляем повторные разделители, если realtime и перерисовка пересеклись.
+ const seenDays=new Set();box.querySelectorAll(".chat-day-divider").forEach(el=>{const key=el.dataset.chatDay;if(seenDays.has(key))el.remove();else seenDays.add(key);});
  if(wasNearBottom)box.scrollTop=box.scrollHeight;
  updateChatContactPreview(message);
  if(message.receiver_id===currentUser.id){
@@ -2431,7 +2434,30 @@ function tcCallShow(mode,name){tcCallSpeaker=false;$("tcCallRemoteAudio").muted=
 async function tcCallBroadcast(event,payload){if(!tcCallPeerChannel)throw new Error("Канал сигнализации ещё не подключён.");return tcCallPeerChannel.send({type:"broadcast",event,payload});}
 async function tcCallSubscribe(id){tcCallPeerChannel=db.channel("tc-call:"+id,{config:{private:true,broadcast:{ack:true,self:false}}});tcCallPeerChannel.on("broadcast",{event:"signal"},async({payload})=>{try{await tcCallHandleSignal(payload);}catch(e){console.error("Call signaling:",e);showNotice("Ошибка соединения звонка: "+e.message);}});await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error("Не удалось подключить защищённый канал звонка.")),10000);tcCallPeerChannel.subscribe(status=>{if(status==="SUBSCRIBED"){clearTimeout(timer);resolve();}if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){clearTimeout(timer);reject(new Error("Канал звонка недоступен."));}});});}
 async function tcCallCreatePeer(){const {data,error}=await db.functions.invoke("tc-turn-credentials",{body:{callId:tcCall.callId}});if(error)throw new Error("Не удалось получить защищённые параметры TURN: "+(error.message||"сервис недоступен"));const iceServers=data?.iceServers;if(!Array.isArray(iceServers)||!iceServers.some(s=>(Array.isArray(s.urls)?s.urls:[s.urls]).some(u=>typeof u==="string"&&(u.startsWith("turn:")||u.startsWith("turns:")))))throw new Error("TURN-сервис не выдал действительные серверы. Звонок остановлен ради безопасности.");const pc=new RTCPeerConnection({iceServers,iceTransportPolicy:"relay",bundlePolicy:"max-bundle"});tcCall.pc=pc;tcCall.remoteStream=new MediaStream();$("tcCallRemoteVideo").srcObject=tcCall.remoteStream;$("tcCallRemoteAudio").srcObject=tcCall.remoteStream;pc.ontrack=e=>{e.streams[0]?.getTracks().forEach(t=>{if(!tcCall.remoteStream.getTracks().some(x=>x.id===t.id))tcCall.remoteStream.addTrack(t);});$("tcCallRemoteVideo").hidden=tcCall.mode!=="video";$("tcCallRemoteFallback").hidden=tcCall.mode==="video";$("tcCallRemoteAudio").play().catch(()=>{});if(tcCall.mode==="video")$("tcCallRemoteVideo").play().catch(()=>{});};pc.onicecandidate=e=>{if(e.candidate)tcCallBroadcast("signal",{kind:"ice",candidate:e.candidate.toJSON()}).catch(console.warn);};pc.onconnectionstatechange=()=>{if(!tcCall)return;if(pc.connectionState==="connected"){tcCallSetInfo(tcCall.mode==="video"?"Видеозвонок":"Голосовой звонок","Защищённое соединение установлено");$("tcCallQuality").textContent="TURN-реле · IP участников скрыты друг от друга";tcCallStartTimer();}else if(["failed","disconnected"].includes(pc.connectionState)){tcCallSetInfo("Проблемы со связью","Пробуем восстановить соединение…");}};return pc;}
-async function tcCallAcquire(mode){if(!navigator.mediaDevices?.getUserMedia)throw new Error("Браузер не поддерживает доступ к камере и микрофону. Откройте Platform по HTTPS.");const constraints={audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:2},video:mode==="video"?{facingMode:tcCallFacing,width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30,max:30}}:false};return navigator.mediaDevices.getUserMedia(constraints);}
+async function tcCallAcquire(mode){
+ if(!navigator.mediaDevices?.getUserMedia)throw new Error("Браузер не поддерживает доступ к камере и микрофону. Откройте Platform по HTTPS.");
+ const audioOptions={echoCancellation:true,noiseSuppression:true,autoGainControl:true};
+ const videoOptions=mode==="video"?{facingMode:tcCallFacing,width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}}:false;
+ try{return await navigator.mediaDevices.getUserMedia({audio:audioOptions,video:videoOptions});}
+ catch(primaryError){
+  console.warn("[CALL] Основной аудиорежим недоступен, пробуем совместимый режим:",primaryError);
+  if(mode!=="video"){
+   try{return await navigator.mediaDevices.getUserMedia({audio:true,video:false});}
+   catch(fallbackError){console.error("[CALL] Не удалось запустить микрофон:",fallbackError);throw new Error("Android не смог запустить микрофон. Закройте другие приложения, использующие микрофон, проверьте разрешение и повторите звонок.");}
+  }
+  let audioStream=null;
+  try{
+   audioStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+   const videoStream=await navigator.mediaDevices.getUserMedia({audio:false,video:videoOptions});
+   videoStream.getVideoTracks().forEach(track=>audioStream.addTrack(track));
+   return audioStream;
+  }catch(fallbackError){
+   audioStream?.getTracks().forEach(track=>track.stop());
+   console.error("[CALL] Раздельный запуск аудио/видео не удался:",fallbackError);
+   throw new Error("Не удалось запустить микрофон или камеру. Проверьте разрешения Android и закройте приложения, которые уже используют камеру или микрофон.");
+  }
+ }
+}
 async function tcCallHandleSignal(p){if(!tcCall||!p)return;if(p.kind==="ready"&&tcCall.role==="caller"&&!tcCall.offerSent){tcCall.offerSent=true;const offer=await tcCall.pc.createOffer({offerToReceiveAudio:true,offerToReceiveVideo:tcCall.mode==="video"});await tcCall.pc.setLocalDescription(offer);await tcCallBroadcast("signal",{kind:"offer",description:tcCall.pc.localDescription});tcCallSetInfo(tcCall.mode==="video"?"Видеозвонок":"Голосовой звонок","Вызов "+tcCall.peerName+"…");}else if(p.kind==="offer"&&tcCall.role==="callee"){await tcCall.pc.setRemoteDescription(p.description);for(const candidate of (tcCall.pendingIce||[]))await tcCall.pc.addIceCandidate(candidate);tcCall.pendingIce=[];const answer=await tcCall.pc.createAnswer();await tcCall.pc.setLocalDescription(answer);await tcCallBroadcast("signal",{kind:"answer",description:tcCall.pc.localDescription});}else if(p.kind==="answer"&&tcCall.role==="caller"){await tcCall.pc.setRemoteDescription(p.description);for(const candidate of (tcCall.pendingIce||[]))await tcCall.pc.addIceCandidate(candidate);tcCall.pendingIce=[];}else if(p.kind==="ice"&&p.candidate){try{if(tcCall.pc.remoteDescription)await tcCall.pc.addIceCandidate(p.candidate);else tcCall.pendingIce.push(p.candidate);}catch(e){console.warn("ICE candidate ignored",e);}}else if(p.kind==="reject"||p.kind==="hangup"){await tcCallCleanup(false);tcCallSetInfo("Звонок завершён",p.kind==="reject"?"Вызов отклонён":"Собеседник завершил звонок");setTimeout(()=>tcCallStage(false),900);}}
 async function tcCallStart(mode){if(!currentUser||!activeChatId)return; if(tcCall){showNotice("У вас уже есть активный звонок.");return;}if(!window.isSecureContext){showNotice("Для звонков требуется защищённое HTTPS-соединение.");return;}tcCall={mode,role:"caller",peerId:activeChatId,peerName:activeChatName,callId:null,stream:null,pc:null,pendingIce:[]};tcCallShow(mode,activeChatName);try{tcCall.stream=await tcCallAcquire(mode);$("tcCallLocalVideo").srcObject=tcCall.stream;$("tcCallLocalVideo").hidden=mode!=="video";const {data:row,error}=await db.from("tc_calls").insert({caller_id:currentUser.id,callee_id:activeChatId,call_type:mode,status:"ringing"}).select("id").single();if(error)throw error;tcCall.callId=row.id;await tcCallSubscribe(row.id);await tcCallCreatePeer();tcCall.stream.getTracks().forEach(t=>tcCall.pc.addTrack(t,tcCall.stream));tcCallSetInfo(mode==="video"?"Видеозвонок":"Голосовой звонок","Ожидаем ответа "+activeChatName+"…");}catch(e){console.error("Call start failed",e);showNotice("Не удалось начать звонок: "+(e.message||"ошибка"));await tcCallCleanup(true);tcCallStage(false);}}
 async function tcCallIncoming(row){if(tcCall||row.caller_id===currentUser.id)return;const {data:profile}=await db.from("profiles").select("display_name,avatar_path").eq("id",row.caller_id).maybeSingle();const name=profile?.display_name||"Участник";tcCall={mode:row.call_type,role:"callee",peerId:row.caller_id,peerName:name,callId:row.id,stream:null,pc:null,pendingIce:[]};tcCallShow(row.call_type,name);tcCallSetInfo(row.call_type==="video"?"Входящий видеозвонок":"Входящий звонок",name+" звонит вам");$("tcCallAccept").hidden=false;$("tcCallReject").textContent="Отклонить";await tcCallSubscribe(row.id);$("tcCallAccept").hidden=false;}
