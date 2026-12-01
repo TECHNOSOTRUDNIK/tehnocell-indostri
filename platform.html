@@ -2150,7 +2150,7 @@ async function loadChatThread(options={}){
  box.innerHTML=all.map(m=>{const key=chatDayKey(m.created_at),day=formatChatDay(m.created_at);let divider="";if(key!==previousDayKey){previousDayKey=key;divider='<div class="chat-day-divider" data-chat-day="'+key+'"><span>'+escapeHtml(day)+'</span></div>';}return divider+renderChatMessage(m,reactions,replyMap,attachmentUrls,momentMap);}).join("")||'<div class="chat-empty">Это начало вашей переписки. Поздоровайтесь!</div>';
  if(options.preserveScroll&&!wasNearBottom)box.scrollTop=oldScrollTop;else box.scrollTop=box.scrollHeight;
  const unread=all.filter(m=>m.receiver_id===currentUser.id&&!m.read_at&&!m.deleted_at);
- if(unread.length){const {error}=await db.from("tc_direct_messages").update({delivered_at:new Date().toISOString(),read_at:new Date().toISOString()}).in("id",unread.map(m=>m.id));if(!error){await db.from("tc_notifications").update({read_at:new Date().toISOString()}).eq("user_id",currentUser.id).eq("actor_id",other).eq("kind","message").is("read_at",null);loadHomeCounts();}}
+ if(unread.length){const {error}=await db.from("tc_direct_messages").update({read_at:new Date().toISOString()}).in("id",unread.map(m=>m.id));if(!error){await db.from("tc_notifications").update({read_at:new Date().toISOString()}).eq("user_id",currentUser.id).eq("actor_id",other).eq("kind","message").is("read_at",null);loadHomeCounts();}else console.warn("Не удалось отметить сообщения прочитанными:",error.message);}
 }
 
 async function refreshChatMessageReactions(messageId){
