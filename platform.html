@@ -1246,7 +1246,15 @@ let globalSearchTimer=null, globalSearchToken=0;
 function searchText(value){return String(value||"").replace(/[\\%_]/g," ").replace(/[(),]/g," ").trim().slice(0,70);}
 function safeUsername(value){const v=String(value??"").trim();return v&&v.toLowerCase()!=="null"&&v.toLowerCase()!=="undefined"?v:"";}
 function personAvatar(person){return '<div class="search-person-avatar'+(person.selected_avatar_frame_id?' tc-avatar-vice-city':'')+'">'+avatarMarkup(person.display_name||safeUsername(person.username)||"Пользователь",person.avatar_path)+'</div>';}
-function renderPerson(person){const name=person.display_name||"Пользователь";const username=safeUsername(person.username);const handle=username?"@"+username:"Участник TEHNOCELL";return '<button type="button" class="search-person" data-profile="'+escapeHtml(person.id)+'">'+personAvatar(person)+'<span class="search-person-copy"><span class="search-person-name">'+escapeHtml(name)+verifiedBadge(person.id)+onlineBadge(person.id)+'</span><span class="search-person-handle">'+escapeHtml(handle)+'</span>'+(person.bio?'<span class="search-person-bio">'+escapeHtml(person.bio.slice(0,90))+'</span>':'')+'</span><span class="search-person-arrow">›</span></button>';}
+let searchNicknameStickersByUser=new Map();
+function renderPerson(person){
+ const name=person.display_name||"Пользователь",username=safeUsername(person.username),handle=username?"@"+username:"Участник TEHNOCELL";
+ const stickers=(searchNicknameStickersByUser.get(person.id)||[]).slice(0,2).map(item=>{
+  const url=db.storage.from("profile-avatars").getPublicUrl(item.storage_path).data.publicUrl;
+  return '<span class="tc-search-nickname-sticker">'+(item.media_type==="video"?'<video src="'+escapeHtml(url)+'" muted autoplay loop playsinline></video>':'<img src="'+escapeHtml(url)+'" alt="">')+'</span>';
+ }).join("");
+ return '<button type="button" class="search-person" data-profile="'+escapeHtml(person.id)+'">'+personAvatar(person)+'<span class="search-person-copy"><span class="search-person-name">'+escapeHtml(name)+(stickers?'<span class="tc-search-nickname-stickers">'+stickers+'</span>':"")+verifiedBadge(person.id)+onlineBadge(person.id)+'</span><span class="search-person-handle">'+escapeHtml(handle)+'</span>'+(person.bio?'<span class="search-person-bio">'+escapeHtml(person.bio.slice(0,90))+'</span>':'')+'</span><span class="search-person-arrow">›</span></button>';
+}
 function showSearchMessage(message){$("globalSearchResults").hidden=false;$("globalSearchResults").innerHTML='<div class="search-empty">'+escapeHtml(message)+'</div>';}
 async function loadPeopleSearch(){
  const input=$("globalSearch"),box=$("globalSearchResults"),term=searchText(input.value),token=++globalSearchToken;
@@ -1261,6 +1269,10 @@ async function loadPeopleSearch(){
  if(error){showSearchMessage("Не удалось выполнить поиск. Попробуйте ещё раз.");return;}
  const people=data||[];
  if(!people.length){showSearchMessage("Никого не нашли. Проверьте написание имени или логина.");return;}
+ const ids=people.map(person=>person.id);
+ const stickerResult=await db.from("tc_nickname_stickers").select("id,user_id,storage_path,media_type,is_selected,display_order").in("user_id",ids).eq("is_selected",true).order("display_order",{ascending:true});
+ searchNicknameStickersByUser=new Map();
+ (stickerResult.data||[]).forEach(item=>{const list=searchNicknameStickersByUser.get(item.user_id)||[];if(list.length<2)list.push(item);searchNicknameStickersByUser.set(item.user_id,list);});
  box.innerHTML='<div class="search-people-heading">'+(term.length>=2?"ЛЮДИ":"ЛЮДИ TEHNOCELL")+'</div>'+people.map(renderPerson).join("");
 }
 $("globalSearch").addEventListener("focus",()=>{if(!$("globalSearchResults").hidden)return;loadPeopleSearch();});
@@ -2961,6 +2973,16 @@ html body #page-person #publicProfileContent[data-theme]{
 #publicProfileContent .tc-profile-hero-copy h2{display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:6px!important}
 #publicProfileContent .tc-profile-sticker-list{display:inline-flex!important;align-items:center!important;gap:4px!important;visibility:visible!important;opacity:1!important}
 #publicProfileContent .tc-profile-sticker-list .tc-nickname-sticker-trigger{display:inline-flex!important;width:25px!important;height:25px!important;min-width:25px!important;flex:0 0 25px!important;overflow:hidden!important;border-radius:6px!important;visibility:visible!important;opacity:1!important}
+#publicProfileContent .tc-profile-sticker-list .tc-nickname-sticker-trigger img,#publicProfileContent .tc-profile-sticker-list .tc-nickname-sticker-trigger video{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important}
+
+/* Consistent nickname stickers in search results and public profiles */
+.search-person-name{display:flex!important;align-items:center!important;gap:6px!important;flex-wrap:wrap!important}
+.tc-search-nickname-stickers{display:inline-flex!important;align-items:center!important;gap:3px!important;vertical-align:middle}
+.tc-search-nickname-sticker{display:inline-flex!important;width:22px!important;height:22px!important;flex:0 0 22px!important;overflow:hidden!important;border:1px solid #ffffff45!important;border-radius:6px!important;background:#111!important}
+.tc-search-nickname-sticker img,.tc-search-nickname-sticker video{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important}
+#publicProfileContent .tc-profile-hero-copy h2{display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:6px!important}
+#publicProfileContent .tc-profile-sticker-list{display:inline-flex!important;align-items:center!important;gap:4px!important;visibility:visible!important;opacity:1!important;flex:0 0 auto!important}
+#publicProfileContent .tc-profile-sticker-list .tc-nickname-sticker-trigger{display:inline-flex!important;width:27px!important;height:27px!important;min-width:27px!important;flex:0 0 27px!important;overflow:hidden!important;border-radius:7px!important;visibility:visible!important;opacity:1!important}
 #publicProfileContent .tc-profile-sticker-list .tc-nickname-sticker-trigger img,#publicProfileContent .tc-profile-sticker-list .tc-nickname-sticker-trigger video{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important}
 </style>
 
