@@ -33,10 +33,12 @@ function provider() {
     found.name === "DEEPSEEK_API_KEY" ? "https://api.deepseek.com/v1" :
     found.name === "GROQ_API_KEY" ? "https://api.groq.com/openai/v1" :
     "https://api.openai.com/v1")).replace(/\/+$/, "");
-  const fallback = found.name === "OPENROUTER_API_KEY" ? "openai/gpt-4o-mini" :
-    found.name === "DEEPSEEK_API_KEY" ? "deepseek-chat" :
-    found.name === "GROQ_API_KEY" ? "llama-3.3-70b-versatile" : "gpt-4o-mini";
-  return { key: found.value, base, model: Deno.env.get("ENNIE_MODEL")?.trim() || fallback };
+  const model = Deno.env.get("ENNIE_MODEL")?.trim() ||
+    Deno.env.get("OPENROUTER_MODEL")?.trim() ||
+    Deno.env.get("OPENAI_MODEL")?.trim() ||
+    Deno.env.get("AI_MODEL")?.trim();
+  if (!model) return null;
+  return { key: found.value, base, model };
 }
 async function getUser(req: Request) {
   const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
