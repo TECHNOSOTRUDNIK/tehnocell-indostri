@@ -1139,17 +1139,26 @@ button,a,[role="button"],input,select,textarea,label,[tabindex]{-webkit-tap-high
 #publicProfileContent .tc-profile-story-player>span em{font-size:9px;color:#aaa}
 #publicProfileContent .tc-profile-story-player button{flex:0 0 31px;min-width:31px;min-height:31px;cursor:pointer;touch-action:manipulation}
 </style>
-<style id="tc-voice-player-polish-v1">
-.tc-voice-player{width:min(100%,340px);min-width:220px;display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:10px;padding:11px 12px 9px;border:1px solid #ffffff1b;border-radius:17px;background:linear-gradient(145deg,#242424,#141414);box-shadow:inset 0 1px #ffffff0a}
-.tc-voice-player audio{display:none}.tc-voice-play{width:40px;height:40px;border:0;border-radius:50%;display:grid;place-items:center;background:#fff;color:#111;box-shadow:0 4px 16px #0005;transition:transform .18s ease,background .18s ease}
-.tc-voice-play:active{transform:scale(.92)}.tc-voice-play svg{width:18px;height:18px;fill:currentColor}.tc-voice-player.is-playing .tc-voice-play svg{width:17px;height:17px}.tc-voice-player.is-playing .tc-voice-play svg path{d:path("M6 5h4v14H6z M14 5h4v14h-4z")}
-.tc-voice-track{min-width:0;position:relative}.tc-voice-wave{height:27px;display:flex;align-items:center;justify-content:space-between;gap:3px;opacity:.78;pointer-events:none}.tc-voice-wave i{display:block;width:3px;min-width:2px;height:var(--h,45%);border-radius:4px;background:#d9d9d9;opacity:.75}.tc-voice-wave i:nth-child(3n){--h:82%}.tc-voice-wave i:nth-child(4n){--h:30%}.tc-voice-wave i:nth-child(5n){--h:65%}.tc-voice-wave i:nth-child(7n){--h:95%}.tc-voice-player.is-playing .tc-voice-wave i{animation:tcVoiceWave .72s ease-in-out infinite alternate}.tc-voice-player.is-playing .tc-voice-wave i:nth-child(2n){animation-delay:.2s}.tc-voice-player.is-playing .tc-voice-wave i:nth-child(3n){animation-delay:.38s}
-.tc-voice-track input{display:block;width:100%;height:13px;margin:-5px 0 0;accent-color:#fff;cursor:pointer}.tc-voice-meta{display:flex;justify-content:space-between;color:#aaa;font-size:10px;font-variant-numeric:tabular-nums;margin-top:-1px}.tc-voice-label{grid-column:2;color:#888;font-size:8px;letter-spacing:1.35px;font-weight:800;margin-top:-7px}
-@keyframes tcVoiceWave{to{transform:scaleY(.48);opacity:.48}}
-.tc-voice-recording{margin:0 12px 9px;padding:13px 14px;border:1px solid #ffffff25;border-radius:17px;background:linear-gradient(135deg,#242424,#111);box-shadow:0 12px 32px #0004}
-.tc-voice-rec-dot{flex:none}.tc-voice-rec-copy strong{font-size:13px;letter-spacing:-.2px}.tc-voice-rec-copy span{font-size:11px}.tc-voice-rec-actions button{width:40px;height:40px;border-radius:13px;font-size:17px}.tc-voice-rec-actions .send{font-size:19px}
-@media(max-width:650px){.tc-voice-player{min-width:0;width:min(78vw,310px);padding:10px}.tc-voice-wave{height:24px}.tc-voice-label{font-size:7px}}
-@media(prefers-reduced-motion:reduce){.tc-voice-player.is-playing .tc-voice-wave i{animation:none}}
+<style id="tc-voice-player-polish-v2">
+/* Compact, message-native voice note design */
+.tc-voice-player{position:relative;width:min(100%,360px);min-width:0;display:grid;grid-template-columns:42px minmax(0,1fr);grid-template-rows:auto;align-items:center;gap:0 12px;padding:10px 13px;border:1px solid #ffffff14;border-radius:16px;background:#191919;box-shadow:none}
+.tc-voice-player audio{display:none}
+.tc-voice-play{grid-row:1;width:40px;height:40px;border:0;border-radius:50%;display:grid;place-items:center;background:#f4f4f4;color:#101010;transition:transform .16s ease,background .16s ease}
+.tc-voice-play:active{transform:scale(.93)}
+.tc-voice-play svg{width:17px;height:17px;fill:currentColor}
+.tc-voice-player.is-playing .tc-voice-play svg path{d:path("M6 5h4v14H6z M14 5h4v14h-4z")}
+.tc-voice-track{min-width:0;display:grid;grid-template-rows:27px 15px;align-items:center}
+.tc-voice-wave{height:27px;display:flex;align-items:center;justify-content:space-between;gap:3px;pointer-events:none}
+.tc-voice-wave i{display:block;flex:1;max-width:4px;height:var(--h,35%);border-radius:5px;background:#777;opacity:.8;transition:background .12s}
+.tc-voice-player.is-playing .tc-voice-wave i{background:#eee}
+.tc-voice-track input{grid-row:2;grid-column:1;width:100%;height:15px;margin:0;opacity:.01;cursor:pointer;z-index:2}
+.tc-voice-meta{grid-row:2;grid-column:1;display:flex;justify-content:space-between;align-items:center;color:#aaa;font-size:10px;font-variant-numeric:tabular-nums;pointer-events:none}
+.tc-voice-label{display:none}
+.tc-voice-recording{margin:0 12px 9px;padding:12px 13px;border:1px solid #ffffff20;border-radius:15px;background:#191919;box-shadow:none}
+.tc-voice-rec-dot{flex:none}.tc-voice-rec-copy strong{font-size:12px;letter-spacing:0}.tc-voice-rec-copy span{font-size:11px}
+.tc-voice-rec-actions button{width:38px;height:38px;border-radius:50%;font-size:16px}.tc-voice-rec-actions .send{font-size:18px}
+@media(max-width:650px){.tc-voice-player{width:min(78vw,330px);padding:9px 11px;grid-template-columns:39px minmax(0,1fr);gap:0 10px}.tc-voice-play{width:37px;height:37px}.tc-voice-wave{height:25px}}
+@media(prefers-reduced-motion:reduce){.tc-voice-play{transition:none}}
 </style>
 </head>
 <body>
@@ -2152,12 +2161,16 @@ function renderChatMessage(m,reactions,replyMap,attachmentUrls,momentMap=new Map
 }
 
 // TEHNOCELL voice-note player: custom controls, no browser-native audio chrome.
+// WebM/Opus files recorded by MediaRecorder may advertise a guessed container duration.
+const tcVoiceDurations=new WeakMap(),tcVoiceDecoded=new WeakMap();
 function tcVoiceTime(value){if(!Number.isFinite(value)||value<0)return "0:00";const m=Math.floor(value/60),sec=Math.floor(value%60);return m+":"+String(sec).padStart(2,"0");}
-function tcVoiceSync(player){const audio=player.querySelector("audio"),range=player.querySelector("[data-voice-seek]");if(!audio)return;const duration=Number.isFinite(audio.duration)?audio.duration:0;player.classList.toggle("is-playing",!audio.paused);player.querySelector("[data-voice-current]").textContent=tcVoiceTime(audio.currentTime);player.querySelector("[data-voice-duration]").textContent=duration?tcVoiceTime(duration):"0:00";range.value=duration?String(Math.round(audio.currentTime/duration*1000)):"0";range.disabled=!duration;}
-$("chatThread").addEventListener("click",async e=>{const btn=e.target.closest("[data-voice-toggle]");if(!btn)return;const player=btn.closest("[data-voice-player]"),audio=player?.querySelector("audio");if(!audio)return;if(!audio.paused){audio.pause();}else{document.querySelectorAll("#chatThread [data-voice-player] audio").forEach(other=>{if(other!==audio)other.pause();});try{await audio.play();}catch(err){showNotice("Не удалось воспроизвести голосовое. Попробуйте ещё раз.");}}tcVoiceSync(player);});
-$("chatThread").addEventListener("input",e=>{const range=e.target.closest("[data-voice-seek]");if(!range)return;const player=range.closest("[data-voice-player]"),audio=player?.querySelector("audio");if(audio&&Number.isFinite(audio.duration))audio.currentTime=(Number(range.value)/1000)*audio.duration;});
+function tcVoiceDuration(audio){return tcVoiceDurations.get(audio)|| (Number.isFinite(audio.duration)?audio.duration:0);}
+function tcVoiceSync(player){const audio=player.querySelector("audio"),range=player.querySelector("[data-voice-seek]");if(!audio)return;const duration=tcVoiceDuration(audio);player.classList.toggle("is-playing",!audio.paused);player.querySelector("[data-voice-current]").textContent=tcVoiceTime(Math.min(audio.currentTime,duration||audio.currentTime));player.querySelector("[data-voice-duration]").textContent=duration?tcVoiceTime(duration):"…";range.value=duration?String(Math.min(1000,Math.round(audio.currentTime/duration*1000))):"0";range.disabled=!duration;}
+async function tcVoiceMeasure(player){const audio=player.querySelector("audio");if(!audio||tcVoiceDecoded.has(audio))return;tcVoiceDecoded.set(audio,true);try{const response=await fetch(audio.currentSrc||audio.src);if(!response.ok)throw Error("voice fetch failed");const bytes=await response.arrayBuffer(),Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)throw Error("audio decode unavailable");const ctx=new Ctx();try{const decoded=await ctx.decodeAudioData(bytes.slice(0));tcVoiceDurations.set(audio,decoded.duration);const channel=decoded.getChannelData(0),bars=player.querySelectorAll(".tc-voice-wave i");bars.forEach((bar,index)=>{const start=Math.floor(index*channel.length/bars.length),end=Math.max(start+1,Math.floor((index+1)*channel.length/bars.length));let peak=0;for(let j=start;j<end;j+=Math.max(1,Math.floor((end-start)/80)))peak=Math.max(peak,Math.abs(channel[j]||0));bar.style.height=(12+peak*82)+"%";});}finally{await ctx.close().catch(()=>{});}}catch(err){console.debug("Voice duration decode fallback",err);if(Number.isFinite(audio.duration)&&audio.duration>0)tcVoiceDurations.set(audio,audio.duration);}tcVoiceSync(player);}
+$("chatThread").addEventListener("click",async e=>{const btn=e.target.closest("[data-voice-toggle]");if(!btn)return;const player=btn.closest("[data-voice-player]"),audio=player?.querySelector("audio");if(!audio)return;if(!tcVoiceDecoded.has(audio))await tcVoiceMeasure(player);if(!audio.paused){audio.pause();}else{document.querySelectorAll("#chatThread [data-voice-player] audio").forEach(other=>{if(other!==audio)other.pause();});try{await audio.play();}catch(err){showNotice("Не удалось воспроизвести голосовое. Попробуйте ещё раз.");}}tcVoiceSync(player);});
+$("chatThread").addEventListener("input",e=>{const range=e.target.closest("[data-voice-seek]");if(!range)return;const player=range.closest("[data-voice-player]"),audio=player?.querySelector("audio"),duration=audio&&tcVoiceDuration(audio);if(audio&&duration)audio.currentTime=(Number(range.value)/1000)*duration;});
 $("chatThread").addEventListener("timeupdate",e=>{if(e.target.matches("[data-voice-player] audio"))tcVoiceSync(e.target.closest("[data-voice-player]"));},true);
-$("chatThread").addEventListener("loadedmetadata",e=>{if(e.target.matches("[data-voice-player] audio"))tcVoiceSync(e.target.closest("[data-voice-player]"));},true);
+$("chatThread").addEventListener("loadedmetadata",e=>{if(e.target.matches("[data-voice-player] audio")){const p=e.target.closest("[data-voice-player]");tcVoiceSync(p);tcVoiceMeasure(p);}},true);
 $("chatThread").addEventListener("play",e=>{if(e.target.matches("[data-voice-player] audio"))tcVoiceSync(e.target.closest("[data-voice-player]"));},true);
 $("chatThread").addEventListener("pause",e=>{if(e.target.matches("[data-voice-player] audio"))tcVoiceSync(e.target.closest("[data-voice-player]"));},true);
 $("chatThread").addEventListener("ended",e=>{if(e.target.matches("[data-voice-player] audio")){e.target.currentTime=0;tcVoiceSync(e.target.closest("[data-voice-player]"));}},true);
