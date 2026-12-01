@@ -1206,6 +1206,7 @@ input, textarea, [contenteditable="true"], [role="textbox"] {
 
         <div class="core-wrap" id="coreWrap">
           <canvas id="ennieCoreCanvas"></canvas>
+          <div id="ennieAvatarStage" aria-label="3D-аватар ENNIE"></div>
         </div>
 
         <h1 class="welcome-title">
@@ -2292,6 +2293,7 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_ANON_KEY
 );
+window.ennieSupabase = supabaseClient;
 
 
 /* ==========================================
@@ -2365,6 +2367,7 @@ async function initializeEnnie() {
 
 
     await loadChats();
+    window.dispatchEvent(new CustomEvent("ennie:authenticated", { detail: { userId: currentUser.id } }));
 
     // Если пользователь пришёл из выделения на платформе, сразу отправляем вопрос в ENNIE.
     const handoffParams = new URLSearchParams(location.search);
@@ -3201,6 +3204,7 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
 
   if (event === "SIGNED_IN" && session?.user) {
     currentUser = session.user;
+    window.dispatchEvent(new CustomEvent("ennie:authenticated", { detail: { userId: currentUser.id } }));
   }
 });
 
@@ -5816,6 +5820,162 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
 @media(max-width:370px){.ennie-vision .vision-compare{gap:6px!important}.ennie-vision .vision-device-body{padding:7px!important}.ennie-vision .vision-device-photo{height:100px}.ennie-vision .vision-spec{font-size:8px!important}}
 </style>
 <script src="account-access.js?v=3"></script>
+
+<style id="ennie-avatar-stage-styles">
+#ennieAvatarStage{position:absolute;inset:0;display:none;align-items:center;justify-content:center;overflow:visible;pointer-events:none;z-index:2}
+#ennieAvatarStage canvas{display:block;width:100%;height:100%;outline:none}
+#coreWrap.ennie-avatar-active #ennieAvatarStage{display:flex}
+#coreWrap.ennie-avatar-active #ennieCoreCanvas{opacity:0}
+@media(prefers-reduced-motion:reduce){#ennieAvatarStage{scroll-behavior:auto}}
+</style>
+<script type="module">
+const AVATAR_FUNCTION = "ennie-avatar-access";
+let renderer = null, scene = null, camera = null, vrm = null, raf = 0, resizeObserver = null;
+let lastTime = 0, blinkAt = 0, blinkStart = 0, speaking = false, disposed = false;
+
+function avatarLog(message, error) {
+  console.info("[ENNIE AVATAR]", message, error || "");
+}
+function showFallback() {
+  document.querySelector("#coreWrap")?.classList.remove("ennie-avatar-active");
+  const stage = document.querySelector("#ennieAvatarStage");
+  if (stage) stage.replaceChildren();
+}
+async function getAvatarUrl() {
+  const client = window.ennieSupabase;
+  if (!client) throw new Error("Supabase client unavailable");
+  const { data, error } = await client.functions.invoke(AVATAR_FUNCTION, { body: {} });
+  if (error) {
+    const status = error.context?.status;
+    if (status === 404) return null;
+    throw error;
+  }
+  if (!data?.url) return null;
+  return data.url;
+}
+async function startAvatar() {
+  if (renderer || disposed) return;
+  const stage = document.querySelector("#ennieAvatarStage");
+  const wrap = document.querySelector("#coreWrap");
+  if (!stage || !wrap) return;
+  let url;
+  try { url = await getAvatarUrl(); }
+  catch (error) { avatarLog("Доступ к аватару пока не получен; оставляю ENNIE CORE.", error); return; }
+  if (!url) { avatarLog("VRM-модель ещё не загружена. Используется ENNIE CORE."); return; }
+
+  try {
+    const THREE = await import("https://esm.sh/three@0.170.0");
+    const { GLTFLoader } = await import("https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?external=three");
+    const { VRMLoaderPlugin, VRMUtils } = await import("https://esm.sh/@pixiv/three-vrm@3.4.2?external=three");
+    if (disposed || document.hidden) return;
+
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
+    camera.position.set(0, 1.35, 3.6);
+    renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false, powerPreference: "low-power" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setSize(stage.clientWidth || 280, stage.clientHeight || 280, false);
+    renderer.setClearColor(0x000000, 0);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    stage.replaceChildren(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x777777, 1.6));
+    const key = new THREE.DirectionalLight(0xffffff, 2.0);
+    key.position.set(1.5, 2.5, 3);
+    scene.add(key);
+
+    const loader = new GLTFLoader();
+    loader.register(parser => new VRMLoaderPlugin(parser));
+    const gltf = await loader.loadAsync(url);
+    if (disposed) { VRMUtils.deepDispose(gltf.scene); return; }
+    vrm = gltf.userData.vrm;
+    if (!vrm) throw new Error("В файле не найдена VRM-модель");
+    VRMUtils.removeUnnecessaryVertices(gltf.scene);
+    VRMUtils.removeUnnecessaryJoints(gltf.scene);
+    scene.add(vrm.scene);
+
+    const box = new THREE.Box3().setFromObject(vrm.scene);
+    const height = Math.max(0.1, box.max.y - box.min.y);
+    const scale = 2.15 / height;
+    vrm.scene.scale.setScalar(scale);
+    const center = new THREE.Box3().setFromObject(vrm.scene).getCenter(new THREE.Vector3());
+    vrm.scene.position.x -= center.x;
+    vrm.scene.position.y -= center.y;
+    vrm.scene.position.z -= center.z;
+    vrm.scene.rotation.y = 0.08;
+
+    wrap.classList.add("ennie-avatar-active");
+    resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(stage);
+    resize();
+    blinkAt = performance.now() + 1800;
+    lastTime = performance.now();
+    raf = requestAnimationFrame(render);
+    avatarLog("VRM-модель ENNIE загружена.");
+  } catch (error) {
+    avatarLog("Не удалось запустить VRM; оставляю штатное ядро.", error);
+    cleanup();
+    showFallback();
+  }
+}
+function resize() {
+  if (!renderer || !camera) return;
+  const stage = document.querySelector("#ennieAvatarStage");
+  const w = Math.max(1, stage?.clientWidth || 280);
+  const h = Math.max(1, stage?.clientHeight || 280);
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+function render(now) {
+  if (disposed || !renderer || !vrm) return;
+  if (document.hidden) { raf = 0; return; }
+  const dt = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+
+  if (vrm.expressionManager) {
+    if (!blinkStart && now >= blinkAt) blinkStart = now;
+    if (blinkStart) {
+      const t = (now - blinkStart) / 150;
+      const amount = t < 0.5 ? t * 2 : Math.max(0, 1 - (t - 0.5) * 2);
+      vrm.expressionManager.setValue("blink", Math.min(1, amount));
+      if (t >= 1) { blinkStart = 0; blinkAt = now + 2600 + Math.random() * 2600; }
+    }
+    vrm.expressionManager.setValue("aa", speaking ? (0.12 + Math.abs(Math.sin(now / 115)) * 0.48) : 0);
+  }
+  vrm.update(dt);
+  renderer.render(scene, camera);
+  raf = requestAnimationFrame(render);
+}
+function cleanup() {
+  disposed = true;
+  if (raf) cancelAnimationFrame(raf);
+  raf = 0;
+  resizeObserver?.disconnect();
+  resizeObserver = null;
+  if (renderer) {
+    renderer.dispose();
+    renderer.domElement?.remove();
+  }
+  renderer = null; scene = null; camera = null; vrm = null;
+}
+window.ennieAvatarSetSpeaking = value => { speaking = !!value; };
+window.addEventListener("ennie:authenticated", event => {
+  const userId = event.detail?.userId;
+  if (userId) startAvatar();
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+  } else if (renderer && vrm && !raf) {
+    lastTime = performance.now();
+    raf = requestAnimationFrame(render);
+  }
+});
+window.addEventListener("pagehide", cleanup, { once: true });
+</script>
+
 </body>
 </html>
 \n/* ENNIE typing status label — restored */\n.typing-label{display:inline-flex;align-items:center;color:var(--muted,#929292);font-size:12px;font-weight:500;letter-spacing:.15px;line-height:1.3;white-space:nowrap;animation:ennieTypingLabel 1.8s ease-in-out infinite;}\n@keyframes ennieTypingLabel{0%,100%{opacity:.58}50%{opacity:1}}\n@media(prefers-reduced-motion:reduce){.typing-label{animation:none;opacity:1}}\n
