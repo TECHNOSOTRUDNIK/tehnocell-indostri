@@ -1839,7 +1839,7 @@ async function boot(){
  ]);
  if(authResult.timedOut||authResult.error){showNotice("Не удалось связаться с авторизацией. Проверьте подключение и обновите страницу.");return;}
  currentUser=authResult.data.session?.user;
- if(currentUser)initTcCalls();
+ if(currentUser){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initTcCalls,{once:true});else initTcCalls();}
  if(!currentUser){location.replace("login.html?next=platform");return;}
  const account=VERIFIED_TEAM.includes(currentUser.id)?"account.html":"account-user.html";
  const fallbackName=currentUser.user_metadata?.display_name||"Пользователь";
