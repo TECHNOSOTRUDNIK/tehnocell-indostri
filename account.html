@@ -2434,6 +2434,8 @@ startAccount();
 .tc-sticker-collection-menu label{display:grid;gap:6px;font-size:12px;color:#bbb}
 .tc-sticker-move-scope{display:grid;gap:8px}.tc-sticker-move-scope label{display:flex;align-items:center;gap:8px;color:#eee}
 .tc-sticker-menu-actions{display:flex;gap:8px}.tc-sticker-menu-actions button:last-child{background:#f2f2f2;color:#111}
+
+.tc-sticker-action-overlay{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:18px;background:#000b;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}.tc-sticker-action-panel{width:min(420px,100%);max-height:min(78vh,650px);overflow:auto;padding:20px;border:1px solid #ffffff25;border-radius:20px;background:#111214;color:#f5f5f5;box-shadow:0 24px 80px #000b;animation:tcStickerModalIn .18s ease}.tc-sticker-action-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px}.tc-sticker-action-head small{font-size:9px;letter-spacing:1.8px;color:#929292}.tc-sticker-action-head h3{margin:6px 0 0;font-size:20px}.tc-sticker-action-head p{margin:6px 0 0;color:#999;font-size:12px}.tc-sticker-action-close{width:38px;height:38px;border:1px solid #ffffff24;border-radius:11px;background:#202125;color:#fff;font-size:23px}.tc-sticker-action-option{width:100%;display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:12px 14px!important;border-radius:11px!important;font-size:13px!important}.tc-sticker-action-option span{font-size:20px;color:#999}.tc-sticker-action-label{display:block;margin:14px 0 8px;color:#aaa;font-size:12px}.tc-sticker-action-label select{display:block;width:100%;min-height:45px;margin-top:7px;padding:10px 12px;border:1px solid #ffffff24;border-radius:11px;background:#1b1c20;color:#fff;font:inherit}.tc-sticker-action-radio{display:grid;gap:8px}.tc-sticker-action-radio label{display:flex;align-items:center;gap:11px;padding:12px;border:1px solid #ffffff1c;border-radius:12px;background:#191a1e}.tc-sticker-action-radio label span{display:grid;gap:3px}.tc-sticker-action-radio strong{font-size:13px}.tc-sticker-action-radio small{font-size:11px;color:#999}.tc-sticker-action-buttons{display:flex;gap:9px;margin-top:18px}.tc-sticker-action-buttons button{flex:1;min-height:44px!important;border-radius:10px!important;font-size:12px!important}
 </style>
 <script id="tc-nickname-sticker-collection">
 (function(){
@@ -2474,27 +2476,35 @@ startAccount();
    $("tcStickerGrid").querySelectorAll("[data-delete-sticker]").forEach(b=>b.addEventListener("click",()=>remove(b.dataset.deleteSticker,b)));
   }
   function openCollectionMenu(collectionId,anchor){
-   document.querySelectorAll(".tc-sticker-collection-menu").forEach(x=>x.remove());
+   document.querySelectorAll(".tc-sticker-action-overlay").forEach(x=>x.remove());
    const collection=collections.find(x=>x.id===collectionId);if(!collection)return;
-   const menu=document.createElement("div");menu.className="tc-sticker-collection-menu";
-   menu.innerHTML='<div class="tc-sticker-menu-title">'+esc(collection.name)+'</div><button type="button" data-move-open>Переместить стикеры</button><button type="button" data-close-menu>Закрыть</button>';
-   anchor.closest(".tc-sticker-tab-wrap").appendChild(menu);
-   menu.querySelector("[data-close-menu]").onclick=()=>menu.remove();
-   menu.querySelector("[data-move-open]").onclick=()=>{
-    menu.innerHTML='<div class="tc-sticker-menu-title">Переместить из «'+esc(collection.name)+'»</div><label>Куда переместить<select data-move-target>'+collections.filter(x=>x.id!==collectionId).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("")+'</select></label><div class="tc-sticker-move-scope"><label><input type="radio" name="tcMoveScope" value="all" checked> Все стикеры</label><label><input type="radio" name="tcMoveScope" value="selected"> Только выбранные</label></div><div class="tc-sticker-menu-actions"><button type="button" data-move-cancel>Отмена</button><button type="button" data-move-confirm>Переместить</button></div>';
-    const target=menu.querySelector("[data-move-target]");const confirm=menu.querySelector("[data-move-confirm]");
-    if(!target.options.length){confirm.disabled=true;menu.insertAdjacentHTML("afterbegin",'<p class="tc-sticker-muted">Сначала создайте ещё одну коллекцию.</p>');}
-    menu.querySelector("[data-move-cancel]").onclick=()=>menu.remove();
+   const overlay=document.createElement("div");overlay.className="tc-sticker-action-overlay";
+   const panel=document.createElement("section");panel.className="tc-sticker-action-panel";
+   const close=()=>overlay.remove();
+   const renderMain=()=>{
+    panel.innerHTML='<div class="tc-sticker-action-head"><div><small>TEHNOCELL COLLECTION</small><h3>'+esc(collection.name)+'</h3></div><button type="button" class="tc-sticker-action-close" aria-label="Закрыть">×</button></div><button type="button" class="secondary-btn tc-sticker-action-option" data-move-open>Переместить стикеры <span>›</span></button>';
+    panel.querySelector(".tc-sticker-action-close").onclick=close;
+    panel.querySelector("[data-move-open]").onclick=renderMove;
+   };
+   const renderMove=()=>{
+    const targets=collections.filter(x=>x.id!==collectionId);
+    panel.innerHTML='<div class="tc-sticker-action-head"><div><small>УПРАВЛЕНИЕ КОЛЛЕКЦИЕЙ</small><h3>Переместить стикеры</h3><p>Из «'+esc(collection.name)+'»</p></div><button type="button" class="tc-sticker-action-close" aria-label="Закрыть">×</button></div><label class="tc-sticker-action-label">Коллекция назначения<select data-move-target>'+targets.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("")+'</select></label><div class="tc-sticker-action-label">Что переместить</div><div class="tc-sticker-action-radio"><label><input type="radio" name="tcMoveScope" value="all" checked><span><strong>Все стикеры</strong><small>Перенести всю коллекцию</small></span></label><label><input type="radio" name="tcMoveScope" value="selected"><span><strong>Только выбранные</strong><small>Только стикеры возле ника</small></span></label></div><div class="tc-sticker-action-buttons"><button type="button" class="secondary-btn" data-move-cancel>Отмена</button><button type="button" class="primary-btn" data-move-confirm>Переместить</button></div>';
+    panel.querySelector(".tc-sticker-action-close").onclick=close;
+    panel.querySelector("[data-move-cancel]").onclick=renderMain;
+    const target=panel.querySelector("[data-move-target]"),confirm=panel.querySelector("[data-move-confirm]");
+    if(!targets.length){confirm.disabled=true;panel.querySelector(".tc-sticker-action-label").insertAdjacentHTML("afterend",'<p class="tc-sticker-muted">Сначала создайте ещё одну коллекцию.</p>');}
     confirm.onclick=async()=>{
-     const scope=menu.querySelector('input[name="tcMoveScope"]:checked')?.value||"all";
+     const scope=panel.querySelector('input[name="tcMoveScope"]:checked')?.value||"all";
      const moving=rows.filter(x=>x.collection_id===collectionId&&(scope==="all"||x.is_selected));
-     if(!moving.length){say("В этой коллекции нет стикеров для переноса.");menu.remove();return;}
-     confirm.disabled=true;
+     if(!moving.length){say("В этой коллекции нет стикеров для переноса.");close();return;}
+     confirm.disabled=true;confirm.textContent="Переносим…";
      const {error}=await db.from("tc_nickname_stickers").update({collection_id:target.value}).in("id",moving.map(x=>x.id)).eq("user_id",currentUser.id);
-     if(error){say("Не удалось переместить стикеры: "+error.message);confirm.disabled=false;return;}
-     say("Перемещено стикеров: "+moving.length+".");menu.remove();await load();
+     if(error){say("Не удалось переместить стикеры: "+error.message);confirm.disabled=false;confirm.textContent="Переместить";return;}
+     say("Перемещено стикеров: "+moving.length+".");close();await load();
     };
    };
+   overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
+   overlay.appendChild(panel);document.body.appendChild(overlay);renderMain();
   }
   async function toggle(id){
    const current=rows.find(x=>x.id===id);if(!current)return;
