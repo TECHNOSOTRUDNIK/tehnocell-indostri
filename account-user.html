@@ -2518,6 +2518,32 @@ $("supportReplyForm").addEventListener("submit",async e=>{
 @media(max-width:520px){.tc-sticker-collection-switch{padding:14px;border-radius:17px}.tc-sticker-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}.tc-sticker-thumb{height:108px!important;flex-basis:108px!important}.tc-sticker-item{padding:9px!important}.tc-sticker-action-panel{padding:18px!important}}
 @media(prefers-reduced-motion:reduce){.tc-sticker-item,.tc-sticker-action-panel,.tc-sticker-action-overlay{animation:none!important;transition:none!important}}
 
+
+/* TEHNOCELL monochrome selection states — radio controls and active collection actions */
+.tc-sticker-collection-switch input[type="radio"],
+.tc-sticker-collection-switch input[type="checkbox"],
+.tc-sticker-action-panel input[type="radio"],
+.tc-sticker-action-panel input[type="checkbox"],
+.tc-sticker-collection-menu input[type="radio"],
+.tc-sticker-collection-menu input[type="checkbox"],
+.tc-sticker-move-scope input{accent-color:#fff!important}
+.tc-sticker-collection-more{color:#f4f4f4!important;transition:color .18s,background .18s,transform .18s}
+.tc-sticker-tab-wrap:has(.tc-sticker-collection-tab.is-active) .tc-sticker-collection-more,
+.tc-sticker-tab-wrap:has(.tc-sticker-collection-tab.is-active) .tc-sticker-collection-more:focus,
+.tc-sticker-tab-wrap:has(.tc-sticker-collection-tab.is-active) .tc-sticker-collection-more:active{color:#111!important;border-left-color:rgba(0,0,0,.14)!important}
+.tc-sticker-tab-wrap:has(.tc-sticker-collection-tab.is-active) .tc-sticker-collection-more:hover{color:#000!important;background:rgba(0,0,0,.06)!important}
+.tc-sticker-collection-menu button.is-active,
+.tc-sticker-collection-menu button[aria-pressed="true"],
+.tc-sticker-menu-actions button:last-child{background:#f3f3f3!important;color:#111!important;border-color:#fff!important}
+.tc-sticker-item button.is-selected,
+.tc-sticker-item button[aria-pressed="true"]{background:#f3f3f3!important;color:#111!important;border-color:#fff!important}
+.tc-sticker-item button.is-selected *,
+.tc-sticker-item button[aria-pressed="true"] *{color:#111!important}
+.tc-sticker-item button[data-delete-sticker]{background:rgba(0,0,0,.78)!important;color:#fff!important}
+.tc-sticker-action-panel button.primary-btn{background:#f3f3f3!important;color:#111!important;border-color:#fff!important}
+.tc-sticker-action-panel button.primary-btn *,
+.tc-sticker-action-panel button.secondary-btn.is-active{color:#111!important}
+
 </style>
 <script id="tc-nickname-sticker-collection">
 (function(){
