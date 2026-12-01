@@ -5831,7 +5831,7 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
 <script type="module">
 const AVATAR_FUNCTION = "ennie-avatar-access";
 let renderer = null, scene = null, camera = null, vrm = null, raf = 0, resizeObserver = null;
-let lastTime = 0, blinkAt = 0, blinkStart = 0, speaking = false, disposed = false;
+let lastTime = 0, blinkAt = 0, blinkStart = 0, speaking = false, disposed = false, loading = false;
 
 function avatarLog(message, error) {
   console.info("[ENNIE AVATAR]", message, error || "");
@@ -5854,14 +5854,15 @@ async function getAvatarUrl() {
   return data.url;
 }
 async function startAvatar() {
-  if (renderer || disposed) return;
+  if (renderer || disposed || loading) return;
+  loading = true;
   const stage = document.querySelector("#ennieAvatarStage");
   const wrap = document.querySelector("#coreWrap");
   if (!stage || !wrap) return;
   let url;
   try { url = await getAvatarUrl(); }
-  catch (error) { avatarLog("Доступ к аватару пока не получен; оставляю ENNIE CORE.", error); return; }
-  if (!url) { avatarLog("VRM-модель ещё не загружена. Используется ENNIE CORE."); return; }
+  catch (error) { loading = false; avatarLog("Доступ к аватару пока не получен; оставляю ENNIE CORE.", error); return; }
+  if (!url) { loading = false; avatarLog("VRM-модель ещё не загружена. Используется ENNIE CORE."); return; }
 
   try {
     const THREE = await import("https://esm.sh/three@0.170.0");
@@ -5911,8 +5912,10 @@ async function startAvatar() {
     blinkAt = performance.now() + 1800;
     lastTime = performance.now();
     raf = requestAnimationFrame(render);
+    loading = false;
     avatarLog("VRM-модель ENNIE загружена.");
   } catch (error) {
+    loading = false;
     avatarLog("Не удалось запустить VRM; оставляю штатное ядро.", error);
     cleanup();
     showFallback();
