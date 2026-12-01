@@ -1100,7 +1100,7 @@ body.dark-theme.birthday-mode .card,body.dark-theme.birthday-mode .panel{border-
  <div class="tc-gps-session"><div><strong id="profileGameSessionTitle">Сессия не запущена</strong><small id="profileGameSessionMeta">Запустите сессию, когда начнёте играть.</small></div><div class="tc-gps-session-actions"><button type="button" id="startProfileGameSession" class="tc-secondary">Начать сессию</button><button type="button" id="stopProfileGameSession" class="tc-secondary" disabled>Завершить</button></div></div><small class="tc-gps-note">Время считается по активным сессиям TEHNOCELL. Точный статус внешних игр появится после подключения их интеграций.</small><div id="profileGameStatus" class="tc-gps-status" role="status"></div></section>
  <label>Баннер профиля</label>
  <div class="tc-banner-preview" id="profileBannerPreview"><span>Баннер ещё не установлен</span></div>
- <input type="file" id="profileBannerInput" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+ <input type="file" id="profileBannerInput" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" hidden>
  <div class="tc-banner-actions"><button class="action" type="button" id="chooseProfileBanner">Выбрать баннер</button><button class="tc-secondary" type="button" id="removeProfileBanner">Убрать баннер</button></div>
  <p class="photo-note">Баннер: JPG, PNG, WEBP или анимированный GIF до 8 МБ. GIF будет воспроизводиться автоматически в вашем профиле. Музыка загружается в хранилище TEHNOCELL и становится публично доступной вместе с профилем. Загружайте только аудио, на которое у вас есть права или разрешение.</p>
  <button class="action" id="saveCustomization" type="button">Сохранить оформление</button><p class="message" id="customizationMessage"></p>
@@ -1340,7 +1340,7 @@ function readSoundTags(file){
   window.jsmediatags.read(file,{onSuccess:r=>resolve(r.tags||{}),onError:()=>resolve(null)});
  });
 }
-function setBannerPreview(url){const box=$("profileBannerPreview");if(!box)return;box.style.backgroundImage=url?`url("${url}")`:"linear-gradient(135deg,#292929,#090909)";box.classList.toggle("has-image",!!url);box.innerHTML=url?"": "<span>Баннер ещё не установлен</span>";}
+function setBannerPreview(url,isVideo=false){const box=$("profileBannerPreview");if(!box)return;box.replaceChildren();box.style.backgroundImage=url&&!isVideo?`url("${url}")`:"linear-gradient(135deg,#292929,#090909)";box.classList.toggle("has-image",!!url);if(!url){box.innerHTML="<span>Баннер ещё не установлен</span>";return;}if(isVideo){const v=document.createElement("video");v.src=url;v.autoplay=true;v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute("playsinline","");v.setAttribute("muted","");v.preload="metadata";v.style.cssText="width:100%;height:100%;object-fit:cover;display:block";box.append(v);const p=v.play();if(p&&p.catch)p.catch(()=>{});}}
 let presenceChannel = null;
 
 
@@ -1760,7 +1760,7 @@ async function loadAccount() {
     $("profileGameInput").value = activeProfile?.profile_game || "";
      window.dispatchEvent(new Event("tc-profile-loaded"));
     currentBannerPath = activeProfile?.profile_banner_path || null;
-    setBannerPreview(currentBannerPath ? db.storage.from(AVATAR_BUCKET).getPublicUrl(currentBannerPath).data.publicUrl : null);
+    setBannerPreview(currentBannerPath ? db.storage.from(AVATAR_BUCKET).getPublicUrl(currentBannerPath).data.publicUrl : null,!!currentBannerPath&&/\.(mp4|webm)$/i.test(currentBannerPath));
 
 
     /* ID И ПОЧТА */
@@ -1911,7 +1911,7 @@ $("profileSoundInput").addEventListener("change",async()=>{
 });
 $("profileSoundCoverInput").addEventListener("change",()=>{if($("profileSoundCoverInput").files[0])removeSoundRequested=false;});
 $("chooseProfileBanner").addEventListener("click",()=>$("profileBannerInput").click());
-$("profileBannerInput").addEventListener("change",()=>{const file=$("profileBannerInput").files[0];if(!file)return;if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>8*1024*1024){$("customizationMessage").textContent="Выберите JPG, PNG, WEBP или GIF до 8 МБ."; $("profileBannerInput").value="";return;}if(bannerPreviewObjectUrl)URL.revokeObjectURL(bannerPreviewObjectUrl);bannerPreviewObjectUrl=URL.createObjectURL(file);setBannerPreview(bannerPreviewObjectUrl);$("customizationMessage").textContent="Предпросмотр готов. Нажмите «Сохранить оформление».";});
+$("profileBannerInput").addEventListener("change",()=>{const file=$("profileBannerInput").files[0];if(!file)return;if(!["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm"].includes(file.type)||file.size>8*1024*1024){$("customizationMessage").textContent="Выберите JPG, PNG, WEBP, GIF, MP4 или WEBM до 8 МБ."; $("profileBannerInput").value="";return;}if(bannerPreviewObjectUrl)URL.revokeObjectURL(bannerPreviewObjectUrl);bannerPreviewObjectUrl=URL.createObjectURL(file);setBannerPreview(bannerPreviewObjectUrl,file.type.startsWith("video/"));$("customizationMessage").textContent="Предпросмотр готов. Нажмите «Сохранить оформление».";});
 $("removeProfileBanner").addEventListener("click",()=>{currentBannerPath=null;$("profileBannerInput").value="";if(bannerPreviewObjectUrl){URL.revokeObjectURL(bannerPreviewObjectUrl);bannerPreviewObjectUrl=null;}setBannerPreview(null);$("customizationMessage").textContent="Баннер будет удалён после сохранения.";});
 $("profileThemeSelect").addEventListener("change",()=>{
  const chosen=$("profileThemeSelect").value;
@@ -1921,8 +1921,8 @@ $("profileThemeSelect").addEventListener("change",()=>{
 $("saveCustomization").addEventListener("click",async()=>{
  if(!currentUser)return;const msg=$("customizationMessage"),btn=$("saveCustomization");btn.disabled=true;msg.textContent="Сохраняем…";
  let bannerPath=null;const file=$("profileBannerInput").files[0];
- if(file){if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>8*1024*1024){msg.textContent="Выберите JPG, PNG, WEBP или GIF до 8 МБ.";btn.disabled=false;return;}
- const ext=file.type==="image/gif"?"gif":file.name.split(".").pop().toLowerCase();bannerPath=currentUser.id+"/banner-"+Date.now()+"."+ext;
+ if(file){if(!["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm"].includes(file.type)||file.size>8*1024*1024){msg.textContent="Выберите JPG, PNG, WEBP, GIF, MP4 или WEBM до 8 МБ.";btn.disabled=false;return;}
+ const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif","video/mp4":"mp4","video/webm":"webm"})[file.type];bannerPath=currentUser.id+"/banner-"+Date.now()+"."+ext;
  const {error:uploadError}=await db.storage.from(AVATAR_BUCKET).upload(bannerPath,file,{upsert:false,contentType:file.type});
  if(uploadError){msg.textContent="Ошибка загрузки баннера: "+uploadError.message;btn.disabled=false;return;}}
  const audioFile=$("profileSoundInput").files[0];let coverFile=$("profileSoundCoverInput").files[0]||detectedSoundCoverFile;
@@ -1948,7 +1948,7 @@ $("saveCustomization").addEventListener("click",async()=>{
  const oldPaths=[...(audioFile&&currentSoundPath?[currentSoundPath]:[]),...(coverFile&&currentSoundCoverPath?[currentSoundCoverPath]:[]),...(removeSoundRequested?[currentSoundPath,currentSoundCoverPath].filter(Boolean):[]),...((nicknameMediaFile||removeNicknameMedia)&&currentNicknameMediaPath?[currentNicknameMediaPath]:[])];
  if(oldPaths.length)await db.storage.from(AVATAR_BUCKET).remove(oldPaths);
  currentSoundPath=patch.profile_sound_path;currentSoundCoverPath=patch.profile_sound_cover_path;currentSoundPalette=patch.profile_sound_palette;currentNicknameMediaPath=patch.profile_nickname_sticker==="none"?null:patch.profile_nickname_sticker;currentNicknameMediaType=patch.profile_nickname_sticker_type;currentNicknameMediaPosition=patch.profile_nickname_sticker_position;removeNicknameMedia=false;nicknameMediaFile=null;$("profileNicknameMediaInput").value="";if(nicknameMediaPreviewUrl){URL.revokeObjectURL(nicknameMediaPreviewUrl);nicknameMediaPreviewUrl=null;}if(currentNicknameMediaPath)setNicknameMediaPreview(db.storage.from(AVATAR_BUCKET).getPublicUrl(currentNicknameMediaPath).data.publicUrl,currentNicknameMediaType,currentNicknameMediaPosition);else setNicknameMediaPreview(null);removeSoundRequested=false;$("profileSoundInput").value="";$("profileSoundCoverInput").value="";$("profileSoundCurrent").textContent=currentSoundPath?"Музыка загружена и будет показана в публичном профиле.":"Музыка профиля не установлена.";
- $("profileBannerInput").value="";currentBannerPath=bannerPath||currentBannerPath;if(bannerPreviewObjectUrl){URL.revokeObjectURL(bannerPreviewObjectUrl);bannerPreviewObjectUrl=null;}if(currentBannerPath)setBannerPreview(db.storage.from(AVATAR_BUCKET).getPublicUrl(currentBannerPath).data.publicUrl);else setBannerPreview(null);msg.textContent="Оформление профиля сохранено.";showTcToast("Оформление профиля сохранено");
+ $("profileBannerInput").value="";currentBannerPath=bannerPath||currentBannerPath;if(bannerPreviewObjectUrl){URL.revokeObjectURL(bannerPreviewObjectUrl);bannerPreviewObjectUrl=null;}if(currentBannerPath)setBannerPreview(db.storage.from(AVATAR_BUCKET).getPublicUrl(currentBannerPath).data.publicUrl,/\.(mp4|webm)$/i.test(currentBannerPath));else setBannerPreview(null);msg.textContent="Оформление профиля сохранено.";showTcToast("Оформление профиля сохранено");
 });
 
 /* =====================================
