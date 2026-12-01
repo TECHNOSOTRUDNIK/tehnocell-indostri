@@ -3193,10 +3193,10 @@ html body #page-person #publicProfileContent[data-theme]{
   <video id="tcCallLocalVideo" class="tc-call-self-video" autoplay muted playsinline></video>
   <div id="tcCallInfo" class="tc-call-info"><div class="tc-call-pulse"></div><h2 id="tcCallTitle">Вызов</h2><p id="tcCallSubtitle">Подключение…</p><time id="tcCallTimer">00:00</time></div>
   <div class="tc-call-controls" id="tcCallControls">
-   <button type="button" id="tcCallMute" aria-pressed="false"><span>♩</span><small>Микрофон</small></button>
-   <button type="button" id="tcCallCamera" aria-pressed="false"><span>◉</span><small>Камера</small></button>
-   <button type="button" id="tcCallFlip" aria-label="Переключить камеру"><span>↻</span><small>Камера</small></button>
-   <button type="button" id="tcCallSpeaker" aria-pressed="false"><span>◖</span><small>Звук</small></button>
+   <button type="button" id="tcCallMute" aria-pressed="false" aria-label="Выключить микрофон"><span class="tc-call-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"></path><path class="tc-call-slash" d="M4 4l16 16"></path></svg></span><small>Микрофон</small></button>
+   <button type="button" id="tcCallCamera" aria-pressed="false" aria-label="Выключить камеру"><span class="tc-call-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6.5" width="13" height="11" rx="2.5"></rect><path d="m15.5 10 6-3v10l-6-3"></path><path class="tc-call-slash" d="M3 3l18 18"></path></svg></span><small>Камера</small></button>
+   <button type="button" id="tcCallFlip" aria-label="Переключить камеру"><span class="tc-call-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"></path><path d="M5.6 9A7 7 0 0 1 18 6.5L20 12M4 12l2 5.5A7 7 0 0 0 18.4 15"></path></svg></span><small>Камера</small></button>
+   <button type="button" id="tcCallSpeaker" aria-pressed="false" aria-label="Выключить звук"><span class="tc-call-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z"></path><path d="M16 9a5 5 0 0 1 0 6M18.5 6a9 9 0 0 1 0 12"></path><path class="tc-call-slash" d="M4 4l16 16"></path></svg></span><small>Звук</small></button>
   </div>
   <div class="tc-call-bottom" id="tcCallBottom"><button type="button" id="tcCallReject" class="tc-call-end">Завершить</button><button type="button" id="tcCallAccept" class="tc-call-accept" hidden>Принять</button></div>
   <div class="tc-call-quality" id="tcCallQuality">Защищённое соединение · качество адаптируется к сети</div>
@@ -3227,7 +3227,7 @@ html body #page-person #publicProfileContent[data-theme]{
 .tc-call-controls{display:flex;justify-content:center;gap:12px;width:100%;margin-top:auto;padding-top:25px}
 .tc-call-controls button{width:66px;height:64px;border:1px solid #ffffff20;border-radius:17px;background:linear-gradient(145deg,#242424,#101010);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:background .16s,transform .16s}
 .tc-call-controls button[aria-pressed="true"]{background:#fff;color:#080808;border-color:#fff}
-.tc-call-controls button span{font-size:20px}.tc-call-controls button small{font-size:9px;color:inherit}
+.tc-call-controls button .tc-call-symbol{width:23px;height:23px;display:grid;place-items:center}.tc-call-controls button .tc-call-symbol svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.tc-call-slash{opacity:0;transition:opacity .16s}.tc-call-controls button[aria-pressed="true"] .tc-call-slash{opacity:1}.tc-call-controls button small{font-size:9px;color:inherit}
 .tc-call-bottom{display:flex;justify-content:center;gap:12px;margin-top:20px}
 .tc-call-end,.tc-call-accept{min-width:150px;height:48px;border:1px solid #ffffff30;border-radius:16px;background:#fff;color:#080808;font-size:12px;font-weight:800;letter-spacing:.04em;padding:0 20px}
 .tc-call-accept{background:#fff;color:#000}
