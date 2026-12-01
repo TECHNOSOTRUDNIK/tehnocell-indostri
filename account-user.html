@@ -1113,7 +1113,7 @@ body.dark-theme.birthday-mode .card,body.dark-theme.birthday-mode .panel{border-
  <label for="profileGameInput">Во что играете</label><input type="text" id="profileGameInput" maxlength="80" placeholder="Название игры">
  <label>Баннер профиля</label>
  <div class="tc-banner-preview" id="profileBannerPreview"><span>Баннер ещё не установлен</span></div>
- <input type="file" id="profileBannerInput" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+ <input type="file" id="profileBannerInput" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" hidden>
  <div class="tc-banner-actions"><button class="action" type="button" id="chooseProfileBanner">Выбрать баннер</button><button class="tc-secondary" type="button" id="removeProfileBanner">Убрать баннер</button></div>
  <p class="photo-note">Баннер: JPG, PNG, WEBP или анимированный GIF до 8 МБ. GIF будет воспроизводиться автоматически в вашем профиле. Музыка пока будет показана ссылкой.</p>
  <button class="action" id="saveCustomization" type="button">Сохранить оформление</button><p class="message" id="customizationMessage"></p>
@@ -1362,7 +1362,7 @@ let currentBannerPath = null;
 let bannerPreviewObjectUrl = null;
 let tcToastTimer = null;
 function showTcToast(message){let el=$("tcToast");if(!el){el=document.createElement("div");el.id="tcToast";el.className="tc-toast";el.setAttribute("role","status");document.body.append(el);}el.textContent=message;el.classList.add("show");clearTimeout(tcToastTimer);tcToastTimer=setTimeout(()=>el.classList.remove("show"),3200);}
-function setBannerPreview(url){const box=$("profileBannerPreview");if(!box)return;box.style.backgroundImage=url?`url("${url}")`:"linear-gradient(135deg,#292929,#090909)";box.classList.toggle("has-image",!!url);box.innerHTML=url?"": "<span>Баннер ещё не установлен</span>";}
+function setBannerPreview(url,isVideo=false){const box=$("profileBannerPreview");if(!box)return;box.replaceChildren();box.style.backgroundImage=url&&!isVideo?`url("${url}")`:"linear-gradient(135deg,#292929,#090909)";box.classList.toggle("has-image",!!url);if(!url){box.innerHTML="<span>Баннер ещё не установлен</span>";return;}if(isVideo){const v=document.createElement("video");v.src=url;v.autoplay=true;v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute("playsinline","");v.setAttribute("muted","");v.preload="metadata";v.style.cssText="width:100%;height:100%;object-fit:cover;display:block";box.append(v);const p=v.play();if(p&&p.catch)p.catch(()=>{});}}
 let presenceChannel = null;
 
 
@@ -1709,7 +1709,7 @@ async function loadAccount() {
     $("profileMusicInput").value = savedProfile?.profile_music_url || "";
     $("profileGameInput").value = savedProfile?.profile_game || "";
     currentBannerPath = savedProfile?.profile_banner_path || null;
-    setBannerPreview(currentBannerPath ? db.storage.from(AVATAR_BUCKET).getPublicUrl(currentBannerPath).data.publicUrl : null);
+    setBannerPreview(currentBannerPath ? db.storage.from(AVATAR_BUCKET).getPublicUrl(currentBannerPath).data.publicUrl : null,!!currentBannerPath&&/\.(mp4|webm)$/i.test(currentBannerPath));
 
 
     /* ID И ПОЧТА */
@@ -1862,13 +1862,13 @@ $("saveProfile").addEventListener("click", async () => {
 
 
 $("chooseProfileBanner").addEventListener("click",()=>$("profileBannerInput").click());
-$("profileBannerInput").addEventListener("change",()=>{const file=$("profileBannerInput").files[0];if(!file)return;if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>8*1024*1024){$("customizationMessage").textContent="Выберите JPG, PNG, WEBP или GIF до 8 МБ."; $("profileBannerInput").value="";return;}if(bannerPreviewObjectUrl)URL.revokeObjectURL(bannerPreviewObjectUrl);bannerPreviewObjectUrl=URL.createObjectURL(file);setBannerPreview(bannerPreviewObjectUrl);$("customizationMessage").textContent="Предпросмотр готов. Нажмите «Сохранить оформление».";});
+$("profileBannerInput").addEventListener("change",()=>{const file=$("profileBannerInput").files[0];if(!file)return;if(!["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm"].includes(file.type)||file.size>8*1024*1024){$("customizationMessage").textContent="Выберите JPG, PNG, WEBP, GIF, MP4 или WEBM до 8 МБ."; $("profileBannerInput").value="";return;}if(bannerPreviewObjectUrl)URL.revokeObjectURL(bannerPreviewObjectUrl);bannerPreviewObjectUrl=URL.createObjectURL(file);setBannerPreview(bannerPreviewObjectUrl,file.type.startsWith("video/"));$("customizationMessage").textContent="Предпросмотр готов. Нажмите «Сохранить оформление».";});
 $("removeProfileBanner").addEventListener("click",()=>{currentBannerPath=null;$("profileBannerInput").value="";if(bannerPreviewObjectUrl){URL.revokeObjectURL(bannerPreviewObjectUrl);bannerPreviewObjectUrl=null;}setBannerPreview(null);$("customizationMessage").textContent="Баннер будет удалён после сохранения.";});
 $("saveCustomization").addEventListener("click",async()=>{
  if(!currentUser)return;const msg=$("customizationMessage"),btn=$("saveCustomization");btn.disabled=true;msg.textContent="Сохраняем…";
  let bannerPath=null;const file=$("profileBannerInput").files[0];
- if(file){if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){msg.textContent="Выберите JPG, PNG или WEBP до 5 МБ.";btn.disabled=false;return;}
- const ext=file.type==="image/gif"?"gif":file.name.split(".").pop().toLowerCase();bannerPath=currentUser.id+"/banner-"+Date.now()+"."+ext;
+ if(file){if(!["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm"].includes(file.type)||file.size>8*1024*1024){msg.textContent="Выберите JPG, PNG, WEBP, GIF, MP4 или WEBM до 8 МБ.";btn.disabled=false;return;}
+ const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif","video/mp4":"mp4","video/webm":"webm"})[file.type];bannerPath=currentUser.id+"/banner-"+Date.now()+"."+ext;
  const {error:uploadError}=await db.storage.from(AVATAR_BUCKET).upload(bannerPath,file,{upsert:false,contentType:file.type});
  if(uploadError){msg.textContent="Ошибка загрузки баннера: "+uploadError.message;btn.disabled=false;return;}}
  const music=$("profileMusicInput").value.trim();
@@ -1877,7 +1877,7 @@ $("saveCustomization").addEventListener("click",async()=>{
  if(bannerPath)patch.profile_banner_path=bannerPath;else if(!currentBannerPath)patch.profile_banner_path=null;
  const {error}=await db.from("profiles").update(patch).eq("id",currentUser.id);
  btn.disabled=false;msg.textContent=error?"Не удалось сохранить: "+error.message:"Оформление профиля сохранено.";
- if(!error){$("profileBannerInput").value="";currentBannerPath=bannerPath||currentBannerPath;if(bannerPreviewObjectUrl){URL.revokeObjectURL(bannerPreviewObjectUrl);bannerPreviewObjectUrl=null;}if(currentBannerPath)setBannerPreview(db.storage.from(AVATAR_BUCKET).getPublicUrl(currentBannerPath).data.publicUrl);else setBannerPreview(null);showTcToast("Оформление профиля сохранено");}
+ if(!error){$("profileBannerInput").value="";currentBannerPath=bannerPath||currentBannerPath;if(bannerPreviewObjectUrl){URL.revokeObjectURL(bannerPreviewObjectUrl);bannerPreviewObjectUrl=null;}if(currentBannerPath)setBannerPreview(db.storage.from(AVATAR_BUCKET).getPublicUrl(currentBannerPath).data.publicUrl,/\.(mp4|webm)$/i.test(currentBannerPath));else setBannerPreview(null);showTcToast("Оформление профиля сохранено");}
 });
 
 /* =====================================
