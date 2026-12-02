@@ -1,0 +1,270 @@
+/* ENNIE VIDEO STUDIO — local timeline, preview and browser render */
+(() => {
+  if (window.__ennieVideoEditorLoaded) return;
+  window.__ennieVideoEditorLoaded = true;
+  const css = document.createElement("style");
+  css.textContent = `
+  #evEditor{position:fixed;inset:0;z-index:10001;background:#080808;color:#f4f4f4;display:none;overflow:auto;font-family:Inter,Arial,sans-serif}
+  #evEditor.open{display:block}
+  #evEditor *{box-sizing:border-box}
+  .eve-wrap{width:min(1100px,100%);margin:auto;padding:18px 18px 34px}
+  .eve-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0 16px;border-bottom:1px solid #ffffff16}
+  .eve-brand{font-size:10px;letter-spacing:2px;color:#8d8d8d;font-weight:800}
+  .eve-name{font-size:22px;font-weight:850;letter-spacing:-.7px;margin-top:4px}
+  .eve-actions{display:flex;gap:8px;align-items:center}
+  .eve-btn{border:1px solid #ffffff24;background:#171717;color:#f5f5f5;border-radius:12px;padding:10px 13px;font-size:11px;font-weight:750}
+  .eve-btn.primary{background:#f2f2f2;color:#080808;border-color:#f2f2f2}
+  .eve-btn:disabled{opacity:.35}
+  .eve-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr);gap:14px;margin-top:15px}
+  .eve-card{background:#111;border:1px solid #ffffff17;border-radius:18px;padding:13px;min-width:0}
+  .eve-label{font-size:10px;color:#929292;font-weight:800;letter-spacing:1.2px;margin-bottom:10px}
+  .eve-preview{width:100%;aspect-ratio:16/9;background:#050505;border-radius:13px;overflow:hidden;display:grid;place-items:center;position:relative}
+  #eveCanvas{width:100%;height:100%;object-fit:contain;display:block}
+  .eve-preview-empty{position:absolute;color:#777;font-size:12px;text-align:center;padding:20px}
+  .eve-controls{display:flex;align-items:center;gap:8px;margin-top:10px}
+  .eve-time{font-size:10px;color:#9b9b9b;margin-left:auto;font-variant-numeric:tabular-nums}
+  .eve-timeline{margin-top:14px}
+  .eve-track{display:flex;gap:8px;overflow-x:auto;padding:3px 1px 9px;scrollbar-width:thin}
+  .eve-clip{flex:0 0 145px;min-width:0;background:#171717;border:1px solid #ffffff1b;border-radius:13px;overflow:hidden}
+  .eve-clip.selected{border-color:#f1f1f1;box-shadow:0 0 0 1px #f1f1f1}
+  .eve-thumb{height:72px;background:#090909;display:grid;place-items:center;overflow:hidden;color:#aaa;font-size:22px}
+  .eve-thumb img,.eve-thumb video{width:100%;height:100%;object-fit:cover}
+  .eve-clip-info{padding:8px}
+  .eve-clip-name{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#ddd}
+  .eve-clip-meta{font-size:9px;color:#777;margin-top:4px}
+  .eve-clip-actions{display:flex;gap:5px;margin-top:7px}
+  .eve-mini{border:1px solid #ffffff1b;background:#222;color:#ddd;border-radius:7px;padding:5px 7px;font-size:9px}
+  .eve-inspector{display:grid;gap:10px}
+  .eve-field{display:grid;gap:5px}
+  .eve-field label{font-size:10px;color:#999}
+  .eve-field input,.eve-field select{width:100%;min-width:0;background:#191919;color:#fff;border:1px solid #ffffff20;border-radius:10px;padding:10px;font-size:12px}
+  .eve-help{font-size:10px;color:#777;line-height:1.5}
+  .eve-audio{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .eve-audio select{flex:1;min-width:150px}
+  .eve-progress{height:5px;background:#292929;border-radius:9px;overflow:hidden;margin-top:9px;display:none}
+  .eve-progress>i{display:block;width:0;height:100%;background:#eee;transition:width .12s}
+  #eveStatus{font-size:10px;color:#bcbcbc;line-height:1.5;min-height:16px;margin-top:9px}
+  .eve-footer{font-size:9px;color:#696969;line-height:1.5;margin-top:12px}
+  @media(max-width:720px){.eve-wrap{padding:12px 12px 28px}.eve-layout{grid-template-columns:1fr}.eve-name{font-size:19px}.eve-top{align-items:flex-start}.eve-actions{flex-wrap:wrap;justify-content:flex-end}.eve-btn{padding:9px 10px}.eve-clip{flex-basis:128px}}
+  `;
+  document.head.appendChild(css);
+  const root=document.createElement("div");root.id="evEditor";
+  root.innerHTML=`
+    <div class="eve-wrap">
+      <header class="eve-top">
+        <div><div class="eve-brand">ENNIE CREATIVE TOOLS</div><div class="eve-name">МОНТАЖНЫЙ СТОЛ</div></div>
+        <div class="eve-actions"><button class="eve-btn" id="eveBack">НАЗАД</button><button class="eve-btn primary" id="eveExport">ЭКСПОРТ</button></div>
+      </header>
+      <div class="eve-layout">
+        <section class="eve-card">
+          <div class="eve-label">ПРЕДПРОСМОТР</div>
+          <div class="eve-preview"><canvas id="eveCanvas" width="1280" height="720"></canvas><div class="eve-preview-empty" id="eveEmpty">Добавь фото или видео — здесь появится предпросмотр</div></div>
+          <div class="eve-controls"><button class="eve-btn primary" id="evePlay">ВОСПРОИЗВЕСТИ</button><button class="eve-btn" id="eveStop">СТОП</button><span class="eve-time" id="eveClock">00:00 / 00:00</span></div>
+          <div class="eve-progress" id="eveProgress"><i id="eveProgressBar"></i></div>
+          <div id="eveStatus" aria-live="polite">Материалы остаются на устройстве. Проект пока не отправляется на сервер.</div>
+          <div class="eve-footer">Предпросмотр и сборка выполняются прямо в браузере. Не закрывай страницу во время экспорта. Для длинных роликов лучше использовать короткие исходники и не сворачивать браузер.</div>
+        </section>
+        <aside class="eve-card">
+          <div class="eve-label">ПАРАМЕТРЫ ФРАГМЕНТА</div>
+          <div class="eve-inspector" id="eveInspector"><div class="eve-help">Выбери фрагмент на монтажной дорожке.</div></div>
+          <div class="eve-label" style="margin-top:18px">ЗВУКОВАЯ ДОРОЖКА</div>
+          <div class="eve-audio"><select id="eveAudio"><option value="">Без отдельной музыки</option></select></div>
+          <div class="eve-help" style="margin-top:8px">Выбери аудиофайл из добавленных материалов. Во время экспорта он будет наложен на ролик.</div>
+        </aside>
+      </div>
+      <section class="eve-card eve-timeline">
+        <div class="eve-label">МОНТАЖНАЯ ДОРОЖКА · ПЕРЕТАСКИВАНИЕ ПОКА НЕ НУЖНО — ИСПОЛЬЗУЙ СТРЕЛКИ</div>
+        <div class="eve-track" id="eveTrack"></div>
+        <div class="eve-help">Порядок сцен меняется стрелками. Для видео можно обрезать начало и конец, для фото — задать длительность. Переход «Плавное затемнение» добавляет fade-in/fade-out фрагмента.</div>
+      </section>
+    </div>`;
+  document.body.append(root);
+  const $=id=>document.getElementById(id);
+  const canvas=$("eveCanvas"),ctx=canvas.getContext("2d");
+  let clips=[],audioFiles=[],selected=-1,playing=false,rendering=false,stopRequested=false,previewToken=0,previewMedia=[];
+  let audioChoice="",lastBlobUrl=null;
+  const fmt=t=>{t=Math.max(0,Number(t)||0);const m=Math.floor(t/60),s=Math.floor(t%60);return String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")};
+  const duration=()=>clips.reduce((n,c)=>n+Math.max(.1,c.end-c.start),0);
+  const active=()=>clips[selected]||null;
+  function status(s){$("eveStatus").textContent=s}
+  function fitCanvas(){
+    const first=clips.find(c=>c.kind!=="audio");
+    let portrait=false;
+    if(first&&first.element&&first.element.videoWidth)portrait=first.element.videoHeight>first.element.videoWidth;
+    else if(first&&first.element&&first.element.naturalWidth)portrait=first.element.naturalHeight>first.element.naturalWidth;
+    canvas.width=portrait?720:1280;canvas.height=portrait?1280:720;
+    drawPlaceholder();
+  }
+  function drawPlaceholder(){ctx.fillStyle="#050505";ctx.fillRect(0,0,canvas.width,canvas.height)}
+  function drawMedia(el,alpha=1){
+    drawPlaceholder();if(!el)return;
+    const w=el.videoWidth||el.naturalWidth||0,h=el.videoHeight||el.naturalHeight||0;
+    if(!w||!h)return;
+    const scale=Math.min(canvas.width/w,canvas.height/h),dw=w*scale,dh=h*scale;
+    ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,alpha));ctx.drawImage(el,(canvas.width-dw)/2,(canvas.height-dh)/2,dw,dh);ctx.restore();
+  }
+  function getAssetElement(asset){
+    if(asset.type.startsWith("video/")){const v=document.createElement("video");v.src=asset.url;v.preload="auto";v.playsInline=true;v.muted=true;return {kind:"video",element:v,ready:new Promise((res,rej)=>{v.onloadedmetadata=()=>res();v.onerror=()=>rej(new Error("Не удалось открыть видео: "+asset.name))})}}
+    if(asset.type.startsWith("image/")){const im=new Image();im.src=asset.url;return {kind:"image",element:im,ready:new Promise((res,rej)=>{im.onload=()=>res();im.onerror=()=>rej(new Error("Не удалось открыть изображение: "+asset.name))})}}
+    return null;
+  }
+  function buildTimeline(){
+    const api=window.ennieVideoStudio,assets=api&&api.getAssets?api.getAssets():null;
+    if(!assets||!assets.media.length){status("Сначала добавь фото или видео в мастерской.");return false}
+    clips=[];audioFiles=[];selected=-1;audioChoice="";
+    assets.media.forEach((a)=>{
+      if(a.type.startsWith("audio/")){audioFiles.push(a);return}
+      const item=getAssetElement(a);if(!item)return;
+      clips.push({name:a.name,url:a.url,file:a.file,kind:item.kind,element:item.element,ready:item.ready,start:0,end:item.kind==="image"?3:0,stillDuration:3,transition:"cut",source:a});
+    });
+    if(!clips.length){status("Добавь хотя бы одно фото или видео. Аудио само по себе не создаёт видеоряд.");return false}
+    return true;
+  }
+  async function prepare(){
+    try{
+      await Promise.all(clips.map(c=>c.ready));
+      clips.forEach(c=>{if(c.kind==="video"){c.end=c.element.duration;if(!Number.isFinite(c.end)||c.end<=0)c.end=1;}});
+      $("eveEmpty").style.display="none";fitCanvas();renderTrack();renderInspector();renderAudioOptions();
+      if(clips[0]){selected=0;renderTrack();renderInspector();drawClip(clips[0],0)}
+      status("Таймлайн готов. "+clips.length+" фрагментов · "+fmt(duration())+".");
+    }catch(e){status(e.message||"Не удалось подготовить материалы.")}
+  }
+  function renderAudioOptions(){
+    const sel=$("eveAudio");sel.innerHTML='<option value="">Без отдельной музыки</option>';
+    audioFiles.forEach((a,i)=>{const op=document.createElement("option");op.value=String(i);op.textContent=a.name;sel.append(op)});
+    sel.value=audioChoice;
+  }
+  function renderTrack(){
+    const track=$("eveTrack");track.replaceChildren();
+    if(!clips.length){track.textContent="Нет видеофрагментов";return}
+    clips.forEach((c,i)=>{
+      const card=document.createElement("div");card.className="eve-clip"+(i===selected?" selected":"");
+      const thumb=document.createElement("div");thumb.className="eve-thumb";
+      if(c.kind==="image"){const im=document.createElement("img");im.src=c.url;thumb.append(im)}
+      else{const v=document.createElement("video");v.src=c.url;v.muted=true;v.preload="metadata";thumb.append(v)}
+      const info=document.createElement("div");info.className="eve-clip-info";
+      const name=document.createElement("div");name.className="eve-clip-name";name.textContent=(i+1)+". "+c.name;
+      const meta=document.createElement("div");meta.className="eve-clip-meta";meta.textContent=fmt(c.end-c.start)+" · "+(c.transition==="fade"?"FADE":"CUT");
+      const actions=document.createElement("div");actions.className="eve-clip-actions";
+      [["↑","up"],["↓","down"],["×","remove"]].forEach(([label,act])=>{const b=document.createElement("button");b.className="eve-mini";b.textContent=label;b.disabled=(act==="up"&&i===0)||(act==="down"&&i===clips.length-1);b.onclick=e=>{e.stopPropagation();if(act==="remove"){clips.splice(i,1);selected=Math.min(selected,clips.length-1)}else{const to=act==="up"?i-1:i+1;[clips[i],clips[to]]=[clips[to],clips[i]];selected=to}renderTrack();renderInspector();fitCanvas()};actions.append(b)});
+      info.append(name,meta,actions);card.append(thumb,info);card.onclick=()=>{selected=i;renderTrack();renderInspector();drawClip(c,c.start)};track.append(card);
+    });
+  }
+  function renderInspector(){
+    const box=$("eveInspector"),c=active();box.replaceChildren();
+    if(!c){const p=document.createElement("div");p.className="eve-help";p.textContent="Выбери фрагмент на монтажной дорожке.";box.append(p);return}
+    const field=(label,id,value,step,min,max)=>{const wrap=document.createElement("div");wrap.className="eve-field";const l=document.createElement("label");l.textContent=label;const input=document.createElement("input");input.type="number";input.id=id;input.step=step;input.min=min;input.max=max;input.value=Number(value).toFixed(2);input.addEventListener("change",()=>{let n=Number(input.value);if(!Number.isFinite(n))n=0;if(id==="eveStart")c.start=Math.max(0,Math.min(n,c.end-.1));else if(id==="eveEnd")c.end=Math.max(c.start+.1,Math.min(n,c.kind==="video"?c.element.duration:60));else c.stillDuration=Math.max(.5,Math.min(60,n));if(c.kind==="image")c.end=c.start+c.stillDuration;renderTrack();renderInspector();$("eveClock").textContent="00:00 / "+fmt(duration());drawClip(c,c.start)});wrap.append(l,input);return wrap};
+    const title=document.createElement("div");title.className="eve-help";title.textContent=c.name;box.append(title);
+    if(c.kind==="video"){box.append(field("НАЧАЛО, СЕК.","eveStart",c.start,.1,0,c.end-.1),field("КОНЕЦ, СЕК.","eveEnd",c.end,.1,c.start+.1,c.element.duration))}
+    else box.append(field("ДЛИТЕЛЬНОСТЬ ФОТО, СЕК.","eveStill",c.stillDuration,.5,.5,60));
+    const wrap=document.createElement("div");wrap.className="eve-field";const label=document.createElement("label");label.textContent="ПЕРЕХОД ФРАГМЕНТА";const select=document.createElement("select");select.innerHTML='<option value="cut">Резкая склейка</option><option value="fade">Плавное затемнение</option>';select.value=c.transition;select.onchange=()=>{c.transition=select.value;renderTrack()};wrap.append(label,select);box.append(wrap);
+  }
+  function drawClip(c,time){
+    if(c.kind==="video"){try{if(Math.abs(c.element.currentTime-time)>.12)c.element.currentTime=time;drawMedia(c.element)}catch(e){drawPlaceholder()}}
+    else drawMedia(c.element);
+  }
+  async function wait(ms){return new Promise(r=>setTimeout(r,ms))}
+  async function playPreview(){
+    if(playing||rendering)return;playing=true;const token=++previewToken;$("evePlay").disabled=true;
+    const aud=audioChoice!==""?audioFiles[Number(audioChoice)]:null;
+    let sound=null;
+    if(aud){sound=new Audio(aud.url);sound.volume=1;sound.play().catch(()=>{});}
+    let elapsed=0;
+    try{
+      for(let i=0;i<clips.length&&token===previewToken;i++){
+        const c=clips[i],len=c.end-c.start;if(len<=0)continue;
+        if(c.kind==="video"){c.element.pause();c.element.currentTime=c.start;await new Promise(r=>{const done=()=>{c.element.removeEventListener("seeked",done);r()};c.element.addEventListener("seeked",done,{once:true});setTimeout(r,500) });await c.element.play().catch(()=>{});}
+        const started=performance.now();
+        while(token===previewToken&&(performance.now()-started)/1000<len){
+          const t=(performance.now()-started)/1000;
+          let alpha=1;if(c.transition==="fade")alpha=Math.min(1,t/.35,(len-t)/.35);
+          drawMedia(c.element,Math.max(0,alpha));
+          $("eveClock").textContent=fmt(elapsed+t)+" / "+fmt(duration());
+          await new Promise(requestAnimationFrame);
+        }
+        if(c.kind==="video")c.element.pause();elapsed+=len;
+      }
+    }catch(e){status("Ошибка предпросмотра: "+(e.message||e))}
+    if(sound){sound.pause();sound.currentTime=0}
+    playing=false;$("evePlay").disabled=false;$("eveClock").textContent=fmt(duration())+" / "+fmt(duration());
+  }
+  function stopPreview(){previewToken++;clips.forEach(c=>{if(c.kind==="video")c.element.pause()});playing=false;$("evePlay").disabled=false;$("eveClock").textContent="00:00 / "+fmt(duration());if(clips[0])drawClip(clips[0],clips[0].start)}
+  async function exportVideo(){
+    if(rendering||playing)return;
+    if(!window.MediaRecorder||!canvas.captureStream){status("Этот браузер не поддерживает видеозапись. Открой ENNIE в актуальном Chrome.");return}
+    const mime=["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
+    if(!mime){status("В браузере не найден поддерживаемый формат видеозаписи.");return}
+    rendering=true;stopRequested=false;$("eveExport").disabled=true;$("evePlay").disabled=true;
+    $("eveProgress").style.display="block";$("eveProgressBar").style.width="0%";
+    const stream=canvas.captureStream(30),chunks=[];let recorder;
+    let audioCtx=null,audioEl=null;
+    try{
+      const audioTrack=audioChoice!==""?audioFiles[Number(audioChoice)]:null;
+      if(audioTrack&&window.AudioContext){
+        audioCtx=new AudioContext();const dest=audioCtx.createMediaStreamDestination();
+        audioEl=new Audio(audioTrack.url);audioEl.loop=false;audioEl.volume=1;
+        const source=audioCtx.createMediaElementSource(audioEl);source.connect(dest);
+        dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+        await audioCtx.resume();
+      }
+      recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000});
+      recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+      const stopped=new Promise((resolve,reject)=>{recorder.onstop=resolve;recorder.onerror=e=>reject(e.error||new Error("Ошибка записи"))});
+      recorder.start(1000);
+      if(audioEl)audioEl.play().catch(()=>{});
+      const total=duration();let elapsed=0;
+      for(let i=0;i<clips.length&&!stopRequested;i++){
+        const c=clips[i],len=c.end-c.start;if(len<=0)continue;
+        if(c.kind==="video"){
+          c.element.pause();c.element.currentTime=c.start;
+          await new Promise(resolve=>{let settled=false;const done=()=>{if(settled)return;settled=true;c.element.removeEventListener("seeked",done);resolve()};c.element.addEventListener("seeked",done,{once:true});setTimeout(done,800)});
+          await c.element.play();
+        }
+        const started=performance.now();
+        while(!stopRequested&&(performance.now()-started)/1000<len){
+          const t=(performance.now()-started)/1000;
+          let alpha=1;if(c.transition==="fade")alpha=Math.min(1,t/.35,(len-t)/.35);
+          drawMedia(c.element,Math.max(0,alpha));
+          $("eveProgressBar").style.width=Math.min(100,((elapsed+t)/total)*100)+"%";
+          status("Собираю фрагмент "+(i+1)+" из "+clips.length+"… "+Math.round(((elapsed+t)/total)*100)+"%");
+          await new Promise(requestAnimationFrame);
+        }
+        if(c.kind==="video")c.element.pause();elapsed+=len;
+      }
+      if(recorder.state!=="inactive")recorder.stop();
+      await stopped;
+      if(stopRequested)throw new Error("Экспорт остановлен.");
+      const blob=new Blob(chunks,{type:mime.split(";")[0]});
+      if(!blob.size)throw new Error("Браузер не создал видеофайл.");
+      if(lastBlobUrl)URL.revokeObjectURL(lastBlobUrl);
+      lastBlobUrl=URL.createObjectURL(blob);
+      const ext=mime.includes("mp4")?"mp4":"webm";
+      const a=document.createElement("a");a.href=lastBlobUrl;a.download="ennie-video-"+Date.now()+"."+ext;document.body.append(a);a.click();a.remove();
+      status("Готово. Видео сохранено в формате "+ext.toUpperCase()+" · "+(blob.size/1024/1024).toFixed(1)+" МБ. Формат зависит от поддержки браузера.");
+      $("eveProgressBar").style.width="100%";
+    }catch(e){
+      try{if(recorder&&recorder.state!=="inactive")recorder.stop()}catch(_){}
+      status(e.message||"Не удалось экспортировать видео. Попробуй сократить ролик.");
+    }finally{
+      if(audioEl){audioEl.pause();audioEl.src=""}
+      if(audioCtx)await audioCtx.close().catch(()=>{});
+      stream.getTracks().forEach(t=>t.stop());
+      rendering=false;$("eveExport").disabled=false;$("evePlay").disabled=false;
+    }
+  }
+  const originalClick=()=>{
+    const btn=$("evsCreate");
+    if(!btn||!window.ennieVideoStudio)return;
+    btn.addEventListener("click",e=>{
+      e.preventDefault();e.stopImmediatePropagation();
+      if(!buildTimeline())return;
+      root.classList.add("open");document.body.style.overflow="hidden";
+      prepare();
+    },true);
+  };
+  originalClick();
+  $("eveBack").onclick=()=>{stopPreview();if(rendering){stopRequested=true;status("Останавливаю экспорт…");return}root.classList.remove("open");document.body.style.overflow="hidden"};
+  $("evePlay").onclick=playPreview;$("eveStop").onclick=stopPreview;$("eveExport").onclick=exportVideo;
+  $("eveAudio").onchange=e=>{audioChoice=e.target.value};
+  window.ennieVideoEditor={open:()=>{if(buildTimeline()){root.classList.add("open");prepare()}},close:()=>{stopPreview();root.classList.remove("open")}};
+})();
