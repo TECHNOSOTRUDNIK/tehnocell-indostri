@@ -6187,7 +6187,38 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
 @media(max-width:370px){.ennie-vision .vision-compare{gap:6px!important}.ennie-vision .vision-device-body{padding:7px!important}.ennie-vision .vision-device-photo{height:100px}.ennie-vision .vision-spec{font-size:8px!important}}
 </style>
 <script src="account-access.js?v=3"></script>
-<script src="ennie-video-studio.js?v=2"></script>
+<script src="ennie-video-studio.js?v=3"></script>
+
+<style id="ennie-mobile-keyboard-fix">
+@media (max-width:700px){
+  html,body{height:100%;min-height:0}
+  body{height:var(--ennie-visual-height,100dvh)}
+  .app{height:var(--ennie-visual-height,100dvh)!important;min-height:0}
+  .main{min-height:0;min-width:0}
+  .composer-area{flex:0 0 auto;position:relative;z-index:81;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  .composer{width:100%;min-width:0;align-items:center}
+  #messageInput{min-width:0;max-height:120px;align-self:center}
+}
+</style>
+<script id="ennie-visual-viewport-fix">
+(() => {
+  if (window.__ennieViewportFix) return;
+  window.__ennieViewportFix = true;
+  const vv = window.visualViewport;
+  const apply = () => {
+    const height = vv && vv.height ? vv.height : window.innerHeight;
+    document.documentElement.style.setProperty("--ennie-visual-height", Math.round(height) + "px");
+  };
+  apply();
+  if (vv) {
+    vv.addEventListener("resize", apply, {passive:true});
+    vv.addEventListener("scroll", apply, {passive:true});
+  }
+  window.addEventListener("resize", apply, {passive:true});
+  window.addEventListener("orientationchange", () => setTimeout(apply, 250), {passive:true});
+})();
+</script>
+
 </body>
 </html>
 \n/* ENNIE typing status label — restored */\n.typing-label{display:inline-flex;align-items:center;color:var(--muted,#929292);font-size:12px;font-weight:500;letter-spacing:.15px;line-height:1.3;white-space:nowrap;animation:ennieTypingLabel 1.8s ease-in-out infinite;}\n@keyframes ennieTypingLabel{0%,100%{opacity:.58}50%{opacity:1}}\n@media(prefers-reduced-motion:reduce){.typing-label{animation:none;opacity:1}}\n
