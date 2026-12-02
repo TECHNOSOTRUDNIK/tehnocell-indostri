@@ -4,8 +4,11 @@
   window.__ennieVideoStudioLoaded = true;
   const style = document.createElement("style");
   style.textContent = `
-  #ennieVideoStudioBtn{width:39px;height:39px;flex:0 0 39px;border:1px solid #ffffff24;border-radius:12px;background:transparent;display:grid;place-items:center;color:#fff;padding:0;margin:0;box-sizing:border-box}
-  #ennieVideoStudioBtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .evs-composer-tools{width:39px;flex:0 0 39px;height:39px;display:flex;align-items:stretch;overflow:hidden;border:1px solid #ffffff24;border-radius:12px}
+  .evs-composer-tools #attachBtn,.evs-composer-tools #ennieVideoStudioBtn{width:19px;height:39px;min-width:0;flex:1 1 50%;border:0;border-radius:0;background:transparent;display:grid;place-items:center;color:#fff;padding:0;margin:0;box-sizing:border-box}
+  .evs-composer-tools #ennieVideoStudioBtn{border-left:1px solid #ffffff20}
+  .evs-composer-tools #attachBtn svg{width:16px;height:16px}
+  #ennieVideoStudioBtn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
   #evsOverlay{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.78);backdrop-filter:blur(18px);display:none;align-items:center;justify-content:center;padding:14px}
   #evsOverlay.open{display:flex}
   #evsPanel{width:min(900px,100%);max-height:min(92dvh,900px);overflow:auto;background:#0d0d0d;border:1px solid #ffffff18;border-radius:25px;box-shadow:0 25px 100px #000;padding:20px;color:#f5f5f5;font-family:Inter,Arial,sans-serif}
@@ -40,13 +43,17 @@
   `;
   document.head.appendChild(style);
 
-  const topActions = document.querySelector(".topbar-right");
-  if (!topActions) return;
+  const attachButton = document.getElementById("attachBtn");
+  if (!attachButton || !attachButton.parentElement) return;
+  const toolsGroup = document.createElement("div");
+  toolsGroup.className = "evs-composer-tools";
+  attachButton.parentElement.insertBefore(toolsGroup, attachButton);
+  toolsGroup.appendChild(attachButton);
   const launch = document.createElement("button");
   launch.type = "button"; launch.id = "ennieVideoStudioBtn";
   launch.title = "ENNIE VIDEO STUDIO"; launch.setAttribute("aria-label","Открыть создание видео");
   launch.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="3"/><path d="m16 10 5-3v10l-5-3z"/></svg>';
-  topActions.insertAdjacentElement("afterbegin", launch);
+  toolsGroup.appendChild(launch);
 
   const overlay=document.createElement("div"); overlay.id="evsOverlay";
   overlay.innerHTML=`
