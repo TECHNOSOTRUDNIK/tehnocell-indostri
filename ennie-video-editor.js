@@ -568,6 +568,8 @@
           return;
         }
       }
+      status("План ENNIE не удалось сопоставить с именами исходников. Проверь названия файлов или создай новый план.");
+      return;
     }
     const brief=String(draft.brief||"").toLowerCase();
     const editMode=/эдит|эффект|референс|под этот трек|под музыку|бертольд|переход/.test(brief);
