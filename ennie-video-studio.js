@@ -21,6 +21,10 @@
   .evs-drop input{display:none}
   .evs-section{font-size:11px;color:#aaa;font-weight:700;letter-spacing:.7px;margin:18px 0 9px}
   .evs-assets{display:flex;gap:9px;overflow-x:auto;padding:2px 1px 8px}
+  #evsAnalyzeRef{margin-top:8px;border:1px solid #ffffff2b;border-radius:12px;background:#171717;color:#f2f2f2;padding:10px 13px;font-size:11px;font-weight:700}
+  #evsAnalyzeRef:disabled{opacity:.45}
+  #evsAnalysis{display:none;margin-top:10px;padding:12px;border:1px solid #ffffff18;border-radius:14px;background:#141414;color:#c8c8c8;font-size:11px;line-height:1.55;white-space:pre-wrap}
+  #evsAnalysis.visible{display:block}
   .evs-asset{width:112px;flex:0 0 112px;border:1px solid #ffffff1b;border-radius:13px;background:#171717;overflow:hidden;position:relative}
   .evs-asset img,.evs-asset video{width:100%;height:76px;object-fit:cover;display:block;background:#080808}
   .evs-asset-name{font-size:9px;color:#bbb;padding:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -58,7 +62,7 @@
         <div class="evs-drop"><strong>Видео-референс</strong><span>Покажи пример монтажа. Энни должна будет разобрать его стиль и структуру.</span><button type="button" id="evsAddRef">Загрузить референс</button><input id="evsRefInput" type="file" accept="video/*"></div>
       </div>
       <div class="evs-section">ТВОИ МАТЕРИАЛЫ</div><div class="evs-assets" id="evsMediaList"><div class="evs-empty">Пока ничего не добавлено</div></div>
-      <div class="evs-section">РЕФЕРЕНС</div><div class="evs-assets" id="evsRefList"><div class="evs-empty">Можно пропустить — Энни придумает монтаж сама</div></div>
+      <div class="evs-section">РЕФЕРЕНС</div><div class="evs-assets" id="evsRefList"><div class="evs-empty">Можно пропустить — Энни придумает монтаж сама</div></div><button id="evsAnalyzeRef" type="button">РАЗОБРАТЬ МОНТАЖ РЕФЕРЕНСА</button><div id="evsAnalysis" aria-live="polite"></div>
       <div class="evs-section">ЧТО СОЗДАЁМ?</div>
       <div class="evs-prompts" id="evsFormats"><button class="evs-chip active" data-format="На усмотрение Энни">Выбрать за меня</button><button class="evs-chip" data-format="Обычное видео / ролик">Обычное видео</button><button class="evs-chip" data-format="Короткий клип для соцсетей">Короткий клип</button><button class="evs-chip" data-format="Слайд-шоу из фотографий">Слайд-шоу</button><button class="evs-chip" data-format="Влог или история">Влог / история</button><button class="evs-chip" data-format="Музыкальный эдит">Эдит</button></div>
       <div class="evs-section">ВИЗУАЛЬНЫЙ СТИЛЬ</div>
@@ -72,7 +76,7 @@
   document.body.appendChild(overlay);
 
   const $id=id=>document.getElementById(id);
-  const media=[], refs=[]; let selectedStyle="На усмотрение Энни"; let selectedFormat="На усмотрение Энни";
+  const media=[], refs=[]; let selectedStyle="На усмотрение Энни"; let selectedFormat="На усмотрение Энни"; let referenceAnalysis=null;
   const open=()=>{overlay.classList.add("open");document.body.style.overflow="hidden"};
   const close=()=>{overlay.classList.remove("open");document.body.style.overflow=""};
   launch.addEventListener("click",open);$id("evsClose").addEventListener("click",close);
@@ -100,17 +104,88 @@
       if(kind==="ref"&& !f.type.startsWith("video/"))continue;
       if(kind==="media"&& !/^(video|image|audio)\//.test(f.type))continue;
       if(list.some(x=>x.name===f.name&&x.size===f.size))continue;
-      list.push({name:f.name,size:f.size,type:f.type,url:URL.createObjectURL(f)});
+      list.push({name:f.name,size:f.size,type:f.type,file:f,url:URL.createObjectURL(f)});
     }
     render(list,container,kind);input.value="";
   }
+  async function waitFor(target,eventName){
+    await new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>{cleanup();reject(new Error("Не удалось обработать видео."))},12000);
+      const cleanup=()=>{clearTimeout(timer);target.removeEventListener(eventName,onOk);target.removeEventListener("error",onError)};
+      const onOk=()=>{cleanup();resolve()};
+      const onError=()=>{cleanup();reject(new Error("Не удалось прочитать видеофайл."))};
+      target.addEventListener(eventName,onOk,{once:true});target.addEventListener("error",onError,{once:true});
+    });
+  }
+  async function extractReferenceFrames(file){
+    const video=document.createElement("video");
+    const objectUrl=URL.createObjectURL(file);
+    video.preload="auto";video.muted=true;video.playsInline=true;video.src=objectUrl;
+    try{
+      await waitFor(video,"loadedmetadata");
+      if(!Number.isFinite(video.duration)||video.duration<=0)throw new Error("Не удалось определить длительность референса.");
+      const points=[0.16,0.5,0.84].map(p=>Math.min(Math.max(video.duration*p,0.1),Math.max(0.1,video.duration-0.1)));
+      const frames=[];
+      for(let i=0;i<points.length;i++){
+        video.currentTime=points[i];
+        await waitFor(video,"seeked");
+        const scale=Math.min(1,960/Math.max(video.videoWidth,video.videoHeight));
+        const canvas=document.createElement("canvas");
+        canvas.width=Math.max(1,Math.round(video.videoWidth*scale));
+        canvas.height=Math.max(1,Math.round(video.videoHeight*scale));
+        const ctx=canvas.getContext("2d");
+        if(!ctx)throw new Error("Браузер не смог подготовить кадр.");
+        ctx.drawImage(video,0,0,canvas.width,canvas.height);
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",0.76));
+        if(!blob)throw new Error("Не удалось подготовить кадр референса.");
+        frames.push({blob,time:points[i]});
+      }
+      return frames;
+    }finally{video.removeAttribute("src");video.load();URL.revokeObjectURL(objectUrl)}
+  }
+  async function analyzeReference(){
+    const button=$id("evsAnalyzeRef"),panel=$id("evsAnalysis");
+    const selected=refs[0];
+    if(!selected||!selected.file){$id("evsStatus").textContent="Сначала загрузи видео-референс.";return}
+    if(!window.supabase||typeof supabaseClient==="undefined"||!currentUser){$id("evsStatus").textContent="Сначала войди в TEHNOCELL ID.";return}
+    button.disabled=true;panel.classList.add("visible");panel.textContent="Подготавливаю ключевые кадры референса…";
+    $id("evsStatus").textContent="Энни изучает монтаж. Обычно это занимает немного времени.";
+    const results=[];
+    try{
+      const frames=await extractReferenceFrames(selected.file);
+      for(let i=0;i<frames.length;i++){
+        panel.textContent="Анализирую кадр "+(i+1)+" из "+frames.length+"…";
+        const stamp=Date.now()+"-"+i;
+        const path=currentUser.id+"/evs-reference-"+stamp+".jpg";
+        const imageFile=new File([frames[i].blob],"reference-"+(i+1)+".jpg",{type:"image/jpeg"});
+        const {error:uploadError}=await supabaseClient.storage.from("ennie-attachments").upload(path,imageFile,{cacheControl:"300",upsert:false,contentType:"image/jpeg"});
+        if(uploadError)throw uploadError;
+        try{
+          const {data,error}=await supabaseClient.functions.invoke("ennie-vision",{body:{path,caption:"Это ключевой кадр №"+(i+1)+" из видео-референса, время примерно "+frames[i].time.toFixed(1)+" сек. Проанализируй именно монтаж и визуальный язык: композицию, объект в кадре, крупность плана, цветокоррекцию, свет, текст и графику, визуальные эффекты, движение камеры, переходный момент. Не выдумывай движение, которого нельзя определить по одному кадру. Дай короткое техническое наблюдение для монтажного плана."}});
+          if(error)throw error;
+          if(!data?.success||!data?.analysis)throw new Error(data?.message||"Модуль визуального анализа не вернул результат.");
+          results.push("КАДР "+(i+1)+" · "+frames[i].time.toFixed(1)+" сек.\n"+data.analysis);
+        }finally{
+          await supabaseClient.storage.from("ennie-attachments").remove([path]).catch(()=>{});
+        }
+      }
+      referenceAnalysis=results.join("\n\n");
+      panel.textContent="РАЗБОР РЕФЕРЕНСА ГОТОВ\n\n"+referenceAnalysis;
+      $id("evsStatus").textContent="Референс разобран по трём ключевым кадрам. Его анализ добавлен в проект.";
+    }catch(error){
+      console.error("ENNIE VIDEO REFERENCE ANALYSIS:",error);
+      panel.textContent="Не удалось завершить анализ: "+(error?.message||"неизвестная ошибка");
+      $id("evsStatus").textContent="Проверь подключение и попробуй ещё раз.";
+    }finally{button.disabled=false}
+  }
+  $id("evsAnalyzeRef").addEventListener("click",analyzeReference);
   $id("evsMediaInput").onchange=e=>addFiles(e.target,media,$id("evsMediaList"),"media");
   $id("evsRefInput").onchange=e=>addFiles(e.target,refs,$id("evsRefList"),"ref");
   $id("evsStyles").addEventListener("click",e=>{const b=e.target.closest("[data-style]");if(!b)return;selectedStyle=b.dataset.style;$id("evsStyles").querySelectorAll(".evs-chip").forEach(x=>x.classList.toggle("active",x===b))});
   $id("evsFormats").addEventListener("click",e=>{const b=e.target.closest("[data-format]");if(!b)return;selectedFormat=b.dataset.format;$id("evsFormats").querySelectorAll(".evs-chip").forEach(x=>x.classList.toggle("active",x===b))});
   $id("evsCreate").onclick=()=>{
     if(!media.length){$id("evsStatus").textContent="Сначала добавь хотя бы одно видео или фото.";return}
-    const project={createdAt:new Date().toISOString(),format:selectedFormat,style:selectedStyle,brief:$id("evsBrief").value.trim(),media:media.map(x=>({name:x.name,size:x.size,type:x.type})),reference:refs[0]?{name:refs[0].name,size:refs[0].size}:null};
+    const project={createdAt:new Date().toISOString(),format:selectedFormat,style:selectedStyle,brief:$id("evsBrief").value.trim(),media:media.map(x=>({name:x.name,size:x.size,type:x.type})),reference:refs[0]?{name:refs[0].name,size:refs[0].size}:null,referenceAnalysis};
     try{sessionStorage.setItem("ennie_video_studio_draft",JSON.stringify(project))}catch(e){}
     $id("evsStatus").textContent="Черновик проекта собран: "+media.length+" материалов"+(refs.length?" и референс выбран.":" выбрано.")+" Следующий этап — подключение анализа и реального рендера.";
     console.info("ENNIE VIDEO STUDIO draft:",project);
