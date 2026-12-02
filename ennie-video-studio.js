@@ -258,6 +258,7 @@
       }
       render(media,$id("evsMediaList"),"media");
       results.replaceChildren();
+      const sourceCredit=document.createElement("a");sourceCredit.href="https://www.pexels.com";sourceCredit.target="_blank";sourceCredit.rel="noopener";sourceCredit.textContent="Видеоматериалы: Pexels · авторы указаны в карточках";sourceCredit.style.cssText="grid-column:1/-1;color:#bbb;font-size:10px;text-decoration:underline;padding:3px 2px";results.append(sourceCredit);
       data.videos.slice(0,8).forEach(item=>{
         const card=document.createElement("div");card.className="evs-stock-card";
         const img=document.createElement("img");img.src=item.preview;img.alt="Предпросмотр видеокадра";img.loading="lazy";
@@ -301,7 +302,7 @@
         await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error("Не удалось прочитать изображение "+asset.name));});
         source=img;stamp="ФОТО";
       }else{
-        const video=document.createElement("video");video.preload="auto";video.muted=true;video.playsInline=true;video.src=asset.url;
+        const video=document.createElement("video");video.preload="auto";video.muted=true;video.playsInline=true;if(asset.remote)video.crossOrigin="anonymous";video.src=asset.url;
         try{
           await waitFor(video,"loadedmetadata");
           if(!Number.isFinite(video.duration)||video.duration<=0)throw new Error("Не удалось прочитать видео "+asset.name);
@@ -346,7 +347,8 @@
   }
   $id("evsCreate").addEventListener("click",async e=>{
     e.preventDefault();e.stopImmediatePropagation();
-    if(!media.length){$id("evsStatus").textContent="Сначала добавь хотя бы одно видео или фото.";return}
+    if(!media.length&&$id("evsBrief").value.trim()){await searchStock();}
+    if(!media.length){$id("evsStatus").textContent="Добавь исходники или опиши тему, чтобы Энни могла найти 4K-кадры.";return}
     const button=$id("evsCreate");button.disabled=true;button.textContent="ЭННИ ДУМАЕТ…";
     try{
       $id("evsStatus").textContent="Энни изучает материалы и решает, как лучше построить ролик…";
