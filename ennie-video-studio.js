@@ -224,12 +224,82 @@
   $id("evsRefInput").onchange=e=>addFiles(e.target,refs,$id("evsRefList"),"ref");
   $id("evsStyles").addEventListener("click",e=>{const b=e.target.closest("[data-style]");if(!b)return;selectedStyle=b.dataset.style;$id("evsStyles").querySelectorAll(".evs-chip").forEach(x=>x.classList.toggle("active",x===b))});
   $id("evsFormats").addEventListener("click",e=>{const b=e.target.closest("[data-format]");if(!b)return;selectedFormat=b.dataset.format;$id("evsFormats").querySelectorAll(".evs-chip").forEach(x=>x.classList.toggle("active",x===b))});
-  $id("evsCreate").onclick=()=>{
+
+  async function makeDirectorContactSheet(){
+    const visual=media.filter(x=>x.type.startsWith("image/")||x.type.startsWith("video/")).slice(0,8);
+    if(!visual.length)return null;
+    const cellW=480,cellH=300,cols=2,rows=Math.ceil(visual.length/cols);
+    const canvas=document.createElement("canvas");canvas.width=cellW*cols;canvas.height=cellH*rows;
+    const ctx=canvas.getContext("2d");if(!ctx)throw new Error("Не удалось подготовить материалы для режиссёра.");
+    ctx.fillStyle="#111";ctx.fillRect(0,0,canvas.width,canvas.height);
+    const observations=[];
+    for(let i=0;i<visual.length;i++){
+      const asset=visual[i],x=(i%cols)*cellW,y=Math.floor(i/cols)*cellH;
+      ctx.fillStyle="#202020";ctx.fillRect(x+6,y+6,cellW-12,cellH-12);
+      let source=null,stamp="";
+      if(asset.type.startsWith("image/")){
+        const img=new Image();img.src=asset.url;
+        await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error("Не удалось прочитать изображение "+asset.name));});
+        source=img;stamp="ФОТО";
+      }else{
+        const video=document.createElement("video");video.preload="auto";video.muted=true;video.playsInline=true;video.src=asset.url;
+        try{
+          await waitFor(video,"loadedmetadata");
+          if(!Number.isFinite(video.duration)||video.duration<=0)throw new Error("Не удалось прочитать видео "+asset.name);
+          const t=Math.min(video.duration*.35,Math.max(.1,video.duration-.1));
+          await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{cleanup();reject(new Error("Не удалось извлечь кадр "+asset.name));},10000);const cleanup=()=>{clearTimeout(timer);video.removeEventListener("seeked",done);video.removeEventListener("error",fail)};const done=()=>{cleanup();resolve()};const fail=()=>{cleanup();reject(new Error("Ошибка чтения "+asset.name))};video.addEventListener("seeked",done,{once:true});video.addEventListener("error",fail,{once:true});video.currentTime=t;});
+          source=video;stamp="ВИДЕО · "+t.toFixed(1)+"с из "+video.duration.toFixed(1)+"с";
+          observations.push({index:i+1,name:asset.name,type:"video",duration:video.duration});
+        }finally{video.removeAttribute("src");video.load()}
+      }
+      const sw=source.videoWidth||source.width,sh=source.videoHeight||source.height;
+      const scale=Math.min((cellW-24)/sw,(cellH-66)/sh),dw=sw*scale,dh=sh*scale;
+      ctx.drawImage(source,x+(cellW-dw)/2,y+12+(cellH-66-dh)/2,dw,dh);
+      ctx.fillStyle="#fff";ctx.font="bold 17px Arial";ctx.fillText((i+1)+". "+asset.name.slice(0,38),x+14,y+cellH-39,cellW-28);
+      ctx.fillStyle="#aaa";ctx.font="12px Arial";ctx.fillText(stamp,x+14,y+cellH-19,cellW-28);
+      if(asset.type.startsWith("image/"))observations.push({index:i+1,name:asset.name,type:"image",duration:null});
+    }
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.78));
+    if(!blob)throw new Error("Не удалось собрать контактный лист.");
+    return {blob,observations};
+  }
+  async function askDirector(){
+    if(!window.supabase||typeof supabaseClient==="undefined"||!currentUser)throw new Error("Для работы видеорежиссёра войди в TEHNOCELL ID.");
+    const sheet=await makeDirectorContactSheet();
+    if(!sheet)return {summary:"В проекте нет визуальных файлов для анализа.",scenes:[]};
+    const path=currentUser.id+"/evs-director-"+Date.now()+".jpg";
+    const file=new File([sheet.blob],"ennie-director-contact-sheet.jpg",{type:"image/jpeg"});
+    const {error:uploadError}=await supabaseClient.storage.from("ennie-attachments").upload(path,file,{cacheControl:"300",upsert:false,contentType:"image/jpeg"});
+    if(uploadError)throw uploadError;
+    try{
+      const audioNames=media.filter(x=>x.type.startsWith("audio/")).map(x=>x.name);
+      const prompt="Ты — AI-режиссёр видеомонтажа Энни. На изображении контактный лист исходников; каждый блок подписан порядковым номером и именем файла. Формат: "+selectedFormat+". Стиль: "+selectedStyle+". Пожелание: "+($id("evsBrief").value.trim()||"пользователь доверяет режиссёрское решение тебе")+". Аудиофайлы: "+(audioNames.join(", ")||"нет")+". Список исходников: "+JSON.stringify(sheet.observations)+". Верни ТОЛЬКО корректный JSON без markdown: {\"concept\":\"краткая режиссёрская идея\",\"pace\":\"slow|medium|fast\",\"scenes\":[{\"file\":\"точное имя исходного файла\",\"order\":1,\"duration\":3,\"trimStartRatio\":0,\"trimEndRatio\":1,\"transition\":\"cut|fade\",\"caption\":\"короткий титр или пустая строка\"}],\"musicDirection\":\"как использовать музыку\",\"notes\":\"дополнительные решения\"}. Включи только визуальные исходники. Не выдумывай содержание видео вне видимых кадров. Не меняй имена файлов. Не добавляй аудиофайлы в scenes.";
+      const {data,error}=await supabaseClient.functions.invoke("ennie-vision",{body:{path,caption:prompt}});
+      if(error)throw error;
+      if(!data?.success||!data?.analysis)throw new Error(data?.message||"Режиссёр не вернул монтажный план.");
+      const raw=String(data.analysis).split(String.fromCharCode(96)).join("").trim();
+      const match=raw.match(/\{[\s\S]*\}/);
+      let plan=null;try{plan=JSON.parse(match?match[0]:raw)}catch(_){}
+      if(!plan||!Array.isArray(plan.scenes))return {summary:raw,scenes:[],raw};
+      return {...plan,raw};
+    }finally{await supabaseClient.storage.from("ennie-attachments").remove([path]).catch(()=>{})}
+  }
+  $id("evsCreate").addEventListener("click",async e=>{
+    e.preventDefault();e.stopImmediatePropagation();
     if(!media.length){$id("evsStatus").textContent="Сначала добавь хотя бы одно видео или фото.";return}
-    const project={createdAt:new Date().toISOString(),format:selectedFormat,style:selectedStyle,brief:$id("evsBrief").value.trim(),media:media.map(x=>({name:x.name,size:x.size,type:x.type})),reference:refs[0]?{name:refs[0].name,size:refs[0].size}:null,referenceAnalysis,referenceEditPlan};
-    try{sessionStorage.setItem("ennie_video_studio_draft",JSON.stringify(project))}catch(e){}
-    $id("evsStatus").textContent="Черновик проекта собран: "+media.length+" материалов"+(refs.length?" и референс выбран.":" выбрано.")+" Черновик проекта сохранён. Монтажный стол открыт.";
-    console.info("ENNIE VIDEO STUDIO draft:",project);
-  };
+    const button=$id("evsCreate");button.disabled=true;button.textContent="ЭННИ ДУМАЕТ…";
+    try{
+      $id("evsStatus").textContent="Энни изучает материалы и решает, как лучше построить ролик…";
+      let aiDirectorPlan;
+      try{aiDirectorPlan=await askDirector()}catch(err){console.warn("ENNIE AI DIRECTOR:",err);aiDirectorPlan={summary:"Автоматический анализ сейчас недоступен: "+(err?.message||"ошибка сервиса"),scenes:[],fallback:true}}
+      const project={createdAt:new Date().toISOString(),format:selectedFormat,style:selectedStyle,brief:$id("evsBrief").value.trim(),media:media.map(x=>({name:x.name,size:x.size,type:x.type})),reference:refs[0]?{name:refs[0].name,size:refs[0].size}:null,referenceAnalysis,referenceEditPlan,aiDirectorPlan};
+      try{sessionStorage.setItem("ennie_video_studio_draft",JSON.stringify(project))}catch(e){}
+      $id("evsStatus").textContent=aiDirectorPlan.scenes?.length?"Энни подготовила режиссёрский план. Открываю монтажную мастерскую…":"Открываю монтажную мастерскую с базовым автомонтажом…";
+      if(window.ennieVideoEditor?.open)window.ennieVideoEditor.open();
+      else $id("evsStatus").textContent="План готов, но монтажный модуль ещё загружается. Попробуй ещё раз.";
+    }catch(err){$id("evsStatus").textContent=err?.message||"Не удалось подготовить проект."}
+    finally{button.disabled=false;button.textContent="СОЗДАТЬ ВИДЕО"}
+  },true);
+
   window.ennieVideoStudio={open,close,getAssets:()=>({media:media.map(x=>({...x})),refs:refs.map(x=>({...x}))}),getDraft:()=>{try{return JSON.parse(sessionStorage.getItem("ennie_video_studio_draft")||"null")}catch(e){return null}}};
 })();
