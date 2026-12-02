@@ -67,6 +67,7 @@
   .eve-progress{height:4px;background:#303030}.eve-progress>i{background:linear-gradient(90deg,#aaa,#fff)}
   #eveStatus{padding:9px 11px;border:1px solid #ffffff12;border-radius:11px;background:#ffffff06}
   .eve-native-select{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;clip-path:inset(50%)!important}
+  .eve-audio .eve-select-wrap{flex:1}.eve-controls .eve-select-wrap{margin-left:auto}
   .eve-select-wrap{position:relative;display:inline-flex;min-width:0;max-width:100%;z-index:2}
   .eve-select-wrap.open{z-index:30}
   .eve-select-trigger{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:40px;width:100%;padding:9px 12px;border:1px solid #ffffff25;border-radius:12px;background:linear-gradient(180deg,#222,#171717);color:#f5f5f5;text-align:left;font-size:12px;font-weight:650}
