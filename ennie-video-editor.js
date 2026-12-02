@@ -443,9 +443,11 @@
     const stream=canvas.captureStream(30),chunks=[];let recorder;
     let audioCtx=null,audioEl=null;
     try{
-      // Preserve the source audio from each video clip where the browser exposes it.
-      clips.forEach(c=>{if(c.kind==="video"){c.element.muted=false;const capture=c.element.captureStream||c.element.mozCaptureStream;if(capture){try{capture.call(c.element).getAudioTracks().forEach(t=>stream.addTrack(t))}catch(_){}}}});
       const audioTrack=audioChoice!==""?audioFiles[Number(audioChoice)]:null;
+      // Use source-video audio only when no dedicated soundtrack is selected.
+      if(!audioTrack){
+        clips.forEach(c=>{if(c.kind==="video"){c.element.muted=false;const capture=c.element.captureStream||c.element.mozCaptureStream;if(capture){try{capture.call(c.element).getAudioTracks().forEach(t=>stream.addTrack(t))}catch(_){}}}});
+      }
       if(audioTrack&&window.AudioContext){
         audioCtx=new AudioContext();const dest=audioCtx.createMediaStreamDestination();
         audioEl=new Audio(audioTrack.url);audioEl.loop=true;audioEl.volume=1;audioEl.addEventListener("loadedmetadata",()=>{try{audioEl.currentTime=Math.min(audioOffset,Math.max(0,audioEl.duration-.1))}catch(_){ }},{once:true});
