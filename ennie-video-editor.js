@@ -104,8 +104,8 @@
     ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,alpha));ctx.drawImage(el,(canvas.width-dw)/2,(canvas.height-dh)/2,dw,dh);ctx.restore();
   }
   function getAssetElement(asset){
-    if(asset.type.startsWith("video/")){const v=document.createElement("video");v.src=asset.url;v.preload="auto";v.playsInline=true;v.muted=true;return {kind:"video",element:v,ready:new Promise((res,rej)=>{v.onloadedmetadata=()=>res();v.onerror=()=>rej(new Error("Не удалось открыть видео: "+asset.name))})}}
-    if(asset.type.startsWith("image/")){const im=new Image();im.src=asset.url;return {kind:"image",element:im,ready:new Promise((res,rej)=>{im.onload=()=>res();im.onerror=()=>rej(new Error("Не удалось открыть изображение: "+asset.name))})}}
+    if(asset.type.startsWith("video/")){const v=document.createElement("video");v.preload="auto";v.playsInline=true;v.muted=true;const ready=new Promise((res,rej)=>{v.onloadedmetadata=()=>res();v.onerror=()=>rej(new Error("Не удалось открыть видео: "+asset.name))});v.src=asset.url;return {kind:"video",element:v,ready}}
+    if(asset.type.startsWith("image/")){const im=new Image();const ready=new Promise((res,rej)=>{im.onload=()=>res();im.onerror=()=>rej(new Error("Не удалось открыть изображение: "+asset.name))});im.src=asset.url;return {kind:"image",element:im,ready}}
     return null;
   }
   function buildTimeline(){
@@ -135,6 +135,7 @@
     sel.value=audioChoice;
   }
   function renderTrack(){
+    try{sessionStorage.setItem("ennie_video_studio_timeline",JSON.stringify({clips:clips.map(c=>({name:c.name,kind:c.kind,start:c.start,end:c.end,stillDuration:c.stillDuration,transition:c.transition})),audio:audioChoice}))}catch(_){}
     const track=$("eveTrack");track.replaceChildren();
     if(!clips.length){track.textContent="Нет видеофрагментов";return}
     clips.forEach((c,i)=>{
@@ -256,7 +257,7 @@
     const btn=$("evsCreate");
     if(!btn||!window.ennieVideoStudio)return;
     btn.addEventListener("click",e=>{
-      e.preventDefault();e.stopImmediatePropagation();
+      e.preventDefault();e.stopPropagation();
       if(!buildTimeline())return;
       root.classList.add("open");document.body.style.overflow="hidden";
       prepare();
