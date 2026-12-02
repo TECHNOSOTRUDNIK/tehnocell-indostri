@@ -417,7 +417,7 @@
       prepare();
     },true);
   };
-  originalClick();
+  // The studio now creates the AI director draft before opening the editor.
   $("eveBack").onclick=()=>{stopPreview();if(rendering){stopRequested=true;status("Останавливаю экспорт…");return}root.classList.remove("open");document.body.style.overflow="hidden"};
   function autoEdit(){
     if(!clips.length)return;
