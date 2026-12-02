@@ -1,6 +1,7 @@
 /* ENNIE VIDEO STUDIO — local timeline, preview and browser render */
 (() => {
   if (window.__ennieVideoEditorLoaded) return;
+  try {
   window.addEventListener("error",event=>{
     if(String(event.filename||"").includes("ennie-video-editor.js")){
       window.__ennieVideoEditorLastError=(event.message||"Ошибка инициализации")+(event.lineno?(" · строка "+event.lineno):"");
@@ -599,6 +600,10 @@
   $("eveSeek").addEventListener("input",e=>{const t=Number(e.target.value)/1000*duration();if(playing)stopPreview();seekGlobal(t)});
 
   $("eveAudio").onchange=e=>{audioChoice=e.target.value};$("eveRatio").onchange=()=>{fitCanvas();if(active())drawClip(active(),active().kind==="video"?active().element.currentTime:active().start)};
-  window.__ennieVideoEditorLoaded = true;
   window.ennieVideoEditor={open:()=>{if(buildTimeline()){root.classList.add("open");prepare()}},close:()=>{stopPreview();root.classList.remove("open")}};
+  window.__ennieVideoEditorLoaded = true;
+  } catch(error) {
+    window.__ennieVideoEditorLastError=(error&&error.name?error.name+": ":"")+(error&&error.message?error.message:String(error));
+    console.error("ENNIE EDITOR STARTUP FAILED",error);
+  }
 })();
