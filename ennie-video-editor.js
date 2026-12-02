@@ -196,8 +196,18 @@
   }
   function drawMedia(el,alpha=1,effect="none",local=0){drawPlaceholder();drawMediaLayer(el,alpha,effect,local)}
   function drawTransitionFrame(current,next,progress,local=0){
-    drawPlaceholder();drawMediaLayer(current.element,1,current.effect||"none",local);drawCaption(current,1);
-    if(next&&progress>0){drawMediaLayer(next.element,progress,next.effect||"none",0);drawCaption(next,progress)}
+    drawPlaceholder();
+    const kind=current.transition||"fade";
+    if(kind==="wipe"&&next){
+      drawMediaLayer(current.element,1,current.effect||"none",local);drawCaption(current,1);
+      ctx.save();ctx.beginPath();ctx.rect(0,0,canvas.width*progress,canvas.height);ctx.clip();drawMediaLayer(next.element,1,next.effect||"none",0);drawCaption(next,1);ctx.restore();
+    }else{
+      const zoom=kind==="zoom"&&next?1+progress*.14:1;
+      drawMediaLayer(current.element,1,current.effect||"none",local);drawCaption(current,1);
+      if(next&&progress>0){ctx.save();if(kind==="zoom"){ctx.translate(canvas.width/2,canvas.height/2);ctx.scale(zoom,zoom);ctx.translate(-canvas.width/2,-canvas.height/2)}drawMediaLayer(next.element,progress,next.effect||"none",0);drawCaption(next,progress);ctx.restore()}
+      if(kind==="flash"){ctx.save();ctx.globalAlpha=Math.max(0,1-Math.abs(progress-.5)*2)*.9;ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore()}
+      if(kind==="glitch"){ctx.save();ctx.globalAlpha=.5;ctx.fillStyle="#fff";for(let i=0;i<9;i++){const y=(i*83+Math.floor(progress*1000))%canvas.height;ctx.fillRect(0,y,canvas.width,Math.max(2,canvas.height*.004))}ctx.restore()}
+    }
     drawEffectOverlay(current,local);
   }
   function prepareNextFrame(next){
@@ -215,6 +225,12 @@
     const widest=Math.min(maxW,Math.max(...lines.map(x=>ctx.measureText(x).width)))+pad*2;
     ctx.fillStyle="rgba(0,0,0,.48)";ctx.beginPath();const x=(canvas.width-widest)/2,y=centerY-height/2-pad,w=widest,h=height+pad*2,r=12*scale;ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h);ctx.fill();
     ctx.fillStyle="#fff";lines.forEach((txt,i)=>ctx.fillText(txt,canvas.width/2,centerY+(i-(lines.length-1)/2)*lineH,maxW));ctx.restore();
+  }
+  function drawBeatAccent(globalTime){
+    if(!beatInterval||!Number.isFinite(globalTime))return;
+    const beat=beatPhase+Math.round((globalTime-beatPhase)/beatInterval)*beatInterval;
+    const delta=globalTime-beat;
+    if(delta>=0&&delta<.065){ctx.save();ctx.globalAlpha=(1-delta/.065)*.16;ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore()}
   }
   function drawEffectOverlay(c,local=0){
      const effect=c.effect||"none",w=canvas.width,h=canvas.height;
@@ -269,7 +285,7 @@
       else{const v=document.createElement("video");v.src=c.url;v.muted=true;v.preload="metadata";thumb.append(v)}
       const info=document.createElement("div");info.className="eve-clip-info";
       const name=document.createElement("div");name.className="eve-clip-name";name.textContent=(i+1)+". "+c.name;
-      const meta=document.createElement("div");meta.className="eve-clip-meta";meta.textContent=fmt(c.end-c.start)+" · "+(c.transition==="fade"?"FADE":"CUT")+(c.caption?" · ТИТР":"");
+      const meta=document.createElement("div");meta.className="eve-clip-meta";meta.textContent=fmt(c.end-c.start)+" · "+(c.transition||"cut").toUpperCase()+(c.caption?" · ТИТР":"");
       const actions=document.createElement("div");actions.className="eve-clip-actions";
       [["↑","up"],["↓","down"],["×","remove"]].forEach(([label,act])=>{const b=document.createElement("button");b.className="eve-mini";b.textContent=label;b.disabled=(act==="up"&&i===0)||(act==="down"&&i===clips.length-1);b.onclick=e=>{e.stopPropagation();if(act==="remove"){clips.splice(i,1);selected=Math.min(selected,clips.length-1)}else{const to=act==="up"?i-1:i+1;[clips[i],clips[to]]=[clips[to],clips[i]];selected=to}renderTrack();renderInspector();fitCanvas()};actions.append(b)});
       info.append(name,meta,actions);card.append(thumb,info);
@@ -311,7 +327,7 @@
     const captionWrap=document.createElement("div");captionWrap.className="eve-field";const captionLabel=document.createElement("label");captionLabel.textContent="ТЕКСТ НА ЭКРАНЕ";const captionInput=document.createElement("textarea");captionInput.value=c.caption||"";captionInput.placeholder="Добавить титр или короткую подпись";captionInput.rows=2;captionInput.style.cssText="width:100%;resize:vertical;background:#191919;color:#fff;border:1px solid #ffffff20;border-radius:10px;padding:10px;font:12px/1.4 Inter,Arial,sans-serif";captionInput.oninput=()=>{c.caption=captionInput.value;renderTrack();drawClip(c,c.kind==="video"?c.element.currentTime:c.start)};captionWrap.append(captionLabel,captionInput);box.append(captionWrap);
     const positionWrap=document.createElement("div");positionWrap.className="eve-field";const positionLabel=document.createElement("label");positionLabel.textContent="РАСПОЛОЖЕНИЕ ТИТРА";const positionSelect=document.createElement("select");positionSelect.innerHTML='<option value="top">Сверху</option><option value="center">По центру</option><option value="bottom">Снизу</option>';positionSelect.value=c.captionPosition||"bottom";positionSelect.onchange=()=>{c.captionPosition=positionSelect.value;drawClip(c,c.kind==="video"?c.element.currentTime:c.start)};positionWrap.append(positionLabel,positionSelect);box.append(positionWrap);
     const effectWrap=document.createElement("div");effectWrap.className="eve-field";const effectLabel=document.createElement("label");effectLabel.textContent="ЭФФЕКТ ФРАГМЕНТА";const effectSelect=document.createElement("select");effectSelect.innerHTML='<option value="none">Без эффекта</option><option value="zoom">Динамическое приближение</option><option value="shake">Тряска камеры</option><option value="flash">Белая вспышка</option><option value="glitch">Glitch / цифровой сбой</option><option value="cinematic">Киношная обработка</option>';effectSelect.value=c.effect||"none";effectSelect.onchange=()=>{c.effect=effectSelect.value;drawClip(c,c.kind==="video"?c.element.currentTime:c.start)};effectWrap.append(effectLabel,effectSelect);box.append(effectWrap);
-     const wrap=document.createElement("div");wrap.className="eve-field";const label=document.createElement("label");label.textContent="ПЕРЕХОД ФРАГМЕНТА";const select=document.createElement("select");select.innerHTML='<option value="cut">Резкая склейка</option><option value="fade">Плавное затемнение</option>';select.value=c.transition;select.onchange=()=>{c.transition=select.value;renderTrack()};wrap.append(label,select);box.append(wrap);
+     const wrap=document.createElement("div");wrap.className="eve-field";const label=document.createElement("label");label.textContent="ПЕРЕХОД ФРАГМЕНТА";const select=document.createElement("select");select.innerHTML='<option value="cut">Резкая склейка</option><option value="fade">Плавное смешивание</option><option value="flash">Вспышка</option><option value="zoom">Приближение</option><option value="glitch">Glitch-переход</option><option value="wipe">Сдвиг кадра</option>';select.value=c.transition;select.onchange=()=>{c.transition=select.value;renderTrack()};wrap.append(label,select);box.append(wrap);
   }
   function drawClip(c,time){
     if(c.kind==="video"){try{if(Math.abs(c.element.currentTime-time)>.12)c.element.currentTime=time;drawFrame(c,1,Math.max(0,time-c.start))}catch(e){drawPlaceholder()}}
@@ -332,11 +348,12 @@
         while(token===previewToken&&(performance.now()-started)/1000<len){
           const t=(performance.now()-started)/1000;
           const next=clips[i+1]||null,blend=.45;
-          if(c.transition==="fade"&&next&&t>len-blend){
+          if(c.transition!=="cut"&&next&&t>len-blend){
             prepareNextFrame(next);
             const progress=Math.min(1,Math.max(0,(t-(len-blend))/blend));
             drawTransitionFrame(c,next,progress,t);
           }else drawFrame(c,1,t);
+          drawBeatAccent(elapsed+t);
           $("eveClock").textContent=fmt(elapsed+t)+" / "+fmt(duration());
           if(!seekDragging)updateSeek(elapsed+t);
           await new Promise(requestAnimationFrame);
@@ -385,11 +402,12 @@
         while(!stopRequested&&(performance.now()-started)/1000<len){
           const t=(performance.now()-started)/1000;
           const next=clips[i+1]||null,blend=.45;
-          if(c.transition==="fade"&&next&&t>len-blend){
+          if(c.transition!=="cut"&&next&&t>len-blend){
             prepareNextFrame(next);
             const progress=Math.min(1,Math.max(0,(t-(len-blend))/blend));
             drawTransitionFrame(c,next,progress,t);
           }else drawFrame(c,1,t);
+          drawBeatAccent(elapsed+t);
           $("eveProgressBar").style.width=Math.min(100,((elapsed+t)/total)*100)+"%";
           status("Собираю фрагмент "+(i+1)+" из "+clips.length+"… "+Math.round(((elapsed+t)/total)*100)+"%");
           await new Promise(requestAnimationFrame);
@@ -456,7 +474,7 @@
           const take=Math.min(available,requested);
           c.start=full*startRatio;c.end=Math.min(full,c.start+take);
         }
-        c.transition=scene?.transition==="fade"?"fade":(i>0&&plan.pace!=="fast"?"fade":"cut");
+        c.transition=["fade","flash","zoom","glitch","wipe"].includes(scene?.transition)?scene.transition:(i>0&&plan.pace!=="fast"?"fade":"cut");
         c.effect=["zoom","shake","flash","glitch","cinematic"].includes(scene?.effect)?scene.effect:(plan.pace==="fast"?(i%4===0?"glitch":i%4===1?"zoom":i%4===2?"flash":"shake"):(i%3===0?"cinematic":i%3===1?"zoom":"none"));
         c.caption=typeof scene?.caption==="string"?scene.caption.slice(0,90):"";
       });
@@ -476,7 +494,7 @@
         c.start=full>target?Math.min(Math.max(0,(full-target)*.18),full-target):0;
         c.end=c.start+target;
       }
-      c.transition=(clips.length>1&&i>0)?"fade":"cut";c.effect=fast?(i%3===0?"flash":i%3===1?"shake":"zoom"):(cinematic?"cinematic":"none");
+      c.transition=(clips.length>1&&i>0)?(fast?(i%3===0?"flash":i%3===1?"zoom":"glitch"):"fade"):"cut";c.effect=fast?(i%3===0?"flash":i%3===1?"shake":"zoom"):(cinematic?"cinematic":"none");
     });
     if(audioFiles.length){audioChoice="0";$("eveAudio").value="0"}
     selected=0;renderTrack();renderInspector();fitCanvas();drawClip(clips[0],clips[0].start);updateSeek(0);
