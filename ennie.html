@@ -5710,19 +5710,33 @@ console.log("ENNIE V11 — all interface systems loaded.");
     ]
   };
 
+  // Remember the last line per mood so repeated taps do not sound scripted.
+  const lastReactionByMood = Object.create(null);
+
   function chooseReaction() {
     const current = String(mood.current || "").toLowerCase();
-    let pool = reactions.calm;
-    if (/ревнив/.test(current) || Number(mood.jealousy) > .42) pool = reactions.jealous;
-    else if (/смущ/.test(current) || Number(mood.tsundere) > .65) pool = reactions.tsundere;
-    else if (/забот/.test(current)) pool = reactions.caring;
-    else if (/груст|печал|уны|устал|обид/.test(current)) pool = reactions.sad;
-    else if (/сосред|задум/.test(current)) pool = reactions.thoughtful;
-    else if (Number(mood.energy) > .78) pool = reactions.energetic;
-    else if (Number(mood.playfulness) > .62) pool = reactions.playful;
-    else if (Number(mood.warmth) > .72) pool = reactions.warm;
-    if (tapCount > 1 && Math.random() < .22) pool = reactions.repeat;
-    return pool[Math.floor(Math.random() * pool.length)];
+    const warmth = Number(mood.warmth) || 0;
+    const playfulness = Number(mood.playfulness) || 0;
+    const energy = Number(mood.energy) || 0;
+    const tsundere = Number(mood.tsundere) || 0;
+    const jealousy = Number(mood.jealousy) || 0;
+
+    let moodKey = "calm";
+    if (/ревнив/.test(current) || jealousy > .42) moodKey = "jealous";
+    else if (/смущ/.test(current) || tsundere > .65) moodKey = "tsundere";
+    else if (/забот/.test(current)) moodKey = "caring";
+    else if (/груст|печал|уны|устал|обид/.test(current) || energy < .30) moodKey = "sad";
+    else if (/сосред|задум/.test(current)) moodKey = "thoughtful";
+    else if (/игрив/.test(current) || playfulness > .66) moodKey = "playful";
+    else if (/энерг/.test(current) || energy > .82) moodKey = "energetic";
+    else if (/тёпл|тепл/.test(current) || warmth > .80) moodKey = "warm";
+
+    const pool = reactions[moodKey] || reactions.calm;
+    let candidates = pool.filter(line => line !== lastReactionByMood[moodKey]);
+    if (!candidates.length) candidates = pool;
+    const phrase = candidates[Math.floor(Math.random() * candidates.length)];
+    lastReactionByMood[moodKey] = phrase;
+    return phrase;
   }
 
   function react(isHold = false) {
