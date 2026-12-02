@@ -2963,7 +2963,8 @@ async function sendMessage() {
       await supabaseClient.functions.invoke(CHAT_FUNCTION, {
         body: {
           messages: currentMessages,
-          weather_context: weatherContext
+          weather_context: weatherContext,
+          voice_requested: !!voiceEnabled
         }
       });
 
@@ -4918,7 +4919,9 @@ async function speakText(text, messageElement = null, force = false) {
   const cleanText = getEnnieVisibleText(text)
     .replace(/\x60{3}[\s\S]*?\x60{3}/g, " ")
     .replace(/https?:\/\/\S+/g, "ссылка")
-    .replace(/[*_#\x60]/g, " ")
+    // Не озвучиваем номера пунктов списка («1.», «2)», «③»), но сохраняем числа внутри предложений.
+    .replace(/(^|\n)\s*(?:\d{1,2}[.)]|[①-⑳])(?=\s)/g, "$1")
+    .replace(/[*_#\x60•]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
   if (!cleanText) return;
