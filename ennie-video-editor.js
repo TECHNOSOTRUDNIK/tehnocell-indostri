@@ -217,7 +217,7 @@
   }
   function drawFrame(c,alpha=1){drawMedia(c.element,alpha);drawCaption(c,alpha)}
   function getAssetElement(asset){
-    if(asset.type.startsWith("video/")){const v=document.createElement("video");v.preload="auto";v.playsInline=true;v.muted=true;const ready=new Promise((res,rej)=>{v.onloadedmetadata=()=>res();v.onerror=()=>rej(new Error("Не удалось открыть видео: "+asset.name))});v.src=asset.url;return {kind:"video",element:v,ready}}
+    if(asset.type.startsWith("video/")){const v=document.createElement("video");v.preload="auto";v.playsInline=true;v.muted=true;if(asset.remote)v.crossOrigin="anonymous";const ready=new Promise((res,rej)=>{v.onloadedmetadata=()=>res();v.onerror=()=>rej(new Error("Не удалось открыть видео: "+asset.name))});v.src=asset.url;return {kind:"video",element:v,ready}}
     if(asset.type.startsWith("image/")){const im=new Image();const ready=new Promise((res,rej)=>{im.onload=()=>res();im.onerror=()=>rej(new Error("Не удалось открыть изображение: "+asset.name))});im.src=asset.url;return {kind:"image",element:im,ready}}
     return null;
   }
