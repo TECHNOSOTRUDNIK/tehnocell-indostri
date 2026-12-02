@@ -134,6 +134,7 @@
 
   const $id=id=>document.getElementById(id);
   const media=[], refs=[]; let selectedStyle="На усмотрение Энни"; let selectedFormat="На усмотрение Энни"; let referenceAnalysis=null; let referenceEditPlan=null;
+  function detectAspectRatio(text){const s=String(text||"").toLowerCase();if(/(?:\b1\s*[:x×]\s*1\b|квадратн(?:ый|ое|ом)|квадратный формат)/i.test(s))return "1:1";if(/(?:\b9\s*[:x×]\s*16\b|вертикальн(?:ый|ое|ом))/i.test(s))return "9:16";if(/(?:\b16\s*[:x×]\s*9\b|горизонтальн(?:ый|ое|ом))/i.test(s))return "16:9";return "auto";}
   const open=()=>{overlay.classList.add("open");document.body.style.overflow="hidden"};
   const close=()=>{overlay.classList.remove("open");document.body.style.overflow=""};
   launch.addEventListener("click",open);$id("evsClose").addEventListener("click",close);
@@ -246,10 +247,12 @@
       }
       panel.textContent="РАЗБОР РЕФЕРЕНСА\n\n"+referenceAnalysis+"\n\nМОНТАЖНЫЙ ПЛАН\n\n"+referenceEditPlan;
       $id("evsStatus").textContent="Готово: три кадра разобраны, наблюдения собраны в единый монтажный план. План добавлен в проект.";
+      return true;
     }catch(error){
       console.error("ENNIE VIDEO REFERENCE ANALYSIS:",error);
       panel.textContent="Не удалось завершить анализ: "+(error?.message||"неизвестная ошибка");
       $id("evsStatus").textContent="Проверь подключение и попробуй ещё раз.";
+      return false;
     }finally{button.disabled=false}
   }
 
@@ -307,7 +310,7 @@
   $id("evsFormats").addEventListener("click",e=>{const b=e.target.closest("[data-format]");if(!b)return;selectedFormat=b.dataset.format;$id("evsFormats").querySelectorAll(".evs-chip").forEach(x=>x.classList.toggle("active",x===b))});
 
   async function makeDirectorContactSheet(){
-    const visual=media.filter(x=>x.type.startsWith("image/")||x.type.startsWith("video/")).slice(0,8);
+    const visual=media.filter(x=>x.type.startsWith("image/")||x.type.startsWith("video/")).sort((a,b)=>Number(b.role==="character")-Number(a.role==="character")).slice(0,8);
     if(!visual.length)return null;
     const cellW=600,cellH=390,cols=2,rows=Math.ceil(visual.length/cols);
     const canvas=document.createElement("canvas");canvas.width=cellW*cols;canvas.height=cellH*rows;
@@ -348,7 +351,7 @@
     if(uploadError)throw uploadError;
     try{
       const audioNames=media.filter(x=>x.type.startsWith("audio/")).map(x=>x.name);
-      const prompt="Ты — AI-режиссёр видеомонтажа Энни. На контактном листе каждый блок подписан номером и именем файла. Для каждого видео показаны три кадра из разных частей ролика. Используй их, чтобы выбрать подходящий диапазон; trimStartRatio и trimEndRatio — доли длительности файла от 0 до 1. Формат: "+selectedFormat+". Стиль: "+selectedStyle+". Пожелание: "+($id("evsBrief").value.trim()||"пользователь доверяет режиссёрское решение тебе")+". Аудиофайлы: "+(audioNames.join(", ")||"нет")+". План адаптации референса: "+(referenceEditPlan||referenceAnalysis||"референс не задан")+". Список исходников: "+JSON.stringify(sheet.observations)+". Файлы с role=character_reference — только визуальные ориентиры внешности персонажа: НЕ добавляй их в сцены, используй для поиска подходящих моментов в видео. Сцены создавай только из видео и фотографий с ролью visual_source или editable_video_source. Не выбирай неподходящего персонажа, если пользователь указал конкретного героя. Не придумывай содержание между просмотренными кадрами. Для каждого фрагмента выбери уместный эффект: zoom для нарастания, shake для энергичных ударов, velocity для кульминаций, flash или glitch для резких акцентов, cinematic для атмосферы, mono/warm/cold/contrast/soft для осмысленной цветовой палитры, vhs для ретро-стилизации; blur используй редко. Не перегружай монтаж и используй none, если эффект не нужен. Самостоятельно режиссируй полный монтаж: выбери музыкальный файл из списка аудиофайлов по точному имени, если он доступен; укажи точку входа и громкость. Для каждой сцены продумай эффект, интенсивность 0.15–1, скорость от/до 0.25–3, переход и длительность. В динамичных эдитах уместно чередуй velocity, shake, flash, glitch, RGB split, glow и motion blur; в атмосферных — cinematic и мягкие переходы. Избегай случайного набора эффектов. Верни JSON с полями musicFile (точное имя файла или пустая строка), musicStart (секунды), musicGain (0.1–1), а для сцен также speedFrom, speedTo, effectIntensity и captionPosition (top|center|bottom). Не придумывай файлы и не меняй имена. Верни ТОЛЬКО корректный JSON без markdown: {\"concept\":\"краткая режиссёрская идея\",\"pace\":\"slow|medium|fast\",\"scenes\":[{\"file\":\"точное имя исходного файла\",\"order\":1,\"duration\":3,\"trimStartRatio\":0,\"trimEndRatio\":1,\"transition\":\"cut|fade|flash|zoom|glitch|wipe\",\"effect\":\"none|zoom|shake|flash|glitch|cinematic|velocity|blur|mono|warm|cold|contrast|soft|vhs\",\"caption\":\"\"}],\"musicDirection\":\"как использовать музыку\",\"notes\":\"дополнительные решения\"}. Не меняй имена файлов и не добавляй аудио в scenes.";
+      const prompt="Ты — AI-режиссёр видеомонтажа Энни. На контактном листе каждый блок подписан номером и именем файла. Для каждого видео показаны три кадра из разных частей ролика. Используй их, чтобы выбрать подходящий диапазон; trimStartRatio и trimEndRatio — доли длительности файла от 0 до 1. Формат: "+selectedFormat+". Соотношение сторон: "+detectAspectRatio($id("evsBrief").value)+". Стиль: "+selectedStyle+". Пожелание: "+($id("evsBrief").value.trim()||"пользователь доверяет режиссёрское решение тебе")+". Аудиофайлы: "+(audioNames.join(", ")||"нет")+". План адаптации референса: "+(referenceEditPlan||referenceAnalysis||"референс не задан")+". Список исходников: "+JSON.stringify(sheet.observations)+". Файлы с role=character_reference — только визуальные ориентиры внешности персонажа: НЕ добавляй их в сцены, используй для поиска подходящих моментов в видео. Сцены создавай только из видео и фотографий с ролью visual_source или editable_video_source. Если пользователь назвал персонажа (например, Бертольд), используй отмеченное изображение персонажа как эталон внешности и выбирай ТОЛЬКО те интервалы видео, где этот персонаж действительно виден; не включай кадры с другими героями и не оставляй полный исходник без проверки. Для каждого видео можешь вернуть НЕСКОЛЬКО отдельных сцен с тем же именем файла, но с разными trimStartRatio/trimEndRatio. Не создавай сцену, если по кадрам нельзя подтвердить присутствие нужного персонажа. Не придумывай содержание между просмотренными кадрами. Для каждого фрагмента выбери уместный эффект: zoom для нарастания, shake для энергичных ударов, velocity для кульминаций, flash или glitch для резких акцентов, cinematic для атмосферы, mono/warm/cold/contrast/soft для осмысленной цветовой палитры, vhs для ретро-стилизации; blur используй редко. Не перегружай монтаж и используй none, если эффект не нужен. Самостоятельно режиссируй полный монтаж: выбери музыкальный файл из списка аудиофайлов по точному имени, если он доступен; укажи точку входа и громкость. Для каждой сцены обязательно укажи конкретный эффект, кроме случаев, когда он явно неуместен; укажи effectIntensity 0.15–1, speedFrom и speedTo 0.25–3, переход и длительность. Если пользователь просит эффекты по референсу, не возвращай none для всех сцен: адаптируй узнаваемые визуальные приёмы референса к исходникам. В динамичных эдитах уместно чередуй velocity, shake, flash, glitch, RGB split, glow и motion blur; в атмосферных — cinematic и мягкие переходы. Избегай случайного набора эффектов. Верни JSON с полями musicFile (точное имя файла или пустая строка), musicStart (секунды), musicGain (0.1–1), а для сцен также speedFrom, speedTo, effectIntensity и captionPosition (top|center|bottom). Не придумывай файлы и не меняй имена. Верни ТОЛЬКО корректный JSON без markdown: {\"concept\":\"краткая режиссёрская идея\",\"pace\":\"slow|medium|fast\",\"scenes\":[{\"file\":\"точное имя исходного файла\",\"order\":1,\"duration\":3,\"trimStartRatio\":0,\"trimEndRatio\":1,\"transition\":\"cut|fade|flash|zoom|glitch|wipe\",\"effect\":\"none|zoom|shake|flash|glitch|cinematic|velocity|blur|mono|warm|cold|contrast|soft|vhs|glow|rgb|motionblur\",\"effectIntensity\":0.7,\"speedFrom\":1,\"speedTo\":1.5,\"captionPosition\":\"center\",\"caption\":\"\"}],\"musicDirection\":\"как использовать музыку\",\"notes\":\"дополнительные решения\"}. Не меняй имена файлов и не добавляй аудио в scenes.";
       const {data,error}=await supabaseClient.functions.invoke("ennie-vision",{body:{path,caption:prompt}});
       if(error)throw error;
       if(!data?.success||!data?.analysis)throw new Error(data?.message||"Режиссёр не вернул монтажный план.");
@@ -362,6 +365,7 @@
   $id("evsCreate").addEventListener("click",async e=>{
     e.preventDefault();e.stopImmediatePropagation();
     const userBrief=$id("evsBrief").value.trim();
+    if(refs.length&&(!referenceAnalysis||!referenceEditPlan)){ $id("evsStatus").textContent="Энни сначала изучает референс…"; await analyzeReference(); }
     const asksForStock=/найди|подбери|добавь.{0,18}(кадр|нарезк|футаж)|нарезк|b-roll|сток|футаж|дополн.{0,18}материал/i.test(userBrief);
     if(userBrief&&(!media.length||asksForStock)){await searchStock();}
     if(!media.length){$id("evsStatus").textContent="Добавь исходники или опиши тему, чтобы Энни могла найти 4K-кадры.";return}
@@ -370,7 +374,7 @@
       $id("evsStatus").textContent="Энни изучает материалы и решает, как лучше построить ролик…";
       let aiDirectorPlan;
       try{aiDirectorPlan=await askDirector()}catch(err){console.warn("ENNIE AI DIRECTOR:",err);aiDirectorPlan={summary:"Автоматический анализ сейчас недоступен: "+(err?.message||"ошибка сервиса"),scenes:[],fallback:true}}
-      const project={createdAt:new Date().toISOString(),format:selectedFormat,style:selectedStyle,brief:$id("evsBrief").value.trim(),media:media.map(x=>({name:x.name,size:x.size,type:x.type,role:x.role||"visual_source"})),reference:refs[0]?{name:refs[0].name,size:refs[0].size}:null,referenceAnalysis,referenceEditPlan,aiDirectorPlan};
+      const project={createdAt:new Date().toISOString(),format:selectedFormat,style:selectedStyle,brief:$id("evsBrief").value.trim(),aspectRatio:detectAspectRatio($id("evsBrief").value),media:media.map(x=>({name:x.name,size:x.size,type:x.type,role:x.role||"visual_source"})),reference:refs[0]?{name:refs[0].name,size:refs[0].size}:null,referenceAnalysis,referenceEditPlan,aiDirectorPlan};
       try{sessionStorage.setItem("ennie_video_studio_draft",JSON.stringify(project))}catch(e){}
       $id("evsStatus").textContent=aiDirectorPlan.scenes?.length?"Энни подготовила режиссёрский план. Открываю монтажную мастерскую…":"Открываю монтажную мастерскую с базовым автомонтажом…";
       if(window.ennieVideoEditor?.open)window.ennieVideoEditor.open();
