@@ -240,6 +240,7 @@
       $("eveEmpty").style.display="none";fitCanvas();renderTrack();renderInspector();renderAudioOptions();
       if(clips[0]){selected=0;renderTrack();renderInspector();drawClip(clips[0],0)}
       status("Таймлайн готов. "+clips.length+" фрагментов · "+fmt(duration())+".");updateSeek(0);
+      autoEdit();
     }catch(e){status(e.message||"Не удалось подготовить материалы.")}
   }
   function renderAudioOptions(){
@@ -420,7 +421,39 @@
   $("eveBack").onclick=()=>{stopPreview();if(rendering){stopRequested=true;status("Останавливаю экспорт…");return}root.classList.remove("open");document.body.style.overflow="hidden"};
   function autoEdit(){
     if(!clips.length)return;
-    const brief=(window.ennieVideoStudio?.getDraft?.()?.brief||"").toLowerCase();
+    const draft=window.ennieVideoStudio?.getDraft?.()||{};
+    const plan=draft.aiDirectorPlan;
+    const scenePlan=Array.isArray(plan?.scenes)?plan.scenes:[];
+    if(scenePlan.length){
+      const rank=new Map(scenePlan.map((scene,index)=>[String(scene.file||"").toLowerCase(),{...scene,_index:index}]));
+      clips.sort((a,b)=>{
+        const pa=rank.get(a.name.toLowerCase()),pb=rank.get(b.name.toLowerCase());
+        if(pa&&pb)return (Number(pa.order)||pa._index+1)-(Number(pb.order)||pb._index+1);
+        if(pa)return -1;if(pb)return 1;return 0;
+      });
+      clips.forEach((c,i)=>{
+        const scene=rank.get(c.name.toLowerCase());
+        const full=c.kind==="video"?Math.max(.2,c.element.duration||c.end):Math.max(.2,Number(scene?.duration)||3);
+        if(c.kind==="image"){
+          c.stillDuration=Math.max(1,Math.min(12,Number(scene?.duration)|| (plan.pace==="fast"?2.2:plan.pace==="slow"?5:3.2)));
+          c.start=0;c.end=c.stillDuration;
+        }else{
+          const startRatio=Math.max(0,Math.min(.95,Number(scene?.trimStartRatio)||0));
+          const endRatio=Math.max(startRatio+.05,Math.min(1,Number(scene?.trimEndRatio)||1));
+          const requested=Math.max(.5,Math.min(20,Number(scene?.duration)||Math.min(full,plan.pace==="fast"?3.5:plan.pace==="slow"?7:5)));
+          const available=full*(endRatio-startRatio);
+          const take=Math.min(available,requested);
+          c.start=full*startRatio;c.end=Math.min(full,c.start+take);
+        }
+        c.transition=scene?.transition==="fade"?"fade":(i>0&&plan.pace!=="fast"?"fade":"cut");
+        c.caption=typeof scene?.caption==="string"?scene.caption.slice(0,90):"";
+      });
+      if(audioFiles.length){audioChoice="0";$("eveAudio").value="0"}
+      selected=0;renderTrack();renderInspector();fitCanvas();drawClip(clips[0],clips[0].start);updateSeek(0);
+      status("Энни-режиссёр собрала "+clips.length+" сцен: "+(plan.concept||"автоматический монтаж")+". "+(plan.musicDirection||""));
+      return;
+    }
+    const brief=(draft.brief||"").toLowerCase();
     const fast=/динами|фонк|velocity|экшен|быстр|энерг/.test(brief);
     const cinematic=/кино|атмосфер|драм|cinema|slow/.test(brief);
     clips.forEach((c,i)=>{
