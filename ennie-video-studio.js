@@ -4,7 +4,7 @@
   window.__ennieVideoStudioLoaded = true;
   const style = document.createElement("style");
   style.textContent = `
-  #ennieVideoStudioBtn{width:38px;height:38px;flex:0 0 38px;align-self:center;border:1px solid #ffffff24;border-radius:12px;background:#151515;display:grid;place-items:center;color:#fff;padding:0;margin:0;box-sizing:border-box}
+  #ennieVideoStudioBtn{width:39px;height:39px;flex:0 0 39px;border:1px solid #ffffff24;border-radius:12px;background:transparent;display:grid;place-items:center;color:#fff;padding:0;margin:0;box-sizing:border-box}
   #ennieVideoStudioBtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
   #evsOverlay{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.78);backdrop-filter:blur(18px);display:none;align-items:center;justify-content:center;padding:14px}
   #evsOverlay.open{display:flex}
@@ -40,17 +40,13 @@
   `;
   document.head.appendChild(style);
 
-  const attach = document.getElementById("attachBtn");
-  if (!attach || !attach.parentElement) return;
+  const topActions = document.querySelector(".top-actions");
+  if (!topActions) return;
   const launch = document.createElement("button");
   launch.type = "button"; launch.id = "ennieVideoStudioBtn";
-  launch.title = "ENNIE VIDEO STUDIO"; launch.setAttribute("aria-label","Открыть видеомонтаж");
+  launch.title = "ENNIE VIDEO STUDIO"; launch.setAttribute("aria-label","Открыть создание видео");
   launch.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="3"/><path d="m16 10 5-3v10l-5-3z"/></svg>';
-  attach.insertAdjacentElement("afterend", launch);
-  const composer = attach.closest(".composer");
-  if (composer) { composer.style.alignItems = "center"; composer.style.gap = "6px"; }
-  const messageField = document.getElementById("messageInput");
-  if (messageField) { messageField.style.alignSelf = "center"; messageField.style.paddingTop = "8px"; messageField.style.paddingBottom = "8px"; }
+  topActions.insertAdjacentElement("afterbegin", launch);
 
   const overlay=document.createElement("div"); overlay.id="evsOverlay";
   overlay.innerHTML=`
