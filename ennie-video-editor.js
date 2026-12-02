@@ -187,7 +187,7 @@
     canvas.width=square?1080:(portrait?720:1280);canvas.height=square?1080:(portrait?1280:720);drawPlaceholder();
   }
   function drawPlaceholder(){ctx.fillStyle="#050505";ctx.fillRect(0,0,canvas.width,canvas.height)}
-  function drawMediaLayer(el,alpha=1){
+  function drawMediaLayer(el,alpha=1,effect="none",local=0){
     if(!el)return;
     const w=el.videoWidth||el.naturalWidth||0,h=el.videoHeight||el.naturalHeight||0;
     if(!w||!h)return;
@@ -495,7 +495,7 @@
       for(let p=0;p<channel.length;p+=hop){let sum=0,n=Math.min(hop,channel.length-p);for(let j=0;j<n;j++)sum+=channel[p+j]*channel[p+j];env.push(Math.sqrt(sum/Math.max(1,n)))}
       const frameSec=hop/sampleRate,minLag=Math.max(1,Math.floor(.333/frameSec)),maxLag=Math.min(Math.floor(1/frameSec),Math.floor(env.length/3));
       let bestLag=0,bestScore=-Infinity;
-      for(let lag=minLag;lag<=maxLag;lag++){let score=0,count=0;for(let i=lag;i<env.length;i++){const d=env[i]-env[i-lag];score+=d*d;count++}score/=Math.max(1,count);if(score>bestScore){bestScore=score;bestLag=lag}}
+      const mean=env.reduce((a,b)=>a+b,0)/Math.max(1,env.length);for(let lag=minLag;lag<=maxLag;lag++){let cross=0,left=0,right=0;for(let i=lag;i<env.length;i++){const a=env[i]-mean,b=env[i-lag]-mean;cross+=a*b;left+=a*a;right+=b*b}const score=cross/Math.sqrt(Math.max(1e-12,left*right));if(score>bestScore){bestScore=score;bestLag=lag}}
       if(!bestLag)throw new Error("Не удалось определить устойчивый музыкальный ритм.");
       beatInterval=bestLag*frameSec;const bpm=60/beatInterval;
       if(bpm<60||bpm>180)throw new Error("Темп трека получился нестабильным. Попробуй другой музыкальный файл.");
