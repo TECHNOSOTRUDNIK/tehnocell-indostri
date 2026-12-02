@@ -377,8 +377,25 @@
       const project={createdAt:new Date().toISOString(),format:selectedFormat,style:selectedStyle,brief:$id("evsBrief").value.trim(),aspectRatio:detectAspectRatio($id("evsBrief").value),media:media.map(x=>({name:x.name,size:x.size,type:x.type,role:x.role||"visual_source"})),reference:refs[0]?{name:refs[0].name,size:refs[0].size}:null,referenceAnalysis,referenceEditPlan,aiDirectorPlan};
       try{sessionStorage.setItem("ennie_video_studio_draft",JSON.stringify(project))}catch(e){}
       $id("evsStatus").textContent=aiDirectorPlan.scenes?.length?"Энни подготовила режиссёрский план. Открываю монтажную мастерскую…":"Открываю монтажную мастерскую с базовым автомонтажом…";
-      if(window.ennieVideoEditor?.open)window.ennieVideoEditor.open();
-      else $id("evsStatus").textContent="План готов, но монтажный модуль ещё загружается. Попробуй ещё раз.";
+      let editorReady=!!window.ennieVideoEditor?.open;
+      if(!editorReady){
+        $id("evsStatus").textContent="Подключаю монтажную мастерскую…";
+        for(let i=0;i<20&&!editorReady;i++){
+          await new Promise(resolve=>setTimeout(resolve,150));
+          editorReady=!!window.ennieVideoEditor?.open;
+        }
+      }
+      if(!editorReady){
+        await new Promise((resolve,reject)=>{
+          const script=document.createElement("script");
+          script.src="ennie-video-editor.js?v=26&retry="+Date.now();
+          script.onload=()=>resolve();script.onerror=()=>reject(new Error("Не удалось загрузить файл монтажной мастерской."));
+          document.body.appendChild(script);
+        }).catch(error=>{window.__ennieVideoEditorLoadError=error.message});
+        editorReady=!!window.ennieVideoEditor?.open;
+      }
+      if(editorReady)window.ennieVideoEditor.open();
+      else $id("evsStatus").textContent="План сохранён, но мастерская не запустилась. "+(window.__ennieVideoEditorLastError||window.__ennieVideoEditorLoadError||"Проверь подключение и обнови страницу.");
     }catch(err){$id("evsStatus").textContent=err?.message||"Не удалось подготовить проект."}
     finally{button.disabled=false;button.textContent="СОЗДАТЬ ВИДЕО"}
   },true);
