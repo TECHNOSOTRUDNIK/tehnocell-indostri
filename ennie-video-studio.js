@@ -40,7 +40,7 @@
   `;
   document.head.appendChild(style);
 
-  const topActions = document.querySelector(".top-actions");
+  const topActions = document.querySelector(".topbar-right");
   if (!topActions) return;
   const launch = document.createElement("button");
   launch.type = "button"; launch.id = "ennieVideoStudioBtn";
