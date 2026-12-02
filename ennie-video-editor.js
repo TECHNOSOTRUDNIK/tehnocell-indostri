@@ -32,6 +32,12 @@
   #eveSeek::-moz-range-progress{height:4px;border-radius:8px;background:#fff}
   #eveSeek::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;background:#fff;border:2px solid #111;box-shadow:0 0 0 2px #ffffff35}
   #eveSeek::-moz-range-thumb{width:11px;height:11px;border-radius:50%;background:#fff;border:2px solid #111;box-shadow:0 0 0 2px #ffffff35}
+  .eve-clip{position:relative;user-select:none;-webkit-user-select:none;touch-action:pan-y}
+  .eve-clip.dragging{opacity:.42;transform:scale(.97)}
+  .eve-clip.drop-before:before,.eve-clip.drop-after:after{content:"";position:absolute;top:5px;bottom:5px;width:3px;background:#fff;border-radius:5px;z-index:5;box-shadow:0 0 12px #fff}
+  .eve-clip.drop-before:before{left:-5px}.eve-clip.drop-after:after{right:-5px}
+  .eve-timeline-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  #eveAutoEdit{border:1px solid #ffffff35;background:linear-gradient(180deg,#292929,#171717);color:#fff;border-radius:11px;padding:9px 12px;font-size:10px;font-weight:800;white-space:nowrap}
 
   .eve-timeline{margin-top:14px}
   .eve-track{display:flex;gap:8px;overflow-x:auto;padding:3px 1px 9px;scrollbar-width:thin}
@@ -116,9 +122,9 @@
         </aside>
       </div>
       <section class="eve-card eve-timeline">
-        <div class="eve-label">МОНТАЖНАЯ ДОРОЖКА · ПЕРЕТАСКИВАНИЕ ПОКА НЕ НУЖНО — ИСПОЛЬЗУЙ СТРЕЛКИ</div>
+        <div class="eve-timeline-head"><div class="eve-label">МОНТАЖНАЯ ДОРОЖКА</div><button id="eveAutoEdit" type="button">АВТОМОНТАЖ ЭННИ</button></div>
         <div class="eve-track" id="eveTrack"></div>
-        <div class="eve-help">Порядок сцен меняется стрелками. Для видео можно обрезать начало и конец, для фото — задать длительность. Переход «Плавное затемнение» добавляет fade-in/fade-out фрагмента.</div>
+        <div class="eve-help">Перетаскивай сцены пальцем, чтобы менять порядок, или используй стрелки. Автомонтаж расставляет длительность, темп и плавность по всей последовательности.</div>
       </section>
     </div>`;
   document.body.append(root);
@@ -245,7 +251,33 @@
       const meta=document.createElement("div");meta.className="eve-clip-meta";meta.textContent=fmt(c.end-c.start)+" · "+(c.transition==="fade"?"FADE":"CUT")+(c.caption?" · ТИТР":"");
       const actions=document.createElement("div");actions.className="eve-clip-actions";
       [["↑","up"],["↓","down"],["×","remove"]].forEach(([label,act])=>{const b=document.createElement("button");b.className="eve-mini";b.textContent=label;b.disabled=(act==="up"&&i===0)||(act==="down"&&i===clips.length-1);b.onclick=e=>{e.stopPropagation();if(act==="remove"){clips.splice(i,1);selected=Math.min(selected,clips.length-1)}else{const to=act==="up"?i-1:i+1;[clips[i],clips[to]]=[clips[to],clips[i]];selected=to}renderTrack();renderInspector();fitCanvas()};actions.append(b)});
-      info.append(name,meta,actions);card.append(thumb,info);card.onclick=()=>{selected=i;renderTrack();renderInspector();drawClip(c,c.start)};track.append(card);
+      info.append(name,meta,actions);card.append(thumb,info);
+      let holdTimer=null,dragging=false,dragTarget=-1,startX=0,startY=0;
+      card.addEventListener("pointerdown",e=>{
+        if(e.target.closest("button"))return;
+        startX=e.clientX;startY=e.clientY;dragging=false;dragTarget=-1;
+        holdTimer=setTimeout(()=>{dragging=true;card.classList.add("dragging");card.setPointerCapture?.(e.pointerId);status("Перемещай сцену и отпусти в нужной позиции.");},260);
+      });
+      card.addEventListener("pointermove",e=>{
+        if(!holdTimer&&!dragging)return;
+        if(!dragging&&Math.hypot(e.clientX-startX,e.clientY-startY)>12){clearTimeout(holdTimer);holdTimer=null;return}
+        if(!dragging)return;
+        e.preventDefault();
+        const target=document.elementFromPoint(e.clientX,e.clientY)?.closest(".eve-clip");
+        track.querySelectorAll(".eve-clip").forEach(x=>x.classList.remove("drop-before","drop-after"));
+        if(target&&target!==card){dragTarget=Array.from(track.children).indexOf(target);const r=target.getBoundingClientRect();target.classList.add(e.clientX<r.left+r.width/2?"drop-before":"drop-after")}
+      });
+      const finishDrag=()=>{
+        if(holdTimer){clearTimeout(holdTimer);holdTimer=null}
+        if(dragging){
+          const from=i,to=dragTarget;card.classList.remove("dragging");
+          track.querySelectorAll(".eve-clip").forEach(x=>x.classList.remove("drop-before","drop-after"));
+          if(to>=0&&to!==from){const [moved]=clips.splice(from,1);clips.splice(Math.min(to,clips.length),0,moved);selected=Math.min(to,clips.length-1);renderTrack();renderInspector();fitCanvas();updateSeek(0)}
+          dragging=false;dragTarget=-1;
+        }
+      };
+      card.addEventListener("pointerup",finishDrag);card.addEventListener("pointercancel",finishDrag);
+      card.onclick=()=>{if(dragging)return;selected=i;renderTrack();renderInspector();drawClip(c,c.start)};track.append(card);
     });
   }
   function renderInspector(){
@@ -368,6 +400,26 @@
   };
   originalClick();
   $("eveBack").onclick=()=>{stopPreview();if(rendering){stopRequested=true;status("Останавливаю экспорт…");return}root.classList.remove("open");document.body.style.overflow="hidden"};
+  function autoEdit(){
+    if(!clips.length)return;
+    const brief=(window.ennieVideoStudio?.getDraft?.()?.brief||"").toLowerCase();
+    const fast=/динами|фонк|velocity|экшен|быстр|энерг/.test(brief);
+    const cinematic=/кино|атмосфер|драм|cinema|slow/.test(brief);
+    clips.forEach((c,i)=>{
+      if(c.kind==="image"){c.stillDuration=fast?1.8:cinematic?4.8:3.2;c.start=0;c.end=c.stillDuration}
+      else{
+        const full=Math.max(.2,c.element.duration||c.end);
+        const target=fast?Math.min(full,4.2):cinematic?Math.min(full,9):Math.min(full,6.5);
+        c.start=0;c.end=target;
+        if(full>target)c.start=Math.min(Math.max(0,(full-target)*.18),full-target);
+      }
+      c.transition=(clips.length>1&&i>0)?"fade":"cut";
+    });
+    if(audioFiles.length){audioChoice="0";$("eveAudio").value="0"}
+    selected=0;renderTrack();renderInspector();fitCanvas();drawClip(clips[0],clips[0].start);updateSeek(0);
+    status("Энни собрала черновой монтаж: "+clips.length+" сцен · "+fmt(duration())+". Проверь порядок, кадрирование и звук перед экспортом.");
+  }
+  $("eveAutoEdit").onclick=autoEdit;
   $("evePlay").onclick=playPreview;$("eveStop").onclick=stopPreview;$("eveExport").onclick=exportVideo;
   $("eveSeek").addEventListener("pointerdown",()=>{seekDragging=true});
   $("eveSeek").addEventListener("pointerup",()=>{seekDragging=false});
