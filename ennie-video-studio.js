@@ -348,7 +348,9 @@
   }
   $id("evsCreate").addEventListener("click",async e=>{
     e.preventDefault();e.stopImmediatePropagation();
-    if(!media.length&&$id("evsBrief").value.trim()){await searchStock();}
+    const userBrief=$id("evsBrief").value.trim();
+    const asksForStock=/найди|подбери|добавь.{0,18}(кадр|нарезк|футаж)|нарезк|b-roll|сток|футаж|дополн.{0,18}материал/i.test(userBrief);
+    if(userBrief&&(!media.length||asksForStock)){await searchStock();}
     if(!media.length){$id("evsStatus").textContent="Добавь исходники или опиши тему, чтобы Энни могла найти 4K-кадры.";return}
     const button=$id("evsCreate");button.disabled=true;button.textContent="ЭННИ ДУМАЕТ…";
     try{
