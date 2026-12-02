@@ -200,6 +200,8 @@
     const stream=canvas.captureStream(30),chunks=[];let recorder;
     let audioCtx=null,audioEl=null;
     try{
+      // Preserve the source audio from each video clip where the browser exposes it.
+      clips.forEach(c=>{if(c.kind==="video"){c.element.muted=false;const capture=c.element.captureStream||c.element.mozCaptureStream;if(capture){try{capture.call(c.element).getAudioTracks().forEach(t=>stream.addTrack(t))}catch(_){}}}});
       const audioTrack=audioChoice!==""?audioFiles[Number(audioChoice)]:null;
       if(audioTrack&&window.AudioContext){
         audioCtx=new AudioContext();const dest=audioCtx.createMediaStreamDestination();
@@ -248,6 +250,7 @@
       status(e.message||"Не удалось экспортировать видео. Попробуй сократить ролик.");
     }finally{
       if(audioEl){audioEl.pause();audioEl.src=""}
+      clips.forEach(c=>{if(c.kind==="video"){c.element.muted=true;c.element.pause()}});
       if(audioCtx)await audioCtx.close().catch(()=>{});
       stream.getTracks().forEach(t=>t.stop());
       rendering=false;$("eveExport").disabled=false;$("evePlay").disabled=false;
