@@ -117,7 +117,7 @@
           <div class="eve-label">ПАРАМЕТРЫ ФРАГМЕНТА</div>
           <div class="eve-inspector" id="eveInspector"><div class="eve-help">Выбери фрагмент на монтажной дорожке.</div></div>
           <div class="eve-label" style="margin-top:18px">ЗВУКОВАЯ ДОРОЖКА</div>
-          <div class="eve-audio"><select id="eveAudio"><option value="">Без отдельной музыки</option></select></div>
+          <div class="eve-audio"><select id="eveAudio"><option value="">Без отдельной музыки</option></select></div><button class="eve-btn" id="eveBeatSync" type="button" style="width:100%;margin-top:9px">СИНХРОНИЗИРОВАТЬ С БИТОМ</button><div class="eve-help" id="eveBeatInfo" style="margin-top:7px">Энни определит примерный темп и подгонит длину сцен под ритм.</div>
           <div class="eve-help" style="margin-top:8px">Выбери аудиофайл из добавленных материалов. Во время экспорта он будет наложен на ролик.</div>
         </aside>
       </div>
@@ -157,7 +157,7 @@
 
   const canvas=$("eveCanvas"),ctx=canvas.getContext("2d");
   let clips=[],audioFiles=[],selected=-1,playing=false,rendering=false,stopRequested=false,previewToken=0,previewMedia=[];
-  let audioChoice="",lastBlobUrl=null;
+  let audioChoice="",lastBlobUrl=null,beatTimes=[],beatInterval=0,beatPhase=0;
   const fmt=t=>{t=Math.max(0,Number(t)||0);const m=Math.floor(t/60),s=Math.floor(t%60);return String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")};
   const duration=()=>clips.reduce((n,c)=>n+Math.max(.1,c.end-c.start),0);
   const active=()=>clips[selected]||null;
@@ -192,12 +192,13 @@
     const w=el.videoWidth||el.naturalWidth||0,h=el.videoHeight||el.naturalHeight||0;
     if(!w||!h)return;
     const scale=Math.min(canvas.width/w,canvas.height/h),dw=w*scale,dh=h*scale;
-    ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,alpha));ctx.drawImage(el,(canvas.width-dw)/2,(canvas.height-dh)/2,dw,dh);ctx.restore();
+    const zoom=effect==="zoom"?1+Math.min(.16,local*.025):1;let ox=0,oy=0;if(effect==="shake"){ox=Math.sin(local*43)*canvas.width*.008;oy=Math.cos(local*37)*canvas.height*.008}ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,alpha));if(effect==="cinematic")ctx.filter="contrast(1.18) saturate(.78) brightness(.94)";ctx.translate(canvas.width/2+ox,canvas.height/2+oy);ctx.scale(zoom,zoom);ctx.drawImage(el,-dw/2,-dh/2,dw,dh);ctx.restore();
   }
-  function drawMedia(el,alpha=1){drawPlaceholder();drawMediaLayer(el,alpha)}
-  function drawTransitionFrame(current,next,progress){
-    drawPlaceholder();drawMediaLayer(current.element,1);drawCaption(current,1);
-    if(next&&progress>0){drawMediaLayer(next.element,progress);drawCaption(next,progress)}
+  function drawMedia(el,alpha=1,effect="none",local=0){drawPlaceholder();drawMediaLayer(el,alpha,effect,local)}
+  function drawTransitionFrame(current,next,progress,local=0){
+    drawPlaceholder();drawMediaLayer(current.element,1,current.effect||"none",local);drawCaption(current,1);
+    if(next&&progress>0){drawMediaLayer(next.element,progress,next.effect||"none",0);drawCaption(next,progress)}
+    drawEffectOverlay(current,local);
   }
   function prepareNextFrame(next){
     if(next&&next.kind==="video"){
@@ -215,7 +216,15 @@
     ctx.fillStyle="rgba(0,0,0,.48)";ctx.beginPath();const x=(canvas.width-widest)/2,y=centerY-height/2-pad,w=widest,h=height+pad*2,r=12*scale;ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h);ctx.fill();
     ctx.fillStyle="#fff";lines.forEach((txt,i)=>ctx.fillText(txt,canvas.width/2,centerY+(i-(lines.length-1)/2)*lineH,maxW));ctx.restore();
   }
-  function drawFrame(c,alpha=1){drawMedia(c.element,alpha);drawCaption(c,alpha)}
+  function drawEffectOverlay(c,local=0){
+     const effect=c.effect||"none",w=canvas.width,h=canvas.height;
+     ctx.save();
+     if(effect==="flash"&&local<.22){ctx.globalAlpha=(1-local/.22)*.78;ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h)}
+     if(effect==="glitch"){const strength=Math.max(0,1-local/.34);if(strength>0){ctx.globalAlpha=.34*strength;ctx.fillStyle="#fff";for(let i=0;i<7;i++){const y=((i*137+Math.floor(local*900))%h);ctx.fillRect(0,y,w,Math.max(2,h*.003))}ctx.globalAlpha=.22*strength;ctx.fillStyle="#ff3158";ctx.fillRect(w*.04,h*.2,w*.92,2);ctx.fillStyle="#39d8ff";ctx.fillRect(w*.02,h*.72,w*.96,2)}}
+     if(effect==="cinematic"){ctx.globalAlpha=.16;ctx.fillStyle="#000";ctx.fillRect(0,0,w,h*.08);ctx.fillRect(0,h*.92,w,h*.08)}
+     ctx.restore();
+   }
+   function drawFrame(c,alpha=1,local=0){drawMedia(c.element,alpha,c.effect||"none",local);drawCaption(c,alpha);drawEffectOverlay(c,local)}
   function getAssetElement(asset){
     if(asset.type.startsWith("video/")){const v=document.createElement("video");v.preload="auto";v.playsInline=true;v.muted=true;if(asset.remote)v.crossOrigin="anonymous";const ready=new Promise((res,rej)=>{v.onloadedmetadata=()=>res();v.onerror=()=>rej(new Error("Не удалось открыть видео: "+asset.name))});v.src=asset.url;return {kind:"video",element:v,ready}}
     if(asset.type.startsWith("image/")){const im=new Image();const ready=new Promise((res,rej)=>{im.onload=()=>res();im.onerror=()=>rej(new Error("Не удалось открыть изображение: "+asset.name))});im.src=asset.url;return {kind:"image",element:im,ready}}
@@ -229,7 +238,7 @@
       if(a.type.startsWith("audio/")){audioFiles.push(a);return}
       if(a.role==="character")return;
       const item=getAssetElement(a);if(!item)return;
-      clips.push({name:a.name,url:a.url,file:a.file,kind:item.kind,element:item.element,ready:item.ready,start:0,end:item.kind==="image"?3:0,stillDuration:3,transition:"cut",caption:"",captionPosition:"bottom",source:a});
+      clips.push({name:a.name,url:a.url,file:a.file,kind:item.kind,element:item.element,ready:item.ready,start:0,end:item.kind==="image"?3:0,stillDuration:3,transition:"cut",effect:"none",caption:"",captionPosition:"bottom",source:a});
     });
     if(!clips.length){status("Добавь хотя бы одно фото или видео. Аудио само по себе не создаёт видеоряд.");return false}
     return true;
@@ -250,7 +259,7 @@
     sel.value=audioChoice;
   }
   function renderTrack(){
-    try{sessionStorage.setItem("ennie_video_studio_timeline",JSON.stringify({clips:clips.map(c=>({name:c.name,kind:c.kind,start:c.start,end:c.end,stillDuration:c.stillDuration,transition:c.transition,caption:c.caption,captionPosition:c.captionPosition})),audio:audioChoice}))}catch(_){}
+    try{sessionStorage.setItem("ennie_video_studio_timeline",JSON.stringify({clips:clips.map(c=>({name:c.name,kind:c.kind,start:c.start,end:c.end,stillDuration:c.stillDuration,transition:c.transition,effect:c.effect||"none",caption:c.caption,captionPosition:c.captionPosition})),audio:audioChoice}))}catch(_){}
     const track=$("eveTrack");track.replaceChildren();
     if(!clips.length){track.textContent="Нет видеофрагментов";return}
     clips.forEach((c,i)=>{
@@ -301,11 +310,12 @@
     else box.append(field("ДЛИТЕЛЬНОСТЬ ФОТО, СЕК.","eveStill",c.stillDuration,.5,.5,60));
     const captionWrap=document.createElement("div");captionWrap.className="eve-field";const captionLabel=document.createElement("label");captionLabel.textContent="ТЕКСТ НА ЭКРАНЕ";const captionInput=document.createElement("textarea");captionInput.value=c.caption||"";captionInput.placeholder="Добавить титр или короткую подпись";captionInput.rows=2;captionInput.style.cssText="width:100%;resize:vertical;background:#191919;color:#fff;border:1px solid #ffffff20;border-radius:10px;padding:10px;font:12px/1.4 Inter,Arial,sans-serif";captionInput.oninput=()=>{c.caption=captionInput.value;renderTrack();drawClip(c,c.kind==="video"?c.element.currentTime:c.start)};captionWrap.append(captionLabel,captionInput);box.append(captionWrap);
     const positionWrap=document.createElement("div");positionWrap.className="eve-field";const positionLabel=document.createElement("label");positionLabel.textContent="РАСПОЛОЖЕНИЕ ТИТРА";const positionSelect=document.createElement("select");positionSelect.innerHTML='<option value="top">Сверху</option><option value="center">По центру</option><option value="bottom">Снизу</option>';positionSelect.value=c.captionPosition||"bottom";positionSelect.onchange=()=>{c.captionPosition=positionSelect.value;drawClip(c,c.kind==="video"?c.element.currentTime:c.start)};positionWrap.append(positionLabel,positionSelect);box.append(positionWrap);
-    const wrap=document.createElement("div");wrap.className="eve-field";const label=document.createElement("label");label.textContent="ПЕРЕХОД ФРАГМЕНТА";const select=document.createElement("select");select.innerHTML='<option value="cut">Резкая склейка</option><option value="fade">Плавное затемнение</option>';select.value=c.transition;select.onchange=()=>{c.transition=select.value;renderTrack()};wrap.append(label,select);box.append(wrap);
+    const effectWrap=document.createElement("div");effectWrap.className="eve-field";const effectLabel=document.createElement("label");effectLabel.textContent="ЭФФЕКТ ФРАГМЕНТА";const effectSelect=document.createElement("select");effectSelect.innerHTML='<option value="none">Без эффекта</option><option value="zoom">Динамическое приближение</option><option value="shake">Тряска камеры</option><option value="flash">Белая вспышка</option><option value="glitch">Glitch / цифровой сбой</option><option value="cinematic">Киношная обработка</option>';effectSelect.value=c.effect||"none";effectSelect.onchange=()=>{c.effect=effectSelect.value;drawClip(c,c.kind==="video"?c.element.currentTime:c.start)};effectWrap.append(effectLabel,effectSelect);box.append(effectWrap);
+     const wrap=document.createElement("div");wrap.className="eve-field";const label=document.createElement("label");label.textContent="ПЕРЕХОД ФРАГМЕНТА";const select=document.createElement("select");select.innerHTML='<option value="cut">Резкая склейка</option><option value="fade">Плавное затемнение</option>';select.value=c.transition;select.onchange=()=>{c.transition=select.value;renderTrack()};wrap.append(label,select);box.append(wrap);
   }
   function drawClip(c,time){
-    if(c.kind==="video"){try{if(Math.abs(c.element.currentTime-time)>.12)c.element.currentTime=time;drawFrame(c,1)}catch(e){drawPlaceholder()}}
-    else drawFrame(c,1);
+    if(c.kind==="video"){try{if(Math.abs(c.element.currentTime-time)>.12)c.element.currentTime=time;drawFrame(c,1,Math.max(0,time-c.start))}catch(e){drawPlaceholder()}}
+    else drawFrame(c,1,0);
   }
   async function wait(ms){return new Promise(r=>setTimeout(r,ms))}
   async function playPreview(){
@@ -325,8 +335,8 @@
           if(c.transition==="fade"&&next&&t>len-blend){
             prepareNextFrame(next);
             const progress=Math.min(1,Math.max(0,(t-(len-blend))/blend));
-            drawTransitionFrame(c,next,progress);
-          }else drawFrame(c,1);
+            drawTransitionFrame(c,next,progress,t);
+          }else drawFrame(c,1,t);
           $("eveClock").textContent=fmt(elapsed+t)+" / "+fmt(duration());
           if(!seekDragging)updateSeek(elapsed+t);
           await new Promise(requestAnimationFrame);
@@ -378,8 +388,8 @@
           if(c.transition==="fade"&&next&&t>len-blend){
             prepareNextFrame(next);
             const progress=Math.min(1,Math.max(0,(t-(len-blend))/blend));
-            drawTransitionFrame(c,next,progress);
-          }else drawFrame(c,1);
+            drawTransitionFrame(c,next,progress,t);
+          }else drawFrame(c,1,t);
           $("eveProgressBar").style.width=Math.min(100,((elapsed+t)/total)*100)+"%";
           status("Собираю фрагмент "+(i+1)+" из "+clips.length+"… "+Math.round(((elapsed+t)/total)*100)+"%");
           await new Promise(requestAnimationFrame);
@@ -447,6 +457,7 @@
           c.start=full*startRatio;c.end=Math.min(full,c.start+take);
         }
         c.transition=scene?.transition==="fade"?"fade":(i>0&&plan.pace!=="fast"?"fade":"cut");
+        c.effect=["zoom","shake","flash","glitch","cinematic"].includes(scene?.effect)?scene.effect:(plan.pace==="fast"?(i%4===0?"glitch":i%4===1?"zoom":i%4===2?"flash":"shake"):(i%3===0?"cinematic":i%3===1?"zoom":"none"));
         c.caption=typeof scene?.caption==="string"?scene.caption.slice(0,90):"";
       });
       if(audioFiles.length){audioChoice="0";$("eveAudio").value="0"}
@@ -465,13 +476,41 @@
         c.start=full>target?Math.min(Math.max(0,(full-target)*.18),full-target):0;
         c.end=c.start+target;
       }
-      c.transition=(clips.length>1&&i>0)?"fade":"cut";
+      c.transition=(clips.length>1&&i>0)?"fade":"cut";c.effect=fast?(i%3===0?"flash":i%3===1?"shake":"zoom"):(cinematic?"cinematic":"none");
     });
     if(audioFiles.length){audioChoice="0";$("eveAudio").value="0"}
     selected=0;renderTrack();renderInspector();fitCanvas();drawClip(clips[0],clips[0].start);updateSeek(0);
     status("Энни собрала черновой монтаж: "+clips.length+" сцен · "+fmt(duration())+". Проверь порядок, кадрирование и звук перед экспортом.");
   }
+  async function synchronizeToBeat(){
+    if(!clips.length){status("Сначала собери монтаж.");return}
+    const track=audioChoice!==""?audioFiles[Number(audioChoice)]:audioFiles[0];
+    if(!track?.file){status("Добавь музыкальный файл и выбери его на звуковой дорожке.");return}
+    const button=$("eveBeatSync");button.disabled=true;$("eveBeatInfo").textContent="Энни анализирует ритм трека…";
+    let audioCtx;
+    try{
+      const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)throw new Error("В этом браузере недоступен анализ аудио.");
+      audioCtx=new Ctx();const buffer=await audioCtx.decodeAudioData(await track.file.arrayBuffer());
+      const channel=buffer.getChannelData(0),sampleRate=buffer.sampleRate,hop=Math.max(128,Math.floor(sampleRate*.02)),env=[];
+      for(let p=0;p<channel.length;p+=hop){let sum=0,n=Math.min(hop,channel.length-p);for(let j=0;j<n;j++)sum+=channel[p+j]*channel[p+j];env.push(Math.sqrt(sum/Math.max(1,n)))}
+      const frameSec=hop/sampleRate,minLag=Math.max(1,Math.floor(.333/frameSec)),maxLag=Math.min(Math.floor(1/frameSec),Math.floor(env.length/3));
+      let bestLag=0,bestScore=-Infinity;
+      for(let lag=minLag;lag<=maxLag;lag++){let score=0,count=0;for(let i=lag;i<env.length;i++){const d=env[i]-env[i-lag];score+=d*d;count++}score/=Math.max(1,count);if(score>bestScore){bestScore=score;bestLag=lag}}
+      if(!bestLag)throw new Error("Не удалось определить устойчивый музыкальный ритм.");
+      beatInterval=bestLag*frameSec;const bpm=60/beatInterval;
+      if(bpm<60||bpm>180)throw new Error("Темп трека получился нестабильным. Попробуй другой музыкальный файл.");
+      let bestPhase=0,phaseScore=-Infinity;
+      for(let phase=0;phase<bestLag;phase++){let score=0;for(let i=phase;i<env.length;i+=bestLag)score+=env[i];if(score>phaseScore){phaseScore=score;bestPhase=phase}}
+      beatPhase=bestPhase*frameSec;beatTimes=[];for(let t=beatPhase;t<buffer.duration;t+=beatInterval)beatTimes.push(t);
+      clips.forEach((c,i)=>{const target=Math.max(.5,c.end-c.start),beats=Math.max(1,Math.min(8,Math.round(target/beatInterval))),snapped=beats*beatInterval;if(c.kind==="image"){c.stillDuration=snapped;c.end=c.start+snapped}else{const full=c.element.duration||c.end;c.end=Math.min(full,c.start+snapped);if(c.end-c.start<.35)c.start=Math.max(0,c.end-Math.min(full,.5))}c.effect=c.effect&&c.effect!=="none"?c.effect:(i%4===0?"flash":i%4===1?"zoom":i%4===2?"shake":"none")});
+      selected=0;renderTrack();renderInspector();fitCanvas();drawClip(clips[0],clips[0].start);updateSeek(0);
+      $("eveBeatInfo").textContent="Примерный темп: "+Math.round(bpm)+" BPM · "+beatTimes.length+" долей найдено. Длины сцен подогнаны к ритму.";
+      status("Бит-синхронизация готова: "+Math.round(bpm)+" BPM. Длительность монтажа: "+fmt(duration())+".");
+    }catch(e){$("eveBeatInfo").textContent=e.message||"Не удалось проанализировать трек.";status("Анализ ритма: "+(e.message||e))}
+    finally{if(audioCtx)try{await audioCtx.close()}catch(_){}button.disabled=false}
+  }
   $("eveAutoEdit").onclick=autoEdit;
+  $("eveBeatSync").onclick=synchronizeToBeat;
   $("evePlay").onclick=playPreview;$("eveStop").onclick=stopPreview;$("eveExport").onclick=exportVideo;
   $("eveSeek").addEventListener("pointerdown",()=>{seekDragging=true});
   $("eveSeek").addEventListener("pointerup",()=>{seekDragging=false});
