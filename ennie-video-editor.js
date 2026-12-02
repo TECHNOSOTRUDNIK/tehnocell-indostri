@@ -187,12 +187,22 @@
     canvas.width=square?1080:(portrait?720:1280);canvas.height=square?1080:(portrait?1280:720);drawPlaceholder();
   }
   function drawPlaceholder(){ctx.fillStyle="#050505";ctx.fillRect(0,0,canvas.width,canvas.height)}
-  function drawMedia(el,alpha=1){
-    drawPlaceholder();if(!el)return;
+  function drawMediaLayer(el,alpha=1){
+    if(!el)return;
     const w=el.videoWidth||el.naturalWidth||0,h=el.videoHeight||el.naturalHeight||0;
     if(!w||!h)return;
     const scale=Math.min(canvas.width/w,canvas.height/h),dw=w*scale,dh=h*scale;
     ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,alpha));ctx.drawImage(el,(canvas.width-dw)/2,(canvas.height-dh)/2,dw,dh);ctx.restore();
+  }
+  function drawMedia(el,alpha=1){drawPlaceholder();drawMediaLayer(el,alpha)}
+  function drawTransitionFrame(current,next,progress){
+    drawPlaceholder();drawMediaLayer(current.element,1);drawCaption(current,1);
+    if(next&&progress>0){drawMediaLayer(next.element,progress);drawCaption(next,progress)}
+  }
+  function prepareNextFrame(next){
+    if(next&&next.kind==="video"){
+      try{next.element.pause();if(Math.abs(next.element.currentTime-next.start)>.05)next.element.currentTime=next.start}catch(_){}
+    }
   }
   function drawCaption(c,alpha=1){
     if(!c.caption||!c.caption.trim())return;
@@ -309,8 +319,12 @@
         const started=performance.now();
         while(token===previewToken&&(performance.now()-started)/1000<len){
           const t=(performance.now()-started)/1000;
-          let alpha=1;if(c.transition==="fade")alpha=Math.min(1,t/.35,(len-t)/.35);
-          drawFrame(c,Math.max(0,alpha));
+          const next=clips[i+1]||null,blend=.45;
+          if(c.transition==="fade"&&next&&t>len-blend){
+            prepareNextFrame(next);
+            const progress=Math.min(1,Math.max(0,(t-(len-blend))/blend));
+            drawTransitionFrame(c,next,progress);
+          }else drawFrame(c,1);
           $("eveClock").textContent=fmt(elapsed+t)+" / "+fmt(duration());
           if(!seekDragging)updateSeek(elapsed+t);
           await new Promise(requestAnimationFrame);
@@ -358,8 +372,12 @@
         const started=performance.now();
         while(!stopRequested&&(performance.now()-started)/1000<len){
           const t=(performance.now()-started)/1000;
-          let alpha=1;if(c.transition==="fade")alpha=Math.min(1,t/.35,(len-t)/.35);
-          drawMedia(c.element,Math.max(0,alpha));
+          const next=clips[i+1]||null,blend=.45;
+          if(c.transition==="fade"&&next&&t>len-blend){
+            prepareNextFrame(next);
+            const progress=Math.min(1,Math.max(0,(t-(len-blend))/blend));
+            drawTransitionFrame(c,next,progress);
+          }else drawFrame(c,1);
           $("eveProgressBar").style.width=Math.min(100,((elapsed+t)/total)*100)+"%";
           status("Собираю фрагмент "+(i+1)+" из "+clips.length+"… "+Math.round(((elapsed+t)/total)*100)+"%");
           await new Promise(requestAnimationFrame);
