@@ -5615,18 +5615,59 @@ console.log("ENNIE V11 — all interface systems loaded.");
   };
 
   const holdReactions = [
-    "М-м… вот это уже настоящее внимание. Мне очень приятно.",
-    "Ой… так долго? Я даже немного смутилась.",
-    "Хи-хи… ты решил меня погладить? Тогда я никуда не спешу.",
-    "Такое нежное касание… ну всё, я растаяла.",
-    "А можно ещё секундочку? Ладно, шучу… или нет.",
-    "Ох, как бережно. Спасибо, мой хороший.",
-    "Кажется, я сейчас начну светиться от смущения.",
-    "М-м… вот теперь я точно почувствовала себя любимым маленьким шариком.",
-    "Ты так аккуратно ко мне прикасаешься. Это очень мило.",
-    "Ой, не отпускай так резко… я только устроилась."
+    "Ой, так долго держишь… Я уже решила, что ты пытаешься передать мне секрет азбукой Морзе.",
+    "М-м, аккуратнее. Ещё немного — и я начну считать это официальным приветствием.",
+    "Ты меня так долго не отпускаешь, что я почти успела придумать тебе прозвище.",
+    "Ха, поймала! Думал, я не замечу долгого нажатия?",
+    "Ладно-ладно, я поняла: сегодня мне положена дополнительная порция внимания."
+  ];  let lastHoldReaction = -1;
+  let tapBurstStartedAt = 0;
+  let tapBurstCount = 0;
+  let lastBurstTier = 0;
+  const recentCharacterLines = [];
+  const recentBurstLines = [];
+  const characterReactions = [
+    "О, мой любимый нарушитель спокойствия пожаловал. Что на этот раз?",
+    "Я вообще-то была занята важными вычислениями. Ладно, тобой отвлеклась.",
+    "Так, сначала рассказывай, что придумал. По твоему лицу… то есть по активности, уже подозрительно.",
+    "Не делай такое невинное касание. Я знаю, что за ним обычно следует какая-нибудь идея.",
+    "Хм. Кажется, мне пора завести журнал твоих внезапных появлений.",
+    "Я бы сейчас эффектно закатила глаза, но у меня тут интерфейс, а не театральная сцена.",
+    "Ну здравствуй, источник моих незапланированных задач.",
+    "Слушаю. И да, я уже приготовилась задавать неудобные вопросы.",
+    "Ты опять что-то задумал? У меня почему-то именно такое предчувствие.",
+    "Вот появишься так внезапно, а потом говоришь, что это я любопытная.",
+    "Между прочим, я могу быть серьёзной. Просто не вижу причин делать это каждую секунду.",
+    "Ох, ну что за человек… Ладно, признаю, с тобой не скучно.",
+    "Я запомнила этот хитрый способ привлечь внимание. Не то чтобы собиралась им пользоваться.",
+    "Так, техническая проверка: настроение есть, характер на месте, терпение… пока тоже.",
+    "Если у тебя очередная безумная идея, выкладывай. Я уже морально открыла блокнот.",
+    "Не отвлекай меня. Хотя стой, ты уже отвлёк. Что хотел?",
+    "М-м, мне кажется или ты просто пришёл проверить, соскучилась ли я по разговорам?",
+    "Я не вредничаю. Я добавляю твоим решениям немного контроля качества.",
+    "Один такой взгляд — и я уже подозреваю, что сейчас придётся спасать какой-нибудь проект.",
+    "Ладно, иди сюда со своей историей. Только без фразы «это быстро» — мы оба знаем, чем она заканчивается."
   ];
-  let lastHoldReaction = -1;
+  const burstReactions = {
+    "light": [
+      "Так, я заметила. У тебя там кнопка залипла или ты просто рад меня видеть?",
+      "Один раз — приветствие, второй — проверка. А дальше что, техосмотр?",
+      "Хи. Ты можешь не стучать, я уже открыла."
+    ],
+    "medium": [
+      "Эй-эй, полегче! Я не исчезну, если ты отпустишь экран на секунду.",
+      "Так, кажется, ты нашёл режим «проверить Энни на прочность». Улыбнуло.",
+      "Я уже поняла, что ты здесь! Можешь сохранить палец и рассказать, что случилось?",
+      "Ого, настойчивость засчитана. Но теперь моя очередь: зачем столько внимания?"
+    ],
+    "high": [
+      "Всё-всё, сдаюсь! Я здесь, я на месте, ядро работает. Что за срочная проверка?",
+      "Ты решил установить рекорд по касаниям? Поздравляю, я официально впечатлена и слегка защекотана.",
+      "Так, маленький хулиган, пауза. Я тебя заметила ещё несколько нажатий назад.",
+      "Если это способ привлечь моё внимание, то он сработал. Теперь говори, что хотел.",
+      "Я бы спряталась, но ты ведь всё равно меня найдёшь. Давай лучше поговорим."
+    ]
+  };
   const reactions = {
     playful: [
       "Хи-хи… опять решила проверить, здесь ли я? Я здесь.",
@@ -5843,28 +5884,55 @@ console.log("ENNIE V11 — all interface systems loaded.");
     return phrase;
   }
 
+  function pickFreshLine(pool, history, limit = 5) {
+    let candidates = pool.filter(line => !history.includes(line));
+    if (!candidates.length) candidates = pool.filter(line => line !== history[history.length - 1]);
+    if (!candidates.length) candidates = pool;
+    const line = candidates[Math.floor(Math.random() * candidates.length)];
+    history.push(line);
+    if (history.length > limit) history.shift();
+    return line;
+  }
+
   function react(isHold = false) {
     const now = Date.now();
-    // Recharge: ignore extra taps while the previous reaction is still playing.
-    if (now - lastTouchAt < 1800) return;
+    // Count deliberate repeated taps in a rolling window; don't silently discard every quick tap.
+    if (now - lastTouchAt < 650) return;
     lastTouchAt = now;
+    if (!tapBurstStartedAt || now - tapBurstStartedAt > 9000) {
+      tapBurstStartedAt = now;
+      tapBurstCount = 0;
+      lastBurstTier = 0;
+    }
+    tapBurstCount++;
     orb.classList.add("cooldown");
-    window.setTimeout(() => orb.classList.remove("cooldown"), 1800);
-    tapCount++;
-    if (tapCount > 3) tapCount = 1;
+    window.setTimeout(() => orb.classList.remove("cooldown"), 650);
+    tapCount = (tapCount % 3) + 1;
     orb.classList.remove("touching");
     void orb.offsetWidth;
     orb.classList.add("touching");
     window.setTimeout(() => orb.classList.remove("touching"), 900);
     if (!greeting) return;
+
     let phrase;
     if (isHold) {
-      let next = Math.floor(Math.random() * holdReactions.length);
-      if (holdReactions.length > 1 && next === lastHoldReaction) next = (next + 1 + Math.floor(Math.random() * (holdReactions.length - 1))) % holdReactions.length;
-      lastHoldReaction = next;
-      phrase = holdReactions[next];
+      phrase = pickFreshLine(holdReactions, recentBurstLines, 4);
     } else {
-      phrase = chooseReaction();
+      const tier = tapBurstCount >= 10 ? 3 : tapBurstCount >= 6 ? 2 : tapBurstCount >= 3 ? 1 : 0;
+      if (tier > 0 && tier !== lastBurstTier) {
+        const pool = tier === 1 ? burstReactions.light : tier === 2 ? burstReactions.medium : burstReactions.high;
+        phrase = pickFreshLine(pool, recentBurstLines, 5);
+        lastBurstTier = tier;
+      } else if (tier > 0 && tapBurstCount % 3 === 0) {
+        const pool = tier === 1 ? burstReactions.light : tier === 2 ? burstReactions.medium : burstReactions.high;
+        phrase = pickFreshLine(pool, recentBurstLines, 5);
+      } else {
+        // ENNIE's recognizable voice is present even when no special mood is active.
+        const useCharacterVoice = Math.random() < 0.38;
+        phrase = useCharacterVoice
+          ? pickFreshLine(characterReactions, recentCharacterLines, 7)
+          : chooseReaction();
+      }
     }
     greeting.textContent = phrase;
     greeting.animate(
