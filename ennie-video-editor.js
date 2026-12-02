@@ -453,7 +453,7 @@
         dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
         await audioCtx.resume();
       }
-      recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000});
+      recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000});
       recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
       const stopped=new Promise((resolve,reject)=>{recorder.onstop=resolve;recorder.onerror=e=>reject(e.error||new Error("Ошибка записи"))});
       recorder.start(1000);
@@ -479,7 +479,7 @@
           drawBeatAccent(elapsed+t);
           $("eveProgressBar").style.width=Math.min(100,((elapsed+t)/total)*100)+"%";
           status("Собираю фрагмент "+(i+1)+" из "+clips.length+"… "+Math.round(((elapsed+t)/total)*100)+"%");
-          await new Promise(requestAnimationFrame);
+          await wait(33);
         }
         if(c.kind==="video")c.element.pause();elapsed+=len;
       }
