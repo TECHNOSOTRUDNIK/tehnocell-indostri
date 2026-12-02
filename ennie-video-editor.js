@@ -300,11 +300,15 @@
     try{
       await Promise.all(clips.map(c=>c.ready));
       clips.forEach(c=>{if(c.kind==="video"){c.end=c.element.duration;if(!Number.isFinite(c.end)||c.end<=0)c.end=1;}});
+      const draft=window.ennieVideoStudio?.getDraft?.()||{};
+      const aspect=draft.aspectRatio||(/(?:\b1\s*[:x×]\s*1\b|квадратн)/i.test(draft.brief||"")?"1:1":/(?:\b9\s*[:x×]\s*16\b)/i.test(draft.brief||"")?"9:16":"auto");
+      $("eveRatio").value=aspect==="1:1"?"square":aspect==="9:16"?"portrait":aspect==="16:9"?"landscape":"auto";
+      $("eveRatio")._eveRefresh?.();
       $("eveEmpty").style.display="none";fitCanvas();renderTrack();renderInspector();renderAudioOptions();
       if(clips[0]){selected=0;renderTrack();renderInspector();drawClip(clips[0],0)}
-      status("Таймлайн готов. "+clips.length+" фрагментов · "+fmt(duration())+". "+((window.ennieVideoStudio?.getAssets?.()?.media||[]).some(a=>a.role==="character"||a.role==="character_reference")?"Фото персонажа использовано как ориентир и не попадёт в ролик.":""));updateSeek(0);
-      autoEdit();
-    }catch(e){status(e.message||"Не удалось подготовить материалы.")}
+      updateSeek(0);
+      await autoEdit();
+    }catch(e){console.error("ENNIE VIDEO PREPARE",e);status(e.message||"Не удалось подготовить материалы.")}
   }
   function renderAudioOptions(){
     const sel=$("eveAudio");sel.innerHTML='<option value="">Без отдельной музыки</option>';
@@ -508,100 +512,80 @@
   };
   // The studio now creates the AI director draft before opening the editor.
   $("eveBack").onclick=()=>{stopPreview();if(rendering){stopRequested=true;status("Останавливаю экспорт…");return}root.classList.remove("open");document.body.style.overflow="hidden"};
-  function autoEdit(){
+  async function autoEdit(){
     if(!clips.length)return;
     const draft=window.ennieVideoStudio?.getDraft?.()||{};
     const plan=draft.aiDirectorPlan;
     const scenePlan=Array.isArray(plan?.scenes)?plan.scenes:[];
     const fileKey=value=>String(value||"").replace(/\\/g,"/").split("/").pop().trim().toLowerCase();
+    const finite=(value,fallback)=>Number.isFinite(Number(value))?Number(value):fallback;
     if(scenePlan.length){
-      const rank=new Map();
-      scenePlan.forEach((scene,index)=>{
-        const key=fileKey(scene.file||scene.fileName||scene.name||scene.source);
-        if(key)rank.set(key,{...scene,_index:index});
-      });
-      const matched=clips.filter(c=>rank.has(fileKey(c.name))).length;
-      if(matched>0){
-      clips.sort((a,b)=>{
-        const pa=rank.get(fileKey(a.name)),pb=rank.get(fileKey(b.name));
-        if(pa&&pb)return (Number(pa.order)||pa._index+1)-(Number(pb.order)||pb._index+1);
-        if(pa)return -1;if(pb)return 1;return 0;
-      });
-      clips.forEach((c,i)=>{
-        const scene=rank.get(c.name.toLowerCase());
-        const full=c.kind==="video"?Math.max(.2,c.element.duration||c.end):Math.max(.2,Number(scene?.duration)||3);
-        if(c.kind==="image"){
-          c.stillDuration=Math.max(1,Math.min(12,Number(scene?.duration)|| (plan.pace==="fast"?2.2:plan.pace==="slow"?5:3.2)));
-          c.start=0;c.end=c.stillDuration;
-        }else{
-          const startRatio=Math.max(0,Math.min(.95,Number(scene?.trimStartRatio)||0));
-          const endRatio=Math.max(startRatio+.05,Math.min(1,Number(scene?.trimEndRatio)||1));
-          const requested=Math.max(.5,Math.min(20,Number(scene?.duration)||Math.min(full,plan.pace==="fast"?3.5:plan.pace==="slow"?7:5)));
-          const available=full*(endRatio-startRatio);
-          const take=Math.min(available,requested);
-          c.start=full*startRatio;c.end=Math.min(full,c.start+take);
+      const sourceByName=new Map(clips.map(c=>[fileKey(c.name),c]));
+      const planned=scenePlan.map((scene,index)=>({scene,index,key:fileKey(scene.file||scene.fileName||scene.name||scene.source)}))
+        .filter(x=>x.key&&sourceByName.has(x.key))
+        .sort((a,b)=>finite(a.scene.order,a.index+1)-finite(b.scene.order,b.index+1));
+      if(planned.length){
+        const nextClips=[];
+        for(const item of planned){
+          const base=sourceByName.get(item.key),asset=base.source||{name:base.name,type:base.kind==="video"?"video/mp4":"image/*",url:base.url,file:base.file};
+          const media=getAssetElement(asset);
+          await media.ready;
+          const scene=item.scene,c={...base,element:media.element,ready:media.ready,layers:[],keyframes:[{time:0,...motionDefaults()}]};
+          if(c.kind==="video"){
+            const full=Math.max(.2,media.element.duration||base.end||1);
+            const startRatio=Math.max(0,Math.min(.95,finite(scene.trimStartRatio,0)));
+            const endRatio=Math.max(startRatio+.05,Math.min(1,finite(scene.trimEndRatio,1)));
+            const requested=Math.max(.5,Math.min(20,finite(scene.duration,Math.min(full,plan.pace==="fast"?3.5:plan.pace==="slow"?7:5))));
+            c.start=full*startRatio;c.end=Math.min(full,c.start+Math.min(full*(endRatio-startRatio),requested));
+          }else{
+            c.start=0;c.stillDuration=Math.max(1,Math.min(12,finite(scene.duration,plan.pace==="fast"?2.2:plan.pace==="slow"?5:3.2)));c.end=c.stillDuration;
+          }
+          c.transition=["cut","fade","flash","zoom","glitch","wipe"].includes(scene.transition)?scene.transition:(nextClips.length>0?(plan.pace==="fast"?"flash":"fade"):"cut");
+          c.speedFrom=Math.max(.25,Math.min(3,finite(scene.speedFrom,1)));
+          c.speedTo=Math.max(.25,Math.min(3,finite(scene.speedTo,c.speedFrom)));
+          c.effect=["none","zoom","shake","flash","glitch","cinematic","velocity","blur","mono","warm","cold","contrast","soft","vhs","glow","rgb","motionblur"].includes(scene.effect)?scene.effect:(plan.pace==="fast"?(["glitch","zoom","flash","shake"][nextClips.length%4]):(["cinematic","zoom","rgb"][nextClips.length%3]));
+          c.effectIntensity=Math.max(.15,Math.min(1,finite(scene.effectIntensity,.72)));
+          c.caption=typeof scene.caption==="string"?scene.caption.slice(0,90):"";
+          c.captionPosition=["top","center","bottom"].includes(scene.captionPosition)?scene.captionPosition:"center";
+          nextClips.push(c);
         }
-        c.transition=["fade","flash","zoom","glitch","wipe"].includes(scene?.transition)?scene.transition:(i>0&&plan.pace!=="fast"?"fade":"cut");
-        c.speedFrom=Math.max(.25,Math.min(3,Number(scene?.speedFrom)||1));c.speedTo=Math.max(.25,Math.min(3,Number(scene?.speedTo)||c.speedFrom));
-        c.effect=["zoom","shake","flash","glitch","cinematic","velocity","blur","mono","warm","cold","contrast","soft","vhs","glow","rgb","motionblur"].includes(scene?.effect)?scene.effect:(plan.pace==="fast"?(i%4===0?"glitch":i%4===1?"zoom":i%4===2?"flash":"shake"):(i%3===0?"cinematic":i%3===1?"zoom":"none"));
-        c.caption=typeof scene?.caption==="string"?scene.caption.slice(0,90):"";c.captionPosition=["top","center","bottom"].includes(scene?.captionPosition)?scene.captionPosition:"bottom";c.effectIntensity=Math.max(0,Math.min(1,Number(scene?.effectIntensity)||.65));
-      });
-      if(audioFiles.length){
-        const wanted=String(plan.musicFile||"").trim().toLowerCase();
-        let chosen=audioFiles.findIndex(a=>a.name.toLowerCase()===wanted);
-        if(chosen<0)chosen=0;
-        audioChoice=String(chosen);$("eveAudio").value=audioChoice;
-        audioGain=Math.max(.1,Math.min(1,Number(plan.musicGain)||.85));audioOffset=Math.max(0,Number(plan.musicStart)||0);
-      }
-      selected=0;renderTrack();renderInspector();fitCanvas();drawClip(clips[0],clips[0].start);updateSeek(0);
-      status("Энни-режиссёр смонтировала "+matched+" из "+clips.length+" исходников: "+(plan.concept||"автоматический монтаж")+". "+(plan.musicDirection||""));
-      return;
+        if(nextClips.length){
+          clips=nextClips;
+          if(audioFiles.length){
+            const wanted=String(plan.musicFile||"").trim().toLowerCase();
+            let chosen=audioFiles.findIndex(a=>a.name.toLowerCase()===wanted);
+            if(chosen<0)chosen=0;
+            audioChoice=String(chosen);$("eveAudio").value=audioChoice;
+            audioGain=Math.max(.1,Math.min(1,finite(plan.musicGain,.85)));audioOffset=Math.max(0,finite(plan.musicStart,0));
+          }
+          selected=0;renderTrack();renderInspector();fitCanvas();drawClip(clips[0],clips[0].start);updateSeek(0);
+          status("Энни собрала "+clips.length+" отдельных сцен из "+new Set(planned.map(x=>x.key)).size+" исходников. "+(plan.concept||"AI-монтаж")+" · "+(plan.musicDirection||""));
+          return;
+        }
       }
     }
-    const brief=(draft.brief||"").toLowerCase();
-    const fast=/динами|фонк|velocity|экшен|быстр|энерг/.test(brief);
+    const brief=String(draft.brief||"").toLowerCase();
+    const editMode=/эдит|эффект|референс|под этот трек|под музыку|бертольд|переход/.test(brief);
+    const fast=editMode||/динами|фонк|velocity|экшен|быстр|энерг/.test(brief);
     const cinematic=/кино|атмосфер|драм|cinema|slow/.test(brief);
     clips.forEach((c,i)=>{
       if(c.kind==="image"){c.stillDuration=fast?1.8:cinematic?4.8:3.2;c.start=0;c.end=c.stillDuration}
       else{
         const full=Math.max(.2,c.element.duration||c.end);
-        const target=fast?Math.min(full,4.2):cinematic?Math.min(full,9):Math.min(full,6.5);
-        c.start=full>target?Math.min(Math.max(0,(full-target)*.18),full-target):0;
+        const target=fast?Math.min(full,3.2):cinematic?Math.min(full,9):Math.min(full,6.5);
+        c.start=full>target?Math.min(Math.max(0,(full-target)*.22),full-target):0;
         c.end=c.start+target;
       }
-      c.speedFrom=fast?(i%3===0?.65:i%3===1?1.8:1):1;c.speedTo=fast?(i%3===0?1.8:i%3===1?.7:1):1;
-      c.transition=(clips.length>1&&i>0)?(fast?(i%3===0?"flash":i%3===1?"zoom":"glitch"):"fade"):"cut";c.effect=fast?(i%3===0?"flash":i%3===1?"shake":"zoom"):(cinematic?"cinematic":"none");
+      c.speedFrom=fast?(i%3===0?.7:i%3===1?1.35:1):1;
+      c.speedTo=fast?(i%3===0?1.65:i%3===1?.8:1.15):1;
+      c.transition=i===0?"cut":(fast?["flash","zoom","glitch","fade"][i%4]:"fade");
+      c.effect=fast?["glitch","zoom","flash","shake","rgb","velocity"][i%6]:(cinematic?"cinematic":"none");
+      c.effectIntensity=fast?.72:.55;
     });
     if(audioFiles.length){audioChoice="0";$("eveAudio").value="0"}
     selected=0;renderTrack();renderInspector();fitCanvas();drawClip(clips[0],clips[0].start);updateSeek(0);
-    status("Автомонтаж выполнен: "+clips.length+" сцен · "+fmt(duration())+". AI-план не подошёл к именам файлов, поэтому применён резервный монтаж.");
-  }
-  async function synchronizeToBeat(){
-    if(!clips.length){status("Сначала собери монтаж.");return}
-    const track=audioChoice!==""?audioFiles[Number(audioChoice)]:audioFiles[0];
-    if(!track?.file){status("Добавь музыкальный файл и выбери его на звуковой дорожке.");return}
-    const button=$("eveBeatSync");button.disabled=true;$("eveBeatInfo").textContent="Энни анализирует ритм трека…";
-    let audioCtx;
-    try{
-      const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)throw new Error("В этом браузере недоступен анализ аудио.");
-      audioCtx=new Ctx();const buffer=await audioCtx.decodeAudioData(await track.file.arrayBuffer());
-      const channel=buffer.getChannelData(0),sampleRate=buffer.sampleRate,hop=Math.max(128,Math.floor(sampleRate*.02)),env=[];
-      for(let p=0;p<channel.length;p+=hop){let sum=0,n=Math.min(hop,channel.length-p);for(let j=0;j<n;j++)sum+=channel[p+j]*channel[p+j];env.push(Math.sqrt(sum/Math.max(1,n)))}
-      const frameSec=hop/sampleRate,minLag=Math.max(1,Math.floor(.333/frameSec)),maxLag=Math.min(Math.floor(1/frameSec),Math.floor(env.length/3));
-      let bestLag=0,bestScore=-Infinity;
-      const mean=env.reduce((a,b)=>a+b,0)/Math.max(1,env.length);for(let lag=minLag;lag<=maxLag;lag++){let cross=0,left=0,right=0;for(let i=lag;i<env.length;i++){const a=env[i]-mean,b=env[i-lag]-mean;cross+=a*b;left+=a*a;right+=b*b}const score=cross/Math.sqrt(Math.max(1e-12,left*right));if(score>bestScore){bestScore=score;bestLag=lag}}
-      if(!bestLag)throw new Error("Не удалось определить устойчивый музыкальный ритм.");
-      beatInterval=bestLag*frameSec;const bpm=60/beatInterval;
-      if(bpm<60||bpm>180)throw new Error("Темп трека получился нестабильным. Попробуй другой музыкальный файл.");
-      let bestPhase=0,phaseScore=-Infinity;
-      for(let phase=0;phase<bestLag;phase++){let score=0;for(let i=phase;i<env.length;i+=bestLag)score+=env[i];if(score>phaseScore){phaseScore=score;bestPhase=phase}}
-      beatPhase=bestPhase*frameSec;beatTimes=[];for(let t=beatPhase;t<buffer.duration;t+=beatInterval)beatTimes.push(t);
-      clips.forEach((c,i)=>{const target=Math.max(.5,c.end-c.start),beats=Math.max(1,Math.min(8,Math.round(target/beatInterval))),snapped=beats*beatInterval;if(c.kind==="image"){c.stillDuration=snapped;c.end=c.start+snapped}else{const full=c.element.duration||c.end;c.end=Math.min(full,c.start+snapped);if(c.end-c.start<.35)c.start=Math.max(0,c.end-Math.min(full,.5))}c.effect=c.effect&&c.effect!=="none"?c.effect:(i%4===0?"flash":i%4===1?"zoom":i%4===2?"shake":"none")});
-      selected=0;renderTrack();renderInspector();fitCanvas();drawClip(clips[0],clips[0].start);updateSeek(0);
-      $("eveBeatInfo").textContent="Примерный темп: "+Math.round(bpm)+" BPM · "+beatTimes.length+" долей найдено. Длины сцен подогнаны к ритму.";
-      status("Бит-синхронизация готова: "+Math.round(bpm)+" BPM. Длительность монтажа: "+fmt(duration())+".");
-    }catch(e){$("eveBeatInfo").textContent=e.message||"Не удалось проанализировать трек.";status("Анализ ритма: "+(e.message||e))}
-    finally{if(audioCtx)try{await audioCtx.close()}catch(_){}button.disabled=false}
+    const needsCharacter=/бертольд|персонаж|геро(?:й|я)/i.test(brief);
+    status("Резервный монтаж выполнен: "+clips.length+" сцен · "+fmt(duration())+". "+(needsCharacter?"Внимание: AI не подтвердил кадры с нужным персонажем, поэтому отбор только Бертольда пока не гарантирован. ":"")+(draft.aspectRatio==="1:1"?"Формат 1:1 применён. ":"")+"AI-план не удалось применить полностью.");
   }
   $("eveAutoEdit").onclick=autoEdit;
   $("eveBeatSync").onclick=synchronizeToBeat;
