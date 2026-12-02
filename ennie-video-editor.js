@@ -23,6 +23,16 @@
   .eve-preview-empty{position:absolute;color:#777;font-size:12px;text-align:center;padding:20px}
   .eve-controls{display:flex;align-items:center;gap:8px;margin-top:10px}
   .eve-time{font-size:10px;color:#9b9b9b;margin-left:auto;font-variant-numeric:tabular-nums}
+
+  .eve-scrub{display:grid;grid-template-columns:1fr;gap:6px;margin-top:12px;padding:10px 11px;border:1px solid #ffffff14;border-radius:13px;background:#ffffff05}
+  .eve-scrub-head{display:flex;align-items:center;justify-content:space-between;color:#aaa;font-size:9px;letter-spacing:1.2px;font-weight:800}
+  #eveSeek{width:100%;height:20px;margin:0;appearance:none;-webkit-appearance:none;background:transparent;cursor:pointer;touch-action:pan-y}
+  #eveSeek::-webkit-slider-runnable-track{height:4px;border-radius:8px;background:linear-gradient(90deg,#fff var(--seek-fill,0%),#383838 var(--seek-fill,0%))}
+  #eveSeek::-moz-range-track{height:4px;border-radius:8px;background:#383838}
+  #eveSeek::-moz-range-progress{height:4px;border-radius:8px;background:#fff}
+  #eveSeek::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;background:#fff;border:2px solid #111;box-shadow:0 0 0 2px #ffffff35}
+  #eveSeek::-moz-range-thumb{width:11px;height:11px;border-radius:50%;background:#fff;border:2px solid #111;box-shadow:0 0 0 2px #ffffff35}
+
   .eve-timeline{margin-top:14px}
   .eve-track{display:flex;gap:8px;overflow-x:auto;padding:3px 1px 9px;scrollbar-width:thin}
   .eve-clip{flex:0 0 145px;min-width:0;background:#171717;border:1px solid #ffffff1b;border-radius:13px;overflow:hidden}
@@ -92,6 +102,7 @@
           <div class="eve-label">ПРЕДПРОСМОТР</div>
           <div class="eve-preview"><canvas id="eveCanvas" width="1280" height="720"></canvas><div class="eve-preview-empty" id="eveEmpty">Добавь фото или видео — здесь появится предпросмотр</div></div><div class="eve-controls" style="margin-top:8px"><span class="eve-help">ФОРМАТ КАДРА</span><select id="eveRatio" class="eve-btn" style="margin-left:auto"><option value="auto">Авто</option><option value="landscape">16:9</option><option value="portrait">9:16</option><option value="square">1:1</option></select></div>
           <div class="eve-controls"><button class="eve-btn primary" id="evePlay">ВОСПРОИЗВЕСТИ</button><button class="eve-btn" id="eveStop">СТОП</button><span class="eve-time" id="eveClock">00:00 / 00:00</span></div>
+          <div class="eve-scrub"><div class="eve-scrub-head"><span>ПОЗИЦИЯ В РОЛИКЕ</span><span id="eveSeekTime">00:00</span></div><input id="eveSeek" type="range" min="0" max="1000" step="1" value="0" aria-label="Позиция воспроизведения"></div>
           <div class="eve-progress" id="eveProgress"><i id="eveProgressBar"></i></div>
           <div id="eveStatus" aria-live="polite">Материалы остаются на устройстве. Проект пока не отправляется на сервер.</div>
           <div class="eve-footer">Предпросмотр и сборка выполняются прямо в браузере. Не закрывай страницу во время экспорта. Для длинных роликов лучше использовать короткие исходники и не сворачивать браузер.</div>
@@ -145,6 +156,24 @@
   const duration=()=>clips.reduce((n,c)=>n+Math.max(.1,c.end-c.start),0);
   const active=()=>clips[selected]||null;
   function status(s){$("eveStatus").textContent=s}
+
+  let seekDragging=false;
+  function updateSeek(time){
+    const total=duration(),safe=Math.max(0,Math.min(total,time||0));
+    const slider=$("eveSeek");if(!slider)return;
+    slider.value=String(total?Math.round(safe/total*1000):0);
+    slider.style.setProperty("--seek-fill",(total?safe/total*100:0)+"%");
+    $("eveSeekTime").textContent=fmt(safe);
+  }
+  function seekGlobal(time){
+    if(!clips.length)return;
+    let target=Math.max(0,Math.min(duration(),Number(time)||0)),offset=0,index=0;
+    for(let i=0;i<clips.length;i++){const len=Math.max(.1,clips[i].end-clips[i].start);if(target<=offset+len||i===clips.length-1){index=i;break}offset+=len}
+    selected=index;const clip=clips[index],local=Math.max(0,Math.min(clip.end-clip.start,target-offset));
+    if(clip.kind==="video"){try{clip.element.pause();clip.element.currentTime=clip.start+local}catch(_){}}
+    renderTrack();renderInspector();drawClip(clip,clip.kind==="video"?clip.start+local:clip.start);$("eveClock").textContent=fmt(target)+" / "+fmt(duration());updateSeek(target);
+  }
+
   function fitCanvas(){
     const ratio=$("eveRatio")?.value||"auto";const first=clips.find(c=>c.kind!=="audio");
     let portrait=false,square=false;
@@ -194,7 +223,7 @@
       clips.forEach(c=>{if(c.kind==="video"){c.end=c.element.duration;if(!Number.isFinite(c.end)||c.end<=0)c.end=1;}});
       $("eveEmpty").style.display="none";fitCanvas();renderTrack();renderInspector();renderAudioOptions();
       if(clips[0]){selected=0;renderTrack();renderInspector();drawClip(clips[0],0)}
-      status("Таймлайн готов. "+clips.length+" фрагментов · "+fmt(duration())+".");
+      status("Таймлайн готов. "+clips.length+" фрагментов · "+fmt(duration())+".");updateSeek(0);
     }catch(e){status(e.message||"Не удалось подготовить материалы.")}
   }
   function renderAudioOptions(){
@@ -251,6 +280,7 @@
           let alpha=1;if(c.transition==="fade")alpha=Math.min(1,t/.35,(len-t)/.35);
           drawFrame(c,Math.max(0,alpha));
           $("eveClock").textContent=fmt(elapsed+t)+" / "+fmt(duration());
+          if(!seekDragging)updateSeek(elapsed+t);
           await new Promise(requestAnimationFrame);
         }
         if(c.kind==="video")c.element.pause();elapsed+=len;
@@ -259,7 +289,7 @@
     if(sound){sound.pause();sound.currentTime=0}
     playing=false;$("evePlay").disabled=false;$("eveClock").textContent=fmt(duration())+" / "+fmt(duration());
   }
-  function stopPreview(){previewToken++;clips.forEach(c=>{if(c.kind==="video")c.element.pause()});playing=false;$("evePlay").disabled=false;$("eveClock").textContent="00:00 / "+fmt(duration());if(clips[0])drawClip(clips[0],clips[0].start)}
+  function stopPreview(){previewToken++;clips.forEach(c=>{if(c.kind==="video")c.element.pause()});playing=false;$("evePlay").disabled=false;$("eveClock").textContent="00:00 / "+fmt(duration());if(clips[0]){selected=0;drawClip(clips[0],clips[0].start)}updateSeek(0)}
   async function exportVideo(){
     if(rendering||playing)return;
     if(!window.MediaRecorder||!canvas.captureStream){status("Этот браузер не поддерживает видеозапись. Открой ENNIE в актуальном Chrome.");return}
@@ -339,6 +369,10 @@
   originalClick();
   $("eveBack").onclick=()=>{stopPreview();if(rendering){stopRequested=true;status("Останавливаю экспорт…");return}root.classList.remove("open");document.body.style.overflow="hidden"};
   $("evePlay").onclick=playPreview;$("eveStop").onclick=stopPreview;$("eveExport").onclick=exportVideo;
+  $("eveSeek").addEventListener("pointerdown",()=>{seekDragging=true});
+  $("eveSeek").addEventListener("pointerup",()=>{seekDragging=false});
+  $("eveSeek").addEventListener("input",e=>{const t=Number(e.target.value)/1000*duration();if(playing)stopPreview();seekGlobal(t)});
+
   $("eveAudio").onchange=e=>{audioChoice=e.target.value};$("eveRatio").onchange=()=>{fitCanvas();if(active())drawClip(active(),active().kind==="video"?active().element.currentTime:active().start)};
   window.ennieVideoEditor={open:()=>{if(buildTimeline()){root.classList.add("open");prepare()}},close:()=>{stopPreview();root.classList.remove("open")}};
 })();
