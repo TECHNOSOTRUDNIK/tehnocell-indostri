@@ -118,7 +118,7 @@
         <div class="evs-drop"><strong>Видео-референс</strong><span>Покажи пример монтажа. Энни должна будет разобрать его стиль и структуру.</span><button type="button" id="evsAddRef">Загрузить референс</button><input id="evsRefInput" type="file" accept="video/*"></div>
       </div>
       <div class="evs-section">ТВОИ МАТЕРИАЛЫ</div><div class="evs-assets" id="evsMediaList"><div class="evs-empty">Пока ничего не добавлено</div></div>
-      <div class="evs-section">РЕФЕРЕНС</div><div class="evs-assets" id="evsRefList"><div class="evs-empty">Можно пропустить — Энни придумает монтаж сама</div></div><button id="evsAnalyzeRef" type="button">РАЗОБРАТЬ МОНТАЖ РЕФЕРЕНСА</button><div id="evsAnalysis" aria-live="polite"></div>
+      <div class="evs-section">РЕФЕРЕНС</div><div class="evs-assets" id="evsRefList"><div class="evs-empty">Можно пропустить — Энни придумает монтаж сама</div></div><button id="evsAnalyzeRef" type="button">ПОДГОТОВИТЬ РЕФЕРЕНС</button><div id="evsAnalysis" aria-live="polite"></div>
       <div class="evs-section">МАТЕРИАЛЫ ОТ ЭННИ</div><button id="evsStockSearch" type="button">ЭННИ, НАЙДИ ПОДХОДЯЩИЕ 4K-КАДРЫ</button><div id="evsStockResults" aria-live="polite"></div>
       <div class="evs-section">ЧТО СОЗДАЁМ?</div>
       <div class="evs-prompts" id="evsFormats"><button class="evs-chip active" data-format="На усмотрение Энни">Выбрать за меня</button><button class="evs-chip" data-format="Обычное видео / ролик">Обычное видео</button><button class="evs-chip" data-format="Короткий клип для соцсетей">Короткий клип</button><button class="evs-chip" data-format="Слайд-шоу из фотографий">Слайд-шоу</button><button class="evs-chip" data-format="Влог или история">Влог / история</button><button class="evs-chip" data-format="Музыкальный эдит">Эдит</button></div>
@@ -133,7 +133,7 @@
   document.body.appendChild(overlay);
 
   const $id=id=>document.getElementById(id);
-  const media=[], refs=[]; let selectedStyle="На усмотрение Энни"; let selectedFormat="На усмотрение Энни"; let referenceAnalysis=null; let referenceEditPlan=null;
+  const media=[], refs=[]; let selectedStyle="На усмотрение Энни"; let selectedFormat="На усмотрение Энни"; let referenceAnalysis=null; let referenceEditPlan=null; let referenceFramesCache=null; let referenceSheetCache=null;
   function detectAspectRatio(text){const s=String(text||"").toLowerCase();if(/(?:\b1\s*[:x×]\s*1\b|квадратн(?:ый|ое|ом)|квадратный формат)/i.test(s))return "1:1";if(/(?:\b9\s*[:x×]\s*16\b|вертикальн(?:ый|ое|ом))/i.test(s))return "9:16";if(/(?:\b16\s*[:x×]\s*9\b|горизонтальн(?:ый|ое|ом))/i.test(s))return "16:9";return "auto";}
   const open=()=>{overlay.classList.add("open");document.body.style.overflow="hidden"};
   const close=()=>{overlay.classList.remove("open");document.body.style.overflow=""};
@@ -149,7 +149,7 @@
     list.forEach((file,index)=>{
       const card=document.createElement("div");card.className="evs-asset";
       const remove=document.createElement("button");remove.className="evs-remove";remove.textContent="×";remove.setAttribute("aria-label","Удалить файл");
-      remove.onclick=()=>{URL.revokeObjectURL(file.url);list.splice(index,1);if(kind==="ref"){referenceAnalysis=null;referenceEditPlan=null;$id("evsAnalysis").classList.remove("visible");$id("evsAnalysis").textContent=""}render(list,container,kind)};
+      remove.onclick=()=>{URL.revokeObjectURL(file.url);list.splice(index,1);if(kind==="ref"){referenceAnalysis=null;referenceEditPlan=null;referenceFramesCache=null;referenceSheetCache=null;$id("evsAnalysis").classList.remove("visible");$id("evsAnalysis").textContent=""}render(list,container,kind)};
       if(file.type.startsWith("image/")){const img=document.createElement("img");img.src=file.url;card.append(img)}
       else if(file.type.startsWith("video/")){const v=document.createElement("video");v.src=file.url;v.muted=true;v.playsInline=true;v.preload="metadata";card.append(v)}
       else{const audio=document.createElement("div");audio.style.cssText="height:76px;display:grid;place-items:center;color:#aaa;font-size:22px";audio.textContent="♫";card.append(audio)}
@@ -158,7 +158,7 @@
   }
   function addFiles(input,list,container,kind){
     const incoming=[...input.files];
-    if(kind==="ref"&&incoming.length){referenceAnalysis=null;referenceEditPlan=null;$id("evsAnalysis").classList.remove("visible");$id("evsAnalysis").textContent="";}
+    if(kind==="ref"&&incoming.length){referenceAnalysis=null;referenceEditPlan=null;referenceFramesCache=null;referenceSheetCache=null;$id("evsAnalysis").classList.remove("visible");$id("evsAnalysis").textContent="";}
     for(const f of incoming){
       if(kind==="ref"&& !f.type.startsWith("video/"))continue;
       if(kind==="media"&& !/^(video|image|audio)\//.test(f.type))continue;
@@ -183,11 +183,11 @@
     try{
       await waitFor(video,"loadedmetadata");
       if(!Number.isFinite(video.duration)||video.duration<=0)throw new Error("Не удалось определить длительность референса.");
-      const points=[0.16,0.5,0.84].map(p=>Math.min(Math.max(video.duration*p,0.1),Math.max(0.1,video.duration-0.1)));
+      const points=[0.08,0.28,0.5,0.72,0.92].map(p=>Math.min(Math.max(video.duration*p,0.1),Math.max(0.1,video.duration-0.1)));
       const frames=[];
       for(let i=0;i<points.length;i++){
         await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{cleanup();reject(new Error("Не удалось перейти к кадру референса."))},12000);const cleanup=()=>{clearTimeout(timer);video.removeEventListener("seeked",done);video.removeEventListener("error",fail)};const done=()=>{cleanup();resolve()};const fail=()=>{cleanup();reject(new Error("Ошибка чтения кадра референса."))};video.addEventListener("seeked",done,{once:true});video.addEventListener("error",fail,{once:true});video.currentTime=points[i]});
-        const scale=Math.min(1,960/Math.max(video.videoWidth,video.videoHeight));
+        const scale=Math.min(1,640/Math.max(video.videoWidth,video.videoHeight));
         const canvas=document.createElement("canvas");
         canvas.width=Math.max(1,Math.round(video.videoWidth*scale));
         canvas.height=Math.max(1,Math.round(video.videoHeight*scale));
@@ -201,57 +201,48 @@
       return frames;
     }finally{video.removeAttribute("src");video.load();URL.revokeObjectURL(objectUrl)}
   }
+  async function makeReferenceContactSheet(){
+    if(referenceSheetCache)return referenceSheetCache;
+    const selected=refs[0];
+    if(!selected?.file)throw new Error("Сначала загрузи видео-референс.");
+    referenceFramesCache=referenceFramesCache||await extractReferenceFrames(selected.file);
+    const frames=referenceFramesCache,cellW=400,cellH=260,cols=3,rows=Math.ceil(frames.length/cols);
+    const canvas=document.createElement("canvas");canvas.width=cellW*cols;canvas.height=cellH*rows;
+    const ctx=canvas.getContext("2d");if(!ctx)throw new Error("Не удалось подготовить кадры референса.");
+    ctx.fillStyle="#080808";ctx.fillRect(0,0,canvas.width,canvas.height);
+    for(let i=0;i<frames.length;i++){
+      const x=(i%cols)*cellW,y=Math.floor(i/cols)*cellH;
+      const url=URL.createObjectURL(frames[i].blob);
+      try{
+        const img=new Image();img.src=url;
+        await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error("Не удалось собрать кадры референса."))});
+        ctx.fillStyle="#171717";ctx.fillRect(x+5,y+5,cellW-10,cellH-10);
+        const scale=Math.min((cellW-24)/img.width,(cellH-52)/img.height);
+        const w=img.width*scale,h=img.height*scale;
+        ctx.drawImage(img,x+(cellW-w)/2,y+12+(cellH-52-h)/2,w,h);
+        ctx.fillStyle="#fff";ctx.font="bold 13px Arial";
+        ctx.fillText("КАДР "+(i+1)+" · "+frames[i].time.toFixed(1)+" СЕК.",x+12,y+cellH-18,cellW-24);
+      }finally{URL.revokeObjectURL(url)}
+    }
+    referenceSheetCache=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.76));
+    if(!referenceSheetCache)throw new Error("Не удалось подготовить лист референса.");
+    return referenceSheetCache;
+  }
   async function analyzeReference(){
     const button=$id("evsAnalyzeRef"),panel=$id("evsAnalysis");
-    const selected=refs[0];
-    if(!selected||!selected.file){$id("evsStatus").textContent="Сначала загрузи видео-референс.";return}
-    if(!window.supabase||typeof supabaseClient==="undefined"||!currentUser){$id("evsStatus").textContent="Сначала войди в TEHNOCELL ID.";return}
-    button.disabled=true;panel.classList.add("visible");panel.textContent="Подготавливаю ключевые кадры референса…";
-    $id("evsStatus").textContent="Энни изучает монтаж. Обычно это занимает немного времени.";
-    const results=[];
+    if(!refs[0]?.file){$id("evsStatus").textContent="Сначала загрузи видео-референс.";return false}
+    button.disabled=true;panel.classList.add("visible");
+    panel.textContent="Извлекаю пять ключевых кадров. AI пока не вызывается — анализ и режиссёрский план будут объединены в один запрос при создании эдита.";
+    $id("evsStatus").textContent="Энни подготавливает референс локально…";
     try{
-      const frames=await extractReferenceFrames(selected.file);
-      for(let i=0;i<frames.length;i++){
-        panel.textContent="Анализирую кадр "+(i+1)+" из "+frames.length+"…";
-        const stamp=Date.now()+"-"+i;
-        const path=currentUser.id+"/evs-reference-"+stamp+".jpg";
-        const imageFile=new File([frames[i].blob],"reference-"+(i+1)+".jpg",{type:"image/jpeg"});
-        const {error:uploadError}=await supabaseClient.storage.from("ennie-attachments").upload(path,imageFile,{cacheControl:"300",upsert:false,contentType:"image/jpeg"});
-        if(uploadError)throw uploadError;
-        try{
-          const {data,error}=await supabaseClient.functions.invoke("ennie-vision",{body:{path,caption:"Это ключевой кадр №"+(i+1)+" из видео-референса, время примерно "+frames[i].time.toFixed(1)+" сек. Проанализируй именно монтаж и визуальный язык: композицию, объект в кадре, крупность плана, цветокоррекцию, свет, текст и графику, визуальные эффекты, движение камеры, переходный момент. Не выдумывай движение, которого нельзя определить по одному кадру. Дай короткое техническое наблюдение для монтажного плана."}});
-          if(error)throw error;
-          if(!data?.success||!data?.analysis)throw new Error(data?.message||"Модуль визуального анализа не вернул результат.");
-          results.push("КАДР "+(i+1)+" · "+frames[i].time.toFixed(1)+" сек.\n"+data.analysis);
-        }finally{
-          await supabaseClient.storage.from("ennie-attachments").remove([path]).catch(()=>{});
-        }
-      }
-      referenceAnalysis=results.join("\n\n");
-      panel.textContent="КАДРЫ ИЗУЧЕНЫ. СОБИРАЮ ЕДИНЫЙ МОНТАЖНЫЙ ПЛАН…";
-      // Reuse the final keyframe as visual context while asking ENNIE VISION
-      // to synthesize the three written observations into one cautious edit plan.
-      const finalFrame=frames[frames.length-1];
-      const planPath=currentUser.id+"/evs-plan-"+Date.now()+".jpg";
-      const planFile=new File([finalFrame.blob],"reference-plan.jpg",{type:"image/jpeg"});
-      const {error:planUploadError}=await supabaseClient.storage.from("ennie-attachments").upload(planPath,planFile,{cacheControl:"300",upsert:false,contentType:"image/jpeg"});
-      if(planUploadError)throw planUploadError;
-      try{
-        const synthesisPrompt="Составь единый практический монтажный план по этим наблюдениям трёх кадров одного видео. Это текстовые наблюдения, а приложенное изображение — последний кадр для визуального контекста.\n\n"+referenceAnalysis+"\n\nВерни план на русском языке в разделах: 1) визуальная концепция; 2) последовательность сцен и примерная длительность (если точный тайминг неизвестен, пометь как оценку); 3) темп и ритм; 4) переходы и эффекты (не утверждай, что они точно есть, если это не видно); 5) цвет и свет; 6) текст/графика; 7) что повторить на материалах пользователя, а что адаптировать. Отдельно перечисли, что нельзя достоверно определить по трём стоп-кадрам. Не выдумывай точные движения камеры, бит-синхронизацию или переходы.";
-        const {data:planData,error:planError}=await supabaseClient.functions.invoke("ennie-vision",{body:{path:planPath,caption:synthesisPrompt}});
-        if(planError)throw planError;
-        if(!planData?.success||!planData?.analysis)throw new Error(planData?.message||"Не удалось собрать монтажный план.");
-        referenceEditPlan=planData.analysis;
-      }finally{
-        await supabaseClient.storage.from("ennie-attachments").remove([planPath]).catch(()=>{});
-      }
-      panel.textContent="РАЗБОР РЕФЕРЕНСА\n\n"+referenceAnalysis+"\n\nМОНТАЖНЫЙ ПЛАН\n\n"+referenceEditPlan;
-      $id("evsStatus").textContent="Готово: три кадра разобраны, наблюдения собраны в единый монтажный план. План добавлен в проект.";
+      await makeReferenceContactSheet();
+      panel.textContent="РЕФЕРЕНС ПОДГОТОВЛЕН\n\nПять кадров извлечены локально. При создании эдита Энни за один AI-запрос одновременно изучит стиль референса и составит монтажный план по исходникам.";
+      $id("evsStatus").textContent="Готово. Нажми «Создать видео» — анализ референса и режиссура выполнятся одним запросом.";
       return true;
     }catch(error){
-      console.error("ENNIE VIDEO REFERENCE ANALYSIS:",error);
-      panel.textContent="Не удалось завершить анализ: "+(error?.message||"неизвестная ошибка");
-      $id("evsStatus").textContent="Проверь подключение и попробуй ещё раз.";
+      console.error("ENNIE VIDEO REFERENCE PREP:",error);
+      panel.textContent="Не удалось подготовить референс: "+(error?.message||"неизвестная ошибка");
+      $id("evsStatus").textContent=error?.message||"Не удалось подготовить референс.";
       return false;
     }finally{button.disabled=false}
   }
@@ -330,10 +321,10 @@
         const video=document.createElement("video");video.preload="auto";video.muted=true;video.playsInline=true;if(asset.remote)video.crossOrigin="anonymous";video.src=asset.url;
         try{
           await waitFor(video,"loadedmetadata");if(!Number.isFinite(video.duration)||video.duration<=0)throw new Error("Не удалось прочитать видео "+asset.name);
-          const duration=video.duration,times=[.12,.5,.88].map(p=>Math.min(Math.max(duration*p,.05),Math.max(.05,duration-.05))),frameW=(cellW-48)/3,frameH=260;
+          const duration=video.duration,times=[.08,.36,.64,.92].map(p=>Math.min(Math.max(duration*p,.05),Math.max(.05,duration-.05))),frameW=(cellW-60)/4,frameH=250;
           for(let j=0;j<times.length;j++){
             await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{cleanup();reject(new Error("Не удалось извлечь кадр "+asset.name))},10000);const cleanup=()=>{clearTimeout(timer);video.removeEventListener("seeked",done);video.removeEventListener("error",fail)};const done=()=>{cleanup();resolve()};const fail=()=>{cleanup();reject(new Error("Ошибка чтения "+asset.name))};video.addEventListener("seeked",done,{once:true});video.addEventListener("error",fail,{once:true});video.currentTime=times[j]});
-            const fx=x+12+j*(frameW+12);ctx.fillStyle="#111";ctx.fillRect(fx,y+42,frameW,frameH);drawFit(video,fx,y+42,frameW,frameH);ctx.fillStyle="#ddd";ctx.font="12px Arial";ctx.fillText(times[j].toFixed(1)+"с",fx,y+320,frameW);
+            const fx=x+12+j*(frameW+12);ctx.fillStyle="#111";ctx.fillRect(fx,y+42,frameW,frameH);drawFit(video,fx,y+42,frameW,frameH);ctx.fillStyle="#ddd";ctx.font="12px Arial";ctx.fillText(times[j].toFixed(1)+"с",fx,y+305,frameW);
           }
           observations.push({index:i+1,name:asset.name,type:"video",duration:Number(duration.toFixed(2)),sampledTimes:times.map(t=>Number(t.toFixed(2))),role:"editable_video_source"});
         }finally{video.removeAttribute("src");video.load()}
@@ -345,36 +336,44 @@
     if(!window.supabase||typeof supabaseClient==="undefined"||!currentUser)throw new Error("Для работы видеорежиссёра войди в TEHNOCELL ID.");
     const sheet=await makeDirectorContactSheet();
     if(!sheet)return {summary:"В проекте нет визуальных файлов для анализа.",scenes:[]};
-    const path=currentUser.id+"/evs-director-"+Date.now()+".jpg";
-    const file=new File([sheet.blob],"ennie-director-contact-sheet.jpg",{type:"image/jpeg"});
-    const {error:uploadError}=await supabaseClient.storage.from("ennie-attachments").upload(path,file,{cacheControl:"300",upsert:false,contentType:"image/jpeg"});
-    if(uploadError)throw uploadError;
+    const refBlob=refs.length?await makeReferenceContactSheet():null;
+    const stamp=Date.now(),paths=[];
+    const uploadOne=async(blob,name)=>{
+      const path=currentUser.id+"/evs-autoedit-"+stamp+"-"+name+".jpg";
+      const file=new File([blob],name+".jpg",{type:"image/jpeg"});
+      const {error}=await supabaseClient.storage.from("ennie-attachments").upload(path,file,{cacheControl:"300",upsert:false,contentType:"image/jpeg"});
+      if(error)throw error;
+      paths.push(path);
+    };
     try{
+      if(refBlob)await uploadOne(refBlob,"reference");
+      await uploadOne(sheet.blob,"sources");
       const audioNames=media.filter(x=>x.type.startsWith("audio/")).map(x=>x.name);
-      const prompt="Ты — AI-режиссёр видеомонтажа Энни. На контактном листе каждый блок подписан номером и именем файла. Для каждого видео показаны три кадра из разных частей ролика. Используй их, чтобы выбрать подходящий диапазон; trimStartRatio и trimEndRatio — доли длительности файла от 0 до 1. Формат: "+selectedFormat+". Соотношение сторон: "+detectAspectRatio($id("evsBrief").value)+". Стиль: "+selectedStyle+". Пожелание: "+($id("evsBrief").value.trim()||"пользователь доверяет режиссёрское решение тебе")+". Аудиофайлы: "+(audioNames.join(", ")||"нет")+". План адаптации референса: "+(referenceEditPlan||referenceAnalysis||"референс не задан")+". Список исходников: "+JSON.stringify(sheet.observations)+". Файлы с role=character_reference — только визуальные ориентиры внешности персонажа: НЕ добавляй их в сцены, используй для поиска подходящих моментов в видео. Сцены создавай только из видео и фотографий с ролью visual_source или editable_video_source. Если пользователь назвал персонажа (например, Бертольд), используй отмеченное изображение персонажа как эталон внешности и выбирай ТОЛЬКО те интервалы видео, где этот персонаж действительно виден; не включай кадры с другими героями и не оставляй полный исходник без проверки. Для каждого видео можешь вернуть НЕСКОЛЬКО отдельных сцен с тем же именем файла, но с разными trimStartRatio/trimEndRatio. Не создавай сцену, если по кадрам нельзя подтвердить присутствие нужного персонажа. Не придумывай содержание между просмотренными кадрами. Для каждого фрагмента выбери уместный эффект: zoom для нарастания, shake для энергичных ударов, velocity для кульминаций, flash или glitch для резких акцентов, cinematic для атмосферы, mono/warm/cold/contrast/soft для осмысленной цветовой палитры, vhs для ретро-стилизации; blur используй редко. Не перегружай монтаж и используй none, если эффект не нужен. Самостоятельно режиссируй полный монтаж: выбери музыкальный файл из списка аудиофайлов по точному имени, если он доступен; укажи точку входа и громкость. Для каждой сцены обязательно укажи конкретный эффект, кроме случаев, когда он явно неуместен; укажи effectIntensity 0.15–1, speedFrom и speedTo 0.25–3, переход и длительность. Если пользователь просит эффекты по референсу, не возвращай none для всех сцен: адаптируй узнаваемые визуальные приёмы референса к исходникам. В динамичных эдитах уместно чередуй velocity, shake, flash, glitch, RGB split, glow и motion blur; в атмосферных — cinematic и мягкие переходы. Избегай случайного набора эффектов. Верни JSON с полями musicFile (точное имя файла или пустая строка), musicStart (секунды), musicGain (0.1–1), а для сцен также speedFrom, speedTo, effectIntensity и captionPosition (top|center|bottom). Не придумывай файлы и не меняй имена. Верни ТОЛЬКО корректный JSON без markdown: {\"concept\":\"краткая режиссёрская идея\",\"pace\":\"slow|medium|fast\",\"scenes\":[{\"file\":\"точное имя исходного файла\",\"order\":1,\"duration\":3,\"trimStartRatio\":0,\"trimEndRatio\":1,\"transition\":\"cut|fade|flash|zoom|glitch|wipe\",\"effect\":\"none|zoom|shake|flash|glitch|cinematic|velocity|blur|mono|warm|cold|contrast|soft|vhs|glow|rgb|motionblur\",\"effectIntensity\":0.7,\"speedFrom\":1,\"speedTo\":1.5,\"captionPosition\":\"center\",\"caption\":\"\"}],\"musicDirection\":\"как использовать музыку\",\"notes\":\"дополнительные решения\"}. Не меняй имена файлов и не добавляй аудио в scenes.";
-      const {data,error}=await supabaseClient.functions.invoke("ennie-vision",{body:{path,caption:prompt}});
+      const prompt="Ты — AI-режиссёр и монтажёр ENNIE. Выполни анализ и режиссуру за один проход. "+(refBlob?"ПЕРВОЕ изображение — контактный лист референса: пять кадров одного видео с временными метками. Изучи общий стиль, визуальную палитру, композицию, крупность планов, темп по последовательности кадров, типографику и повторяющиеся визуальные приёмы. Не утверждай, что слышишь музыку или точно видишь переходы: это стоп-кадры.":"Референс не предоставлен — создай самостоятельную концепцию по пожеланию пользователя.")+" "+(refBlob?"ВТОРОЕ изображение":"Изображение")+" — контактный лист исходников. Каждый блок подписан номером и точным именем файла. Видео представлены четырьмя кадрами из разных частей ролика; фотографии — целиком. Формат: "+selectedFormat+". Соотношение сторон: "+detectAspectRatio($id("evsBrief").value)+". Стиль: "+selectedStyle+". Пожелания пользователя: "+($id("evsBrief").value.trim()||"пользователь доверяет режиссёрское решение тебе")+". Аудиофайлы проекта: "+(audioNames.join(", ")||"нет")+". Исходники: "+JSON.stringify(sheet.observations)+". Файлы с role=character_reference — только визуальные ориентиры внешности: НЕ добавляй их в сцены. Сцены создавай только из фото и видео с ролью visual_source/editable_video_source. Если назван персонаж, используй референс внешности и выбирай только кадры, где его присутствие действительно подтверждается. Не выдумывай содержание между просмотренными кадрами. Можно вернуть несколько сцен из одного файла, но с непересекающимися осмысленными диапазонами. Отбирай разнообразные кадры и не используй все файлы автоматически. Для каждой сцены выбери подходящие trimStartRatio/trimEndRatio (0–1), длительность 0.5–12 сек, переход, конкретный эффект, интенсивность 0.15–1, скорость 0.25–3 и позицию титра. Если есть аудиофайл, выбери его по точному имени, укажи точку входа и громкость; если нет — оставь musicFile пустым и опиши музыкальное направление, не выдумывая трек. Эффекты должны соответствовать референсу и содержанию, не быть случайным набором. При быстром эдите используй осмысленные акценты; не ставь один эффект всем сценам. Верни ТОЛЬКО корректный JSON без markdown: {\"referenceAnalysis\":\"краткий фактический разбор стиля референса или пустая строка\",\"referenceEditPlan\":\"конкретные правила переноса стиля на новые материалы\",\"concept\":\"режиссёрская идея\",\"pace\":\"slow|medium|fast\",\"scenes\":[{\"file\":\"точное имя исходного файла\",\"order\":1,\"duration\":3,\"trimStartRatio\":0,\"trimEndRatio\":0.5,\"transition\":\"cut|fade|flash|zoom|glitch|wipe\",\"effect\":\"none|zoom|shake|flash|glitch|cinematic|velocity|blur|mono|warm|cold|contrast|soft|vhs|glow|rgb|motionblur\",\"effectIntensity\":0.7,\"speedFrom\":1,\"speedTo\":1.5,\"captionPosition\":\"center\",\"caption\":\"\"}],\"musicFile\":\"точное имя или пусто\",\"musicStart\":0,\"musicGain\":0.8,\"musicDirection\":\"музыкальное направление\",\"notes\":\"важные ограничения и решения\"}. Не добавляй несуществующие файлы. Если материал не позволяет подтвердить персонажа, не придумывай его.";
+      const {data,error}=await supabaseClient.functions.invoke("ennie-autoedit",{body:{paths,caption:prompt}});
       if(error)throw error;
       if(!data?.success||!data?.analysis)throw new Error(data?.message||"Режиссёр не вернул монтажный план.");
-      const raw=String(data.analysis).split(String.fromCharCode(96)).join("").trim();
+      const raw=String(data.analysis).replace(/\`/g,"").trim();
       const match=raw.match(/\{[\s\S]*\}/);
       let plan=null;try{plan=JSON.parse(match?match[0]:raw)}catch(_){}
-      if(!plan||!Array.isArray(plan.scenes))return {summary:raw,scenes:[],raw};
-      return {...plan,raw};
-    }finally{await supabaseClient.storage.from("ennie-attachments").remove([path]).catch(()=>{})}
+      if(!plan||!Array.isArray(plan.scenes)||!plan.scenes.length)throw new Error("ENNIE не смогла составить применимый монтажный план. Попробуй ещё раз — исходники останутся в проекте.");
+      return {...plan,raw,referenceAnalysis:String(plan.referenceAnalysis||""),referenceEditPlan:String(plan.referenceEditPlan||"")};
+    }finally{
+      if(paths.length)await supabaseClient.storage.from("ennie-attachments").remove(paths).catch(()=>{});
+    }
   }
   $id("evsCreate").addEventListener("click",async e=>{
     e.preventDefault();e.stopImmediatePropagation();
     const userBrief=$id("evsBrief").value.trim();
-    if(refs.length&&(!referenceAnalysis||!referenceEditPlan)){ $id("evsStatus").textContent="Энни сначала изучает референс…"; await analyzeReference(); }
+    if(refs.length&&!referenceSheetCache){ $id("evsStatus").textContent="Энни подготавливает референс…"; const ready=await analyzeReference(); if(!ready)return; }
     const asksForStock=/найди|подбери|добавь.{0,18}(кадр|нарезк|футаж)|нарезк|b-roll|сток|футаж|дополн.{0,18}материал/i.test(userBrief);
     if(userBrief&&(!media.length||asksForStock)){await searchStock();}
     if(!media.length){$id("evsStatus").textContent="Добавь исходники или опиши тему, чтобы Энни могла найти 4K-кадры.";return}
     const button=$id("evsCreate");button.disabled=true;button.textContent="ЭННИ ДУМАЕТ…";
     try{
       $id("evsStatus").textContent="Энни изучает материалы и решает, как лучше построить ролик…";
-      let aiDirectorPlan;
-      try{aiDirectorPlan=await askDirector()}catch(err){console.warn("ENNIE AI DIRECTOR:",err);aiDirectorPlan={summary:"Автоматический анализ сейчас недоступен: "+(err?.message||"ошибка сервиса"),scenes:[],fallback:true}}
-      const project={createdAt:new Date().toISOString(),format:selectedFormat,style:selectedStyle,brief:$id("evsBrief").value.trim(),aspectRatio:detectAspectRatio($id("evsBrief").value),media:media.map(x=>({name:x.name,size:x.size,type:x.type,role:x.role||"visual_source"})),reference:refs[0]?{name:refs[0].name,size:refs[0].size}:null,referenceAnalysis,referenceEditPlan,aiDirectorPlan};
+      const aiDirectorPlan=await askDirector();
+      const project={createdAt:new Date().toISOString(),format:selectedFormat,style:selectedStyle,brief:$id("evsBrief").value.trim(),aspectRatio:detectAspectRatio($id("evsBrief").value),media:media.map(x=>({name:x.name,size:x.size,type:x.type,role:x.role||"visual_source"})),reference:refs[0]?{name:refs[0].name,size:refs[0].size}:null,referenceAnalysis:aiDirectorPlan.referenceAnalysis||"",referenceEditPlan:aiDirectorPlan.referenceEditPlan||"",aiDirectorPlan};
       try{sessionStorage.setItem("ennie_video_studio_draft",JSON.stringify(project))}catch(e){}
       $id("evsStatus").textContent=aiDirectorPlan.scenes?.length?"Энни подготовила режиссёрский план. Открываю монтажную мастерскую…":"Открываю монтажную мастерскую с базовым автомонтажом…";
       let editorReady=!!window.ennieVideoEditor?.open;
@@ -388,7 +387,7 @@
       if(!editorReady){
         await new Promise((resolve,reject)=>{
           const script=document.createElement("script");
-          script.src="ennie-video-editor.js?v=27&retry="+Date.now();
+          script.src="ennie-video-editor.js?v=28&retry="+Date.now();
           script.onload=()=>resolve();script.onerror=()=>reject(new Error("Не удалось загрузить файл монтажной мастерской."));
           document.body.appendChild(script);
         }).catch(error=>{window.__ennieVideoEditorLoadError=error.message});

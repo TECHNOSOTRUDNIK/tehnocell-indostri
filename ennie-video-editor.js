@@ -443,9 +443,11 @@
     const stream=canvas.captureStream(30),chunks=[];let recorder;
     let audioCtx=null,audioEl=null;
     try{
-      // Preserve the source audio from each video clip where the browser exposes it.
-      clips.forEach(c=>{if(c.kind==="video"){c.element.muted=false;const capture=c.element.captureStream||c.element.mozCaptureStream;if(capture){try{capture.call(c.element).getAudioTracks().forEach(t=>stream.addTrack(t))}catch(_){}}}});
       const audioTrack=audioChoice!==""?audioFiles[Number(audioChoice)]:null;
+      // Use source-video audio only when no dedicated soundtrack is selected.
+      if(!audioTrack){
+        clips.forEach(c=>{if(c.kind==="video"){c.element.muted=false;const capture=c.element.captureStream||c.element.mozCaptureStream;if(capture){try{capture.call(c.element).getAudioTracks().forEach(t=>stream.addTrack(t))}catch(_){}}}});
+      }
       if(audioTrack&&window.AudioContext){
         audioCtx=new AudioContext();const dest=audioCtx.createMediaStreamDestination();
         audioEl=new Audio(audioTrack.url);audioEl.loop=true;audioEl.volume=1;audioEl.addEventListener("loadedmetadata",()=>{try{audioEl.currentTime=Math.min(audioOffset,Math.max(0,audioEl.duration-.1))}catch(_){ }},{once:true});
@@ -453,7 +455,7 @@
         dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
         await audioCtx.resume();
       }
-      recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000});
+      recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000});
       recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
       const stopped=new Promise((resolve,reject)=>{recorder.onstop=resolve;recorder.onerror=e=>reject(e.error||new Error("Ошибка записи"))});
       recorder.start(1000);
@@ -479,7 +481,7 @@
           drawBeatAccent(elapsed+t);
           $("eveProgressBar").style.width=Math.min(100,((elapsed+t)/total)*100)+"%";
           status("Собираю фрагмент "+(i+1)+" из "+clips.length+"… "+Math.round(((elapsed+t)/total)*100)+"%");
-          await new Promise(requestAnimationFrame);
+          await wait(33);
         }
         if(c.kind==="video")c.element.pause();elapsed+=len;
       }
@@ -517,6 +519,79 @@
   };
   // The studio now creates the AI director draft before opening the editor.
   $("eveBack").onclick=()=>{stopPreview();if(rendering){stopRequested=true;status("Останавливаю экспорт…");return}root.classList.remove("open");document.body.style.overflow="hidden"};
+  async function synchronizeToBeat(){
+    if(rendering||playing)return;
+    if(!audioFiles.length){status("Добавь аудиофайл в мастерскую — анализ ритма выполняется локально, без AI-запросов.");return}
+    let index=audioChoice!==""?Number(audioChoice):0;
+    if(!audioFiles[index])index=0;
+    const track=audioFiles[index];
+    if(!track.file?.arrayBuffer){status("Для локального анализа ритма нужен аудиофайл, загруженный с устройства.");return}
+    const button=$("eveBeatSync"),info=$("eveBeatInfo"),AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(!AudioCtx){status("Этот браузер не поддерживает локальный анализ аудио.");return}
+    button.disabled=true;
+    if(info)info.textContent="Энни анализирует ритм локально. AI-запросы не расходуются…";
+    status("Анализирую музыкальный ритм на устройстве…");
+    let audioCtx=null;
+    try{
+      const bytes=await track.file.arrayBuffer();
+      audioCtx=new AudioCtx();
+      const decoded=await audioCtx.decodeAudioData(bytes.slice(0));
+      const hop=1024,envRate=decoded.sampleRate/hop,frames=Math.floor(decoded.length/hop);
+      if(frames<envRate*8)throw new Error("Трек слишком короткий для надёжного определения темпа.");
+      const channels=Array.from({length:decoded.numberOfChannels},(_,i)=>decoded.getChannelData(i));
+      const energy=new Float32Array(frames);
+      for(let frame=0;frame<frames;frame++){
+        const from=frame*hop,to=Math.min(decoded.length,from+hop);
+        let sum=0,count=0;
+        for(const channel of channels){
+          for(let i=from;i<to;i+=4){const v=channel[i]||0;sum+=v*v;count++}
+        }
+        energy[frame]=Math.sqrt(sum/Math.max(1,count));
+      }
+      const onset=new Float32Array(frames);
+      for(let i=1;i<frames;i++)onset[i]=Math.max(0,energy[i]-energy[i-1]);
+      let bestLag=0,bestScore=-1;
+      for(let bpm=65;bpm<=180;bpm++){
+        const lag=Math.round(envRate*60/bpm);
+        let dot=0,a=0,b=0;
+        for(let i=lag;i<frames;i++){
+          const x=onset[i],y=onset[i-lag];
+          dot+=x*y;a+=x*x;b+=y*y;
+        }
+        const score=dot/Math.sqrt(Math.max(1e-12,a*b));
+        if(score>bestScore){bestScore=score;bestLag=lag}
+      }
+      if(!bestLag||bestScore<.035)throw new Error("Не удалось уверенно определить ритм. Попробуй другой музыкальный файл.");
+      beatInterval=bestLag/envRate;
+      const bpm=Math.round(60/beatInterval);
+      beatPhase=0;
+      const totalBefore=duration();
+      clips.forEach(c=>{
+        const current=clipDuration(c);
+        const beats=Math.max(1,Math.min(16,Math.round(current/beatInterval)));
+        const target=beats*beatInterval;
+        if(c.kind==="image"){
+          c.stillDuration=target;c.end=target;
+        }else{
+          const speed=clipSpeed(c),full=Math.max(.2,c.element.duration||c.end);
+          c.end=Math.min(full,c.start+target*speed);
+        }
+      });
+      beatTimes=Array.from({length:Math.ceil(Math.max(totalBefore,duration())/beatInterval)+1},(_,i)=>i*beatInterval);
+      audioChoice=String(index);$("eveAudio").value=audioChoice;
+      selected=0;renderTrack();renderInspector();fitCanvas();drawClip(clips[0],clips[0].start);updateSeek(0);
+      const message="Определён темп примерно "+bpm+" BPM. Длительности сцен подогнаны к музыкальным долям.";
+      if(info)info.textContent=message+" Анализ выполнен на устройстве — 0 AI-запросов.";
+      status(message+" AI-запросов: 0.");
+    }catch(error){
+      console.error("ENNIE BEAT ANALYSIS:",error);
+      if(info)info.textContent=error?.message||"Не удалось определить музыкальный ритм.";
+      status(error?.message||"Не удалось определить музыкальный ритм.");
+    }finally{
+      if(audioCtx)await audioCtx.close().catch(()=>{});
+      button.disabled=false;
+    }
+  }
   async function autoEdit(){
     if(!clips.length)return;
     const draft=window.ennieVideoStudio?.getDraft?.()||{};
@@ -568,6 +643,8 @@
           return;
         }
       }
+      status("План ENNIE не удалось сопоставить с именами исходников. Проверь названия файлов или создай новый план.");
+      return;
     }
     const brief=String(draft.brief||"").toLowerCase();
     const editMode=/эдит|эффект|референс|под этот трек|под музыку|бертольд|переход/.test(brief);
