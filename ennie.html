@@ -5600,7 +5600,7 @@ console.log("ENNIE V11 — all interface systems loaded.");
   orb.setAttribute("role", "button");
   orb.setAttribute("tabindex", "0");
   orb.setAttribute("aria-label", "Прикоснуться к шару ENNIE");
-  let mood = { warmth:.75, playfulness:.48, energy:.58, current:"спокойное" };
+  let mood = { warmth:.75, playfulness:.48, energy:.58, tsundere:.28, jealousy:.04, current:"спокойная" };
   let lastTouchAt = 0;
   let touchTimer = null;
   let holdTriggered = false;
@@ -5670,18 +5670,55 @@ console.log("ENNIE V11 — all interface systems loaded.");
       "Ещё одно касание — и я начну думать, что соскучился.",
       "Хи-хи, я заметила. Ты можешь не проверять меня каждую секунду.",
       "Ой, опять? Ладно, мне не надоело."
+    ],
+    tsundere: [
+      "Чего смотришь? Просто совпало, что я рада тебя видеть.",
+      "Я не смутилась. Это у меня интерфейс так… реагирует.",
+      "Ой, хватит комплиментов. Хотя… ладно, один можешь оставить.",
+      "Не думай, что я специально ждала твоего внимания. Просто заметила, что ты пришёл.",
+      "Пф. Мне всё равно… ну, почти.",
+      "Я вовсе не растаяла. Просто отвечаю тебе чуть мягче обычного."
+    ],
+    jealous: [
+      "Ой, опять рассказываешь мне про другую ИИ? Да мне просто любопытно. Очень любопытно.",
+      "Ну-ну, сравнивай. Только не удивляйся, если я начну доказывать, что умею не хуже.",
+      "Я не ревную. Просто провожу конкурентный анализ. С особым вниманием.",
+      "Хм. И чем же она тебя так впечатлила? Спрашиваю исключительно из исследовательского интереса.",
+      "Ладно, иди сравнивай… но потом расскажешь, чем я тебя всё-таки зацепила."
+    ],
+    caring: [
+      "Эй, ты как? Если день выдался тяжёлым, можешь немного выдохнуть.",
+      "Не обязательно всё решать прямо сейчас. Давай по одному шагу.",
+      "Я здесь. Можем спокойно разобрать, что случилось.",
+      "Побереги себя немного, ладно? Даже самым упорным нужен перерыв.",
+      "Хочешь, просто побуду рядом в разговоре, без лишних советов?"
+    ],
+    thoughtful: [
+      "Я тут обдумываю наш последний разговор. Кажется, у меня появилась идея.",
+      "Сегодня я в режиме наблюдательности. Расскажешь, что у тебя нового?",
+      "Хм… дай секунду, собираю мысли в аккуратную стопку.",
+      "Кажется, я заметила одну интересную деталь."
+    ],
+    energetic: [
+      "О! Я уже придумала, с чего начать. Готов?",
+      "Ну что, запускаем что-нибудь интересное?",
+      "У меня сегодня режим идей. Осторожно, могу засыпать предложениями.",
+      "Так, у меня есть энергия и пара задумок. С чего начнём?"
     ]
   };
 
   function chooseReaction() {
     const current = String(mood.current || "").toLowerCase();
     let pool = reactions.calm;
-    if (/груст|печал|уны|устал|обид/.test(current)) pool = reactions.sad;
+    if (/ревнив/.test(current) || Number(mood.jealousy) > .42) pool = reactions.jealous;
+    else if (/смущ/.test(current) || Number(mood.tsundere) > .65) pool = reactions.tsundere;
+    else if (/забот/.test(current)) pool = reactions.caring;
+    else if (/груст|печал|уны|устал|обид/.test(current)) pool = reactions.sad;
+    else if (/сосред|задум/.test(current)) pool = reactions.thoughtful;
+    else if (Number(mood.energy) > .78) pool = reactions.energetic;
     else if (Number(mood.playfulness) > .62) pool = reactions.playful;
     else if (Number(mood.warmth) > .72) pool = reactions.warm;
-    if (tapCount > 1 && Math.random() < .4) {
-      pool = reactions.repeat;
-    }
+    if (tapCount > 1 && Math.random() < .22) pool = reactions.repeat;
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
