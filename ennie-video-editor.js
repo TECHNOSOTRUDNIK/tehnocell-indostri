@@ -214,10 +214,10 @@
     const kind=current.transition||"fade";
     if(kind==="wipe"&&next){
       drawMediaLayer(current.element,1,current.effect||"none",local,current);drawCaption(current,1);
-      ctx.save();ctx.beginPath();ctx.rect(0,0,canvas.width*progress,canvas.height);ctx.clip();drawMediaLayer(next.element,1,next.effect||"none",0,next);drawCaption(next,1);ctx.restore();
+      ctx.save();ctx.beginPath();ctx.rect(0,0,canvas.width*progress,canvas.height);ctx.clip();drawMediaLayer(next.element,1,next.effect||"none",0,next);drawCaption(next,1);drawOverlayLayers(next,0,1);ctx.restore();
     }else{
       const zoom=kind==="zoom"&&next?1+progress*.14:1;
-      drawMediaLayer(current.element,1,current.effect||"none",local,current);drawCaption(current,1);drawOverlayLayers(current,local,1);
+      drawMediaLayer(current.element,1,current.effect||"none",local,current);drawCaption(current,1);
       if(next&&progress>0){ctx.save();if(kind==="zoom"){ctx.translate(canvas.width/2,canvas.height/2);ctx.scale(zoom,zoom);ctx.translate(-canvas.width/2,-canvas.height/2)}drawMediaLayer(next.element,progress,next.effect||"none",0,next);drawCaption(next,progress);drawOverlayLayers(next,0,progress);ctx.restore()}
       if(kind==="flash"){ctx.save();ctx.globalAlpha=Math.max(0,1-Math.abs(progress-.5)*2)*.9;ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore()}
       if(kind==="glitch"){ctx.save();ctx.globalAlpha=.5;ctx.fillStyle="#fff";for(let i=0;i<9;i++){const y=(i*83+Math.floor(progress*1000))%canvas.height;ctx.fillRect(0,y,canvas.width,Math.max(2,canvas.height*.004))}ctx.restore()}
