@@ -46,6 +46,37 @@
   #eveStatus{font-size:10px;color:#bcbcbc;line-height:1.5;min-height:16px;margin-top:9px}
   .eve-footer{font-size:9px;color:#696969;line-height:1.5;margin-top:12px}
   @media(max-width:720px){.eve-wrap{padding:12px 12px 28px}.eve-layout{grid-template-columns:1fr}.eve-name{font-size:19px}.eve-top{align-items:flex-start}.eve-actions{flex-wrap:wrap;justify-content:flex-end}.eve-btn{padding:9px 10px}.eve-clip{flex-basis:128px}}
+
+  /* ENNIE monochrome visual system; native Android select popups are replaced below */
+  #evEditor{color-scheme:dark;background:radial-gradient(ellipse at 50% -18%,#242424 0%,#0b0b0b 42%,#070707 100%);overscroll-behavior:contain}
+  #evEditor button,#evEditor input,#evEditor textarea,#evEditor select{font:inherit;-webkit-tap-highlight-color:transparent}
+  #evEditor button{appearance:none;-webkit-appearance:none;cursor:pointer;touch-action:manipulation}
+  #evEditor button:focus-visible,#evEditor input:focus-visible,#evEditor textarea:focus-visible{outline:2px solid #eee;outline-offset:2px}
+  .eve-card{background:linear-gradient(155deg,rgba(255,255,255,.065),rgba(255,255,255,.018)),#101010;border-color:rgba(255,255,255,.13);box-shadow:0 14px 38px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.035)}
+  .eve-btn{min-height:40px;border-radius:13px;background:linear-gradient(180deg,#222,#171717);border-color:#ffffff26;letter-spacing:.35px;transition:transform .16s ease,background .16s ease,border-color .16s ease}
+  .eve-btn:active,.eve-mini:active{transform:scale(.97)}
+  .eve-btn.primary{background:linear-gradient(180deg,#fff,#dcdcdc);color:#090909;box-shadow:0 5px 18px #fff1}
+  .eve-label{color:#b9b9b9;letter-spacing:1.5px}
+  .eve-field input,.eve-field textarea,.eve-field select,.eve-audio select{appearance:none;-webkit-appearance:none;color-scheme:dark;background-color:#171717;border:1px solid #ffffff24;border-radius:12px;min-height:42px}
+  .eve-field textarea{resize:vertical}
+  .eve-mini{appearance:none;-webkit-appearance:none;min-width:34px;min-height:32px;border-radius:9px;background:#242424;border:1px solid #ffffff20}
+  .eve-clip{background:linear-gradient(160deg,#1d1d1d,#111);border-color:#ffffff20}
+  .eve-clip.selected{border-color:#fff;box-shadow:0 0 0 1px #fff,0 8px 24px #fff1}
+  .eve-track{scrollbar-width:none}.eve-track::-webkit-scrollbar{display:none}
+  .eve-preview{border:1px solid #ffffff19;box-shadow:inset 0 0 35px #000}
+  .eve-progress{height:4px;background:#303030}.eve-progress>i{background:linear-gradient(90deg,#aaa,#fff)}
+  #eveStatus{padding:9px 11px;border:1px solid #ffffff12;border-radius:11px;background:#ffffff06}
+  .eve-native-select{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;clip-path:inset(50%)!important}
+  .eve-select-wrap{position:relative;display:inline-flex;min-width:0;max-width:100%;z-index:2}
+  .eve-select-wrap.open{z-index:30}
+  .eve-select-trigger{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:40px;width:100%;padding:9px 12px;border:1px solid #ffffff25;border-radius:12px;background:linear-gradient(180deg,#222,#171717);color:#f5f5f5;text-align:left;font-size:12px;font-weight:650}
+  .eve-select-trigger:after{content:"";width:7px;height:7px;flex:0 0 7px;border-right:1.5px solid #bbb;border-bottom:1.5px solid #bbb;transform:rotate(45deg) translateY(-2px)}
+  .eve-select-menu{position:absolute;top:calc(100% + 7px);left:0;right:0;min-width:100%;max-height:230px;overflow:auto;padding:5px;border:1px solid #ffffff25;border-radius:13px;background:rgba(20,20,20,.98);box-shadow:0 18px 45px #000b;backdrop-filter:blur(18px);display:none}
+  .eve-select-wrap.open .eve-select-menu{display:grid;gap:3px}
+  .eve-select-option{width:100%;min-height:38px;padding:9px 10px;border:0;border-radius:9px;background:transparent;color:#ddd;text-align:left;font-size:12px}
+  .eve-select-option.active{background:#f1f1f1;color:#090909}
+  @media(max-width:720px){.eve-wrap{padding:calc(10px + env(safe-area-inset-top)) 11px calc(24px + env(safe-area-inset-bottom))}.eve-top{position:sticky;top:0;z-index:20;padding:9px 0 13px;background:rgba(9,9,9,.94);backdrop-filter:blur(16px)}.eve-name{font-size:18px}.eve-card{border-radius:17px;padding:12px}.eve-select-menu{max-height:190px}}
+
   `;
   document.head.appendChild(css);
   const root=document.createElement("div");root.id="evEditor";
@@ -79,7 +110,33 @@
       </section>
     </div>`;
   document.body.append(root);
+
   const $=id=>document.getElementById(id);
+  function skinSelect(select){
+    if(!select || select.dataset.eveSkinned==="1")return;
+    select.dataset.eveSkinned="1";select.classList.add("eve-native-select");
+    const wrap=document.createElement("div");wrap.className="eve-select-wrap";
+    const trigger=document.createElement("button");trigger.type="button";trigger.className="eve-select-trigger";
+    const menu=document.createElement("div");menu.className="eve-select-menu";menu.setAttribute("role","listbox");
+    select.parentNode.insertBefore(wrap,select);wrap.append(select,trigger,menu);
+    const refresh=()=>{
+      const current=select.options[select.selectedIndex];trigger.textContent=current?current.textContent:"Выбрать";menu.replaceChildren();
+      Array.from(select.options).forEach((option,index)=>{
+        const item=document.createElement("button");item.type="button";item.className="eve-select-option"+(option.value===select.value?" active":"");
+        item.textContent=option.textContent;item.setAttribute("role","option");item.setAttribute("aria-selected",option.value===select.value?"true":"false");
+        item.onclick=()=>{select.selectedIndex=index;select.dispatchEvent(new Event("input",{bubbles:true}));select.dispatchEvent(new Event("change",{bubbles:true}));refresh();wrap.classList.remove("open")};menu.append(item);
+      });
+    };
+    trigger.onclick=()=>{document.querySelectorAll("#evEditor .eve-select-wrap.open").forEach(x=>{if(x!==wrap)x.classList.remove("open")});wrap.classList.toggle("open")};
+    select.addEventListener("change",refresh);refresh();select._eveRefresh=refresh;
+  }
+  const selectObserver=new MutationObserver(records=>records.forEach(record=>{
+    record.addedNodes.forEach(node=>{if(node.nodeType!==1)return;if(node.matches?.("select"))skinSelect(node);node.querySelectorAll?.("select").forEach(skinSelect)});
+    if(record.target instanceof HTMLSelectElement && record.target._eveRefresh)record.target._eveRefresh();
+  }));
+  selectObserver.observe(root,{childList:true,subtree:true});root.querySelectorAll("select").forEach(skinSelect);
+  document.addEventListener("pointerdown",event=>{if(!event.target.closest?.("#evEditor .eve-select-wrap"))root.querySelectorAll(".eve-select-wrap.open").forEach(x=>x.classList.remove("open"))});
+
   const canvas=$("eveCanvas"),ctx=canvas.getContext("2d");
   let clips=[],audioFiles=[],selected=-1,playing=false,rendering=false,stopRequested=false,previewToken=0,previewMedia=[];
   let audioChoice="",lastBlobUrl=null;
