@@ -102,6 +102,25 @@
   .eve-select-option.active{background:#f1f1f1;color:#090909}
   @media(max-width:720px){.eve-wrap{padding:calc(10px + env(safe-area-inset-top)) 11px calc(24px + env(safe-area-inset-bottom))}.eve-top{position:sticky;top:0;z-index:20;padding:9px 0 13px;background:rgba(9,9,9,.94);backdrop-filter:blur(16px)}.eve-name{font-size:18px}.eve-card{border-radius:17px;padding:12px}.eve-select-menu{max-height:190px}}
 
+  /* TEHNOCELL compact typography + deliberate control spacing */
+  #evEditor{font-family:Arial,Roboto,sans-serif;font-size:11px;letter-spacing:.05px}
+  #evEditor .eve-brand{font-size:9px;letter-spacing:1.7px}
+  #evEditor .eve-name{font-size:16px;letter-spacing:-.25px;font-weight:750}
+  #evEditor .eve-label{font-size:9px;letter-spacing:1.25px}
+  #evEditor .eve-help,#evEditor .eve-footer{font-size:9px;line-height:1.55}
+  #evEditor .eve-btn,#evEditor .eve-select-trigger{font-size:10px;letter-spacing:.25px}
+  #evEditor .eve-field label,.eve-clip-meta{font-size:9px}
+  #evEditor .eve-field input,#evEditor .eve-field select,#evEditor .eve-field textarea{font-size:11px}
+  #evEditor .eve-actions{gap:11px}
+  #evEditor .eve-btn{padding:10px 15px;min-width:76px}
+  #evEditor .eve-controls{gap:11px}
+  #evEditor .eve-timeline-head{gap:14px}
+  #evEditor #eveAutoEdit{font-size:9px;padding:10px 14px;margin-left:8px}
+  #evEditor .eve-mini{margin-right:3px;min-width:36px}
+  #evEditor .eve-clip-actions{gap:8px}
+  #evEditor .eve-inspector{gap:13px}
+  #evEditor .eve-card{padding:15px}
+  @media(max-width:720px){#evEditor .eve-name{font-size:15px}#evEditor .eve-actions{gap:8px}#evEditor .eve-btn{padding:9px 12px;min-width:68px}#evEditor .eve-card{padding:12px}}
   `;
   document.head.appendChild(css);
   const root=document.createElement("div");root.id="evEditor";
@@ -283,7 +302,7 @@
       clips.forEach(c=>{if(c.kind==="video"){c.end=c.element.duration;if(!Number.isFinite(c.end)||c.end<=0)c.end=1;}});
       $("eveEmpty").style.display="none";fitCanvas();renderTrack();renderInspector();renderAudioOptions();
       if(clips[0]){selected=0;renderTrack();renderInspector();drawClip(clips[0],0)}
-      status("Таймлайн готов. "+clips.length+" фрагментов · "+fmt(duration())+". "+(assets.media.some(a=>a.role==="character")?"Фото персонажа использовано как ориентир и не попадёт в ролик.":""));updateSeek(0);
+      status("Таймлайн готов. "+clips.length+" фрагментов · "+fmt(duration())+". "+((window.ennieVideoStudio?.getAssets?.()?.media||[]).some(a=>a.role==="character"||a.role==="character_reference")?"Фото персонажа использовано как ориентир и не попадёт в ролик.":""));updateSeek(0);
       autoEdit();
     }catch(e){status(e.message||"Не удалось подготовить материалы.")}
   }
@@ -494,10 +513,17 @@
     const draft=window.ennieVideoStudio?.getDraft?.()||{};
     const plan=draft.aiDirectorPlan;
     const scenePlan=Array.isArray(plan?.scenes)?plan.scenes:[];
+    const fileKey=value=>String(value||"").replace(/\\/g,"/").split("/").pop().trim().toLowerCase();
     if(scenePlan.length){
-      const rank=new Map(scenePlan.map((scene,index)=>[String(scene.file||"").toLowerCase(),{...scene,_index:index}]));
+      const rank=new Map();
+      scenePlan.forEach((scene,index)=>{
+        const key=fileKey(scene.file||scene.fileName||scene.name||scene.source);
+        if(key)rank.set(key,{...scene,_index:index});
+      });
+      const matched=clips.filter(c=>rank.has(fileKey(c.name))).length;
+      if(matched>0){
       clips.sort((a,b)=>{
-        const pa=rank.get(a.name.toLowerCase()),pb=rank.get(b.name.toLowerCase());
+        const pa=rank.get(fileKey(a.name)),pb=rank.get(fileKey(b.name));
         if(pa&&pb)return (Number(pa.order)||pa._index+1)-(Number(pb.order)||pb._index+1);
         if(pa)return -1;if(pb)return 1;return 0;
       });
@@ -528,8 +554,9 @@
         audioGain=Math.max(.1,Math.min(1,Number(plan.musicGain)||.85));audioOffset=Math.max(0,Number(plan.musicStart)||0);
       }
       selected=0;renderTrack();renderInspector();fitCanvas();drawClip(clips[0],clips[0].start);updateSeek(0);
-      status("Энни-режиссёр собрала "+clips.length+" сцен: "+(plan.concept||"автоматический монтаж")+". "+(plan.musicDirection||""));
+      status("Энни-режиссёр смонтировала "+matched+" из "+clips.length+" исходников: "+(plan.concept||"автоматический монтаж")+". "+(plan.musicDirection||""));
       return;
+      }
     }
     const brief=(draft.brief||"").toLowerCase();
     const fast=/динами|фонк|velocity|экшен|быстр|энерг/.test(brief);
@@ -547,7 +574,7 @@
     });
     if(audioFiles.length){audioChoice="0";$("eveAudio").value="0"}
     selected=0;renderTrack();renderInspector();fitCanvas();drawClip(clips[0],clips[0].start);updateSeek(0);
-    status("Энни собрала черновой монтаж: "+clips.length+" сцен · "+fmt(duration())+". Проверь порядок, кадрирование и звук перед экспортом.");
+    status("Автомонтаж выполнен: "+clips.length+" сцен · "+fmt(duration())+". AI-план не подошёл к именам файлов, поэтому применён резервный монтаж.");
   }
   async function synchronizeToBeat(){
     if(!clips.length){status("Сначала собери монтаж.");return}
