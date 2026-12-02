@@ -410,8 +410,8 @@
       else{
         const full=Math.max(.2,c.element.duration||c.end);
         const target=fast?Math.min(full,4.2):cinematic?Math.min(full,9):Math.min(full,6.5);
-        c.start=0;c.end=target;
-        if(full>target)c.start=Math.min(Math.max(0,(full-target)*.18),full-target);
+        c.start=full>target?Math.min(Math.max(0,(full-target)*.18),full-target):0;
+        c.end=c.start+target;
       }
       c.transition=(clips.length>1&&i>0)?"fade":"cut";
     });
