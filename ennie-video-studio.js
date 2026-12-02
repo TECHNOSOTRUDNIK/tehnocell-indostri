@@ -258,13 +258,14 @@
       }
       render(media,$id("evsMediaList"),"media");
       results.replaceChildren();
-      const sourceCredit=document.createElement("a");sourceCredit.href="https://www.pexels.com";sourceCredit.target="_blank";sourceCredit.rel="noopener";sourceCredit.textContent="Видеоматериалы: Pexels · авторы указаны в карточках";sourceCredit.style.cssText="grid-column:1/-1;color:#bbb;font-size:10px;text-decoration:underline;padding:3px 2px";results.append(sourceCredit);
+      const sourceCredit=document.createElement("a");sourceCredit.href="https://pixabay.com";sourceCredit.target="_blank";sourceCredit.rel="noopener";sourceCredit.textContent="Видеоматериалы предоставлены Pixabay · авторы указаны в карточках";sourceCredit.style.cssText="grid-column:1/-1;color:#bbb;font-size:10px;text-decoration:underline;padding:3px 2px";results.append(sourceCredit);
       data.videos.slice(0,8).forEach(item=>{
         const card=document.createElement("div");card.className="evs-stock-card";
         const img=document.createElement("img");img.src=item.preview;img.alt="Предпросмотр видеокадра";img.loading="lazy";
         const meta=document.createElement("div");meta.className="evs-stock-meta";
         const strong=document.createElement("strong");strong.textContent=item.creator;
-        meta.append(strong,document.createTextNode(item.width+"×"+item.height+" · "+item.duration+" сек."));
+        const sourceLink=document.createElement("a");sourceLink.href=item.pageUrl;sourceLink.target="_blank";sourceLink.rel="noopener";sourceLink.textContent="Открыть оригинал на Pixabay";sourceLink.style.cssText="display:block;color:#aaa;text-decoration:underline;margin:2px 0 5px";
+        meta.append(strong,sourceLink,document.createTextNode(item.width+"×"+item.height+" · "+item.duration+" сек."));
         const add=document.createElement("button");add.className="evs-stock-add";add.type="button";add.textContent=media.some(x=>x.stockId===item.id)?"УЖЕ В ПРОЕКТЕ":"ДОБАВИТЬ КАДР";
         add.disabled=media.some(x=>x.stockId===item.id);
         add.onclick=()=>{if(media.some(x=>x.stockId===item.id))return;media.push({name:item.name+" · "+item.id,size:item.fileSize||0,type:"video/mp4",file:null,url:item.link,remote:true,stockId:item.id,creator:item.creator,creatorUrl:item.creatorUrl,pageUrl:item.pageUrl,width:item.width,height:item.height,duration:item.duration});render(media,$id("evsMediaList"),"media");add.textContent="ДОБАВЛЕНО";add.disabled=true};
