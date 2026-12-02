@@ -1,7 +1,11 @@
 /* ENNIE VIDEO STUDIO — local timeline, preview and browser render */
 (() => {
   if (window.__ennieVideoEditorLoaded) return;
-  window.__ennieVideoEditorLoaded = true;
+  window.addEventListener("error",event=>{
+    if(String(event.filename||"").includes("ennie-video-editor.js")){
+      window.__ennieVideoEditorLastError=(event.message||"Ошибка инициализации")+(event.lineno?(" · строка "+event.lineno):"");
+    }
+  });
   const css = document.createElement("style");
   css.textContent = `
   #evEditor{position:fixed;inset:0;z-index:10001;background:#080808;color:#f4f4f4;display:none;overflow:auto;font-family:Inter,Arial,sans-serif}
@@ -595,5 +599,6 @@
   $("eveSeek").addEventListener("input",e=>{const t=Number(e.target.value)/1000*duration();if(playing)stopPreview();seekGlobal(t)});
 
   $("eveAudio").onchange=e=>{audioChoice=e.target.value};$("eveRatio").onchange=()=>{fitCanvas();if(active())drawClip(active(),active().kind==="video"?active().element.currentTime:active().start)};
+  window.__ennieVideoEditorLoaded = true;
   window.ennieVideoEditor={open:()=>{if(buildTimeline()){root.classList.add("open");prepare()}},close:()=>{stopPreview();root.classList.remove("open")}};
 })();
