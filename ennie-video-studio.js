@@ -42,6 +42,18 @@
   #evsStatus{font-size:11px;color:#c5c5c5;margin-top:10px;min-height:16px}
   @media(max-width:600px){#evsOverlay{padding:0;align-items:flex-end}#evsPanel{border-radius:24px 24px 0 0;max-height:94dvh;padding:17px 14px calc(18px + env(safe-area-inset-bottom))}.evs-title{font-size:21px}.evs-grid{grid-template-columns:1fr 1fr;gap:8px}.evs-drop{min-height:142px;padding:12px}.evs-drop strong{font-size:12px}.evs-drop span{font-size:10px}.evs-footer{align-items:stretch;flex-direction:column}.evs-note{max-width:none}#evsCreate{width:100%}}
 
+
+  #evsStockSearch{width:100%;margin:10px 0 4px;padding:13px 15px;border:1px solid #ffffff30;border-radius:13px;background:linear-gradient(180deg,#292929,#181818);color:#fff;font-weight:800;letter-spacing:.3px}
+  #evsStockSearch:disabled{opacity:.45}
+  #evsStockResults{display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0}
+  #evsStockResults.visible{display:grid}
+  .evs-stock-card{overflow:hidden;border:1px solid #ffffff20;border-radius:13px;background:#121212}
+  .evs-stock-card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#222}
+  .evs-stock-meta{padding:8px;font-size:10px;color:#bbb;line-height:1.45}
+  .evs-stock-meta strong{display:block;color:#fff;font-size:11px;margin-bottom:3px}
+  .evs-stock-add{width:calc(100% - 16px);margin:0 8px 8px;padding:9px;border:1px solid #ffffff24;border-radius:9px;background:#eee;color:#111;font-weight:800;font-size:10px}
+  @media(max-width:600px){#evsStockResults{grid-template-columns:1fr 1fr}}
+
   /* Unified ENNIE monochrome surface */
   #evsOverlay{background:rgba(0,0,0,.86);backdrop-filter:blur(22px);overscroll-behavior:contain}
   #evsPanel{color-scheme:dark;background:radial-gradient(ellipse at 50% -20%,#242424 0%,#0d0d0d 48%,#090909 100%);border-color:#ffffff20;box-shadow:0 28px 110px #000d,inset 0 1px #ffffff09}
@@ -87,6 +99,7 @@
       </div>
       <div class="evs-section">ТВОИ МАТЕРИАЛЫ</div><div class="evs-assets" id="evsMediaList"><div class="evs-empty">Пока ничего не добавлено</div></div>
       <div class="evs-section">РЕФЕРЕНС</div><div class="evs-assets" id="evsRefList"><div class="evs-empty">Можно пропустить — Энни придумает монтаж сама</div></div><button id="evsAnalyzeRef" type="button">РАЗОБРАТЬ МОНТАЖ РЕФЕРЕНСА</button><div id="evsAnalysis" aria-live="polite"></div>
+      <div class="evs-section">МАТЕРИАЛЫ ОТ ЭННИ</div><button id="evsStockSearch" type="button">ЭННИ, НАЙДИ ПОДХОДЯЩИЕ 4K-КАДРЫ</button><div id="evsStockResults" aria-live="polite"></div>
       <div class="evs-section">ЧТО СОЗДАЁМ?</div>
       <div class="evs-prompts" id="evsFormats"><button class="evs-chip active" data-format="На усмотрение Энни">Выбрать за меня</button><button class="evs-chip" data-format="Обычное видео / ролик">Обычное видео</button><button class="evs-chip" data-format="Короткий клип для соцсетей">Короткий клип</button><button class="evs-chip" data-format="Слайд-шоу из фотографий">Слайд-шоу</button><button class="evs-chip" data-format="Влог или история">Влог / история</button><button class="evs-chip" data-format="Музыкальный эдит">Эдит</button></div>
       <div class="evs-section">ВИЗУАЛЬНЫЙ СТИЛЬ</div>
@@ -219,6 +232,52 @@
       $id("evsStatus").textContent="Проверь подключение и попробуй ещё раз.";
     }finally{button.disabled=false}
   }
+
+  function stockQueryFromBrief(){
+    const raw=$id("evsBrief").value.trim();
+    return raw.replace(/^(энни[,: ]*)/i,"").replace(/(сделай|создай|смонтируй|собери|найди|хочу|мне нужен|мне нужна|видео|ролик|эдит|клип|монтаж|пожалуйста|под музыку|в стиле)/gi," ").replace(/[.,!?;:]+/g," ").replace(/\\s+/g," ").trim().slice(0,90)||raw.slice(0,90);
+  }
+  async function searchStock(){
+    const button=$id("evsStockSearch"),results=$id("evsStockResults");
+    if(!window.supabase||typeof supabaseClient==="undefined"||!currentUser){$id("evsStatus").textContent="Войди в TEHNOCELL ID, чтобы Энни могла искать клипы.";return}
+    const query=stockQueryFromBrief();
+    if(query.length<2){$id("evsStatus").textContent="Сначала коротко опиши идею в поле пожеланий — например: ночной Токио, спортивные автомобили, океан.";return}
+    button.disabled=true;button.textContent="ЭННИ ИЩЕТ 4K-КАДРЫ…";results.classList.add("visible");results.textContent="Ищу подходящие вертикальные и горизонтальные 4K-материалы…";
+    try{
+      const orientation=selectedFormat.includes("Короткий")?"portrait":undefined;
+      const {data,error}=await supabaseClient.functions.invoke("ennie-stock-search",{body:{query,orientation}});
+      if(error)throw error;
+      if(!data?.success)throw new Error(data?.message||"Поиск не вернул результаты.");
+      if(!data.videos?.length){results.textContent="В бесплатной библиотеке не нашлось подходящих 4K-кадров. Попробуй уточнить тему или использовать HD-исходники.";return}
+      const chosen=data.videos.slice(0,3);
+      let added=0;
+      for(const item of chosen){
+        if(media.some(x=>x.stockId===item.id))continue;
+        media.push({name:item.name+" · "+item.id,size:item.fileSize||0,type:"video/mp4",file:null,url:item.link,remote:true,stockId:item.id,creator:item.creator,creatorUrl:item.creatorUrl,pageUrl:item.pageUrl,width:item.width,height:item.height,duration:item.duration});
+        added++;
+      }
+      render(media,$id("evsMediaList"),"media");
+      results.replaceChildren();
+      data.videos.slice(0,8).forEach(item=>{
+        const card=document.createElement("div");card.className="evs-stock-card";
+        const img=document.createElement("img");img.src=item.preview;img.alt="Предпросмотр видеокадра";img.loading="lazy";
+        const meta=document.createElement("div");meta.className="evs-stock-meta";
+        const strong=document.createElement("strong");strong.textContent=item.creator;
+        meta.append(strong,document.createTextNode(item.width+"×"+item.height+" · "+item.duration+" сек."));
+        const add=document.createElement("button");add.className="evs-stock-add";add.type="button";add.textContent=media.some(x=>x.stockId===item.id)?"УЖЕ В ПРОЕКТЕ":"ДОБАВИТЬ КАДР";
+        add.disabled=media.some(x=>x.stockId===item.id);
+        add.onclick=()=>{if(media.some(x=>x.stockId===item.id))return;media.push({name:item.name+" · "+item.id,size:item.fileSize||0,type:"video/mp4",file:null,url:item.link,remote:true,stockId:item.id,creator:item.creator,creatorUrl:item.creatorUrl,pageUrl:item.pageUrl,width:item.width,height:item.height,duration:item.duration});render(media,$id("evsMediaList"),"media");add.textContent="ДОБАВЛЕНО";add.disabled=true};
+        card.append(img,meta,add);results.append(card);
+      });
+      $id("evsStatus").textContent="Энни нашла "+data.videos.length+" подходящих 4K-роликов и автоматически добавила "+added+" лучших в проект. Можно заменить или дополнить их ниже.";
+    }catch(error){
+      console.error("ENNIE STOCK SEARCH:",error);
+      results.textContent=error?.message||"Не удалось выполнить поиск.";
+      $id("evsStatus").textContent=error?.message||"Поиск клипов временно недоступен.";
+    }finally{button.disabled=false;button.textContent="ЭННИ, НАЙДИ ПОДХОДЯЩИЕ 4K-КАДРЫ"}
+  }
+  $id("evsStockSearch").addEventListener("click",searchStock);
+
   $id("evsAnalyzeRef").addEventListener("click",analyzeReference);
   $id("evsMediaInput").onchange=e=>addFiles(e.target,media,$id("evsMediaList"),"media");
   $id("evsRefInput").onchange=e=>addFiles(e.target,refs,$id("evsRefList"),"ref");
