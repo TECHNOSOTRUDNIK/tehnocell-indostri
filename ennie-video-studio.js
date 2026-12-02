@@ -70,7 +70,7 @@
         <button class="evs-chip active" data-style="На усмотрение Энни">Удиви меня</button><button class="evs-chip" data-style="Динамичный TikTok / velocity edit">Динамичный</button><button class="evs-chip" data-style="Кинематографичный, атмосферный">Киношный</button><button class="evs-chip" data-style="Фонк, резкие акценты и бит-синхронизация">Фонк / бит</button><button class="evs-chip" data-style="Мягкий, эстетичный, плавные переходы">Эстетичный</button><button class="evs-chip" data-style="Мрачный, контрастный, драматичный">Мрачный</button>
       </div>
       <textarea id="evsBrief" placeholder="Пожелание (необязательно): «под этот трек», «главный герой — вот этот парень», «сделай как в референсе, но мощнее»..."></textarea>
-      <div class="evs-footer"><div class="evs-note">Это первая рабочая версия мастерской. Файлы пока выбираются локально в браузере; отправку на анализ, интеллектуальный разбор референса и экспорт MP4 подключим отдельными этапами.</div><button id="evsCreate" type="button">СОЗДАТЬ ВИДЕО</button></div>
+      <div class="evs-footer"><div class="evs-note">Файлы выбираются локально. Референс уже можно разобрать и получить монтажный план; полноценный монтаж, предпросмотр таймлайна и экспорт MP4 — следующие этапы.</div><button id="evsCreate" type="button">СОЗДАТЬ ВИДЕО</button></div>
       <div id="evsStatus" aria-live="polite"></div>
     </section>`;
   document.body.appendChild(overlay);
@@ -204,7 +204,7 @@
     if(!media.length){$id("evsStatus").textContent="Сначала добавь хотя бы одно видео или фото.";return}
     const project={createdAt:new Date().toISOString(),format:selectedFormat,style:selectedStyle,brief:$id("evsBrief").value.trim(),media:media.map(x=>({name:x.name,size:x.size,type:x.type})),reference:refs[0]?{name:refs[0].name,size:refs[0].size}:null,referenceAnalysis,referenceEditPlan};
     try{sessionStorage.setItem("ennie_video_studio_draft",JSON.stringify(project))}catch(e){}
-    $id("evsStatus").textContent="Черновик проекта собран: "+media.length+" материалов"+(refs.length?" и референс выбран.":" выбрано.")+" Следующий этап — подключение анализа и реального рендера.";
+    $id("evsStatus").textContent="Черновик проекта собран: "+media.length+" материалов"+(refs.length?" и референс выбран.":" выбрано.")+" Следующий этап — сборка таймлайна и реальный рендер MP4.";
     console.info("ENNIE VIDEO STUDIO draft:",project);
   };
   window.ennieVideoStudio={open,close,getDraft:()=>{try{return JSON.parse(sessionStorage.getItem("ennie_video_studio_draft")||"null")}catch(e){return null}}};
