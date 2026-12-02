@@ -159,7 +159,9 @@
   let clips=[],audioFiles=[],selected=-1,playing=false,rendering=false,stopRequested=false,previewToken=0,previewMedia=[];
   let audioChoice="",lastBlobUrl=null,beatTimes=[],beatInterval=0,beatPhase=0;
   const fmt=t=>{t=Math.max(0,Number(t)||0);const m=Math.floor(t/60),s=Math.floor(t%60);return String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")};
-  const duration=()=>clips.reduce((n,c)=>n+Math.max(.1,c.end-c.start),0);
+  const clipSpeed=c=>Math.max(.25,Math.min(3,((Number(c.speedFrom)||1)+(Number(c.speedTo)||1))/2));
+  const clipDuration=c=>Math.max(.1,c.end-c.start)/(c.kind==="video"?clipSpeed(c):1);
+  const duration=()=>clips.reduce((n,c)=>n+clipDuration(c),0);
   const active=()=>clips[selected]||null;
   function status(s){$("eveStatus").textContent=s}
 
@@ -257,7 +259,7 @@
       if(a.type.startsWith("audio/")){audioFiles.push(a);return}
       if(a.role==="character")return;
       const item=getAssetElement(a);if(!item)return;
-      clips.push({name:a.name,url:a.url,file:a.file,kind:item.kind,element:item.element,ready:item.ready,start:0,end:item.kind==="image"?3:0,stillDuration:3,transition:"cut",effect:"none",caption:"",captionPosition:"bottom",source:a});
+      clips.push({name:a.name,url:a.url,file:a.file,kind:item.kind,element:item.element,ready:item.ready,start:0,end:item.kind==="image"?3:0,stillDuration:3,speedFrom:1,speedTo:1,transition:"cut",effect:"none",caption:"",captionPosition:"bottom",source:a});
     });
     if(!clips.length){status("Добавь хотя бы одно фото или видео. Аудио само по себе не создаёт видеоряд.");return false}
     return true;
@@ -278,7 +280,7 @@
     sel.value=audioChoice;
   }
   function renderTrack(){
-    try{sessionStorage.setItem("ennie_video_studio_timeline",JSON.stringify({clips:clips.map(c=>({name:c.name,kind:c.kind,start:c.start,end:c.end,stillDuration:c.stillDuration,transition:c.transition,effect:c.effect||"none",caption:c.caption,captionPosition:c.captionPosition})),audio:audioChoice}))}catch(_){}
+    try{sessionStorage.setItem("ennie_video_studio_timeline",JSON.stringify({clips:clips.map(c=>({name:c.name,kind:c.kind,start:c.start,end:c.end,stillDuration:c.stillDuration,speedFrom:c.speedFrom,speedTo:c.speedTo,transition:c.transition,effect:c.effect||"none",caption:c.caption,captionPosition:c.captionPosition})),audio:audioChoice}))}catch(_){}
     const track=$("eveTrack");track.replaceChildren();
     if(!clips.length){track.textContent="Нет видеофрагментов";return}
     clips.forEach((c,i)=>{
@@ -288,7 +290,7 @@
       else{const v=document.createElement("video");v.src=c.url;v.muted=true;v.preload="metadata";thumb.append(v)}
       const info=document.createElement("div");info.className="eve-clip-info";
       const name=document.createElement("div");name.className="eve-clip-name";name.textContent=(i+1)+". "+c.name;
-      const meta=document.createElement("div");meta.className="eve-clip-meta";meta.textContent=fmt(c.end-c.start)+" · "+(c.transition||"cut").toUpperCase()+(c.caption?" · ТИТР":"");
+      const meta=document.createElement("div");meta.className="eve-clip-meta";meta.textContent=fmt(clipDuration(c))+" · "+(c.speedFrom!==c.speedTo?"RAMP":(clipSpeed(c)!==1?clipSpeed(c).toFixed(2)+"×":"1×"))+" · "+(c.transition||"cut").toUpperCase()+(c.caption?" · ТИТР":"");
       const actions=document.createElement("div");actions.className="eve-clip-actions";
       [["↑","up"],["↓","down"],["×","remove"]].forEach(([label,act])=>{const b=document.createElement("button");b.className="eve-mini";b.textContent=label;b.disabled=(act==="up"&&i===0)||(act==="down"&&i===clips.length-1);b.onclick=e=>{e.stopPropagation();if(act==="remove"){clips.splice(i,1);selected=Math.min(selected,clips.length-1)}else{const to=act==="up"?i-1:i+1;[clips[i],clips[to]]=[clips[to],clips[i]];selected=to}renderTrack();renderInspector();fitCanvas()};actions.append(b)});
       info.append(name,meta,actions);card.append(thumb,info);
@@ -327,7 +329,7 @@
     const title=document.createElement("div");title.className="eve-help";title.textContent=c.name;box.append(title);
     if(c.kind==="video"){box.append(field("НАЧАЛО, СЕК.","eveStart",c.start,.1,0,c.end-.1),field("КОНЕЦ, СЕК.","eveEnd",c.end,.1,c.start+.1,c.element.duration))}
     else box.append(field("ДЛИТЕЛЬНОСТЬ ФОТО, СЕК.","eveStill",c.stillDuration,.5,.5,60));
-    const captionWrap=document.createElement("div");captionWrap.className="eve-field";const captionLabel=document.createElement("label");captionLabel.textContent="ТЕКСТ НА ЭКРАНЕ";const captionInput=document.createElement("textarea");captionInput.value=c.caption||"";captionInput.placeholder="Добавить титр или короткую подпись";captionInput.rows=2;captionInput.style.cssText="width:100%;resize:vertical;background:#191919;color:#fff;border:1px solid #ffffff20;border-radius:10px;padding:10px;font:12px/1.4 Inter,Arial,sans-serif";captionInput.oninput=()=>{c.caption=captionInput.value;renderTrack();drawClip(c,c.kind==="video"?c.element.currentTime:c.start)};captionWrap.append(captionLabel,captionInput);box.append(captionWrap);
+    const speedWrap=document.createElement("div");speedWrap.className="eve-field";const speedLabel=document.createElement("label");speedLabel.textContent="СКОРОСТЬ: НАЧАЛО → КОНЕЦ";const speedRow=document.createElement("div");speedRow.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:8px";const speedA=document.createElement("input"),speedB=document.createElement("input");[speedA,speedB].forEach(input=>{input.type="number";input.min=".25";input.max="3";input.step=".05";input.style.cssText="width:100%;background:#191919;color:#fff;border:1px solid #ffffff20;border-radius:10px;padding:10px"});speedA.value=Number(c.speedFrom||1).toFixed(2);speedB.value=Number(c.speedTo||1).toFixed(2);const updateSpeed=()=>{c.speedFrom=Math.max(.25,Math.min(3,Number(speedA.value)||1));c.speedTo=Math.max(.25,Math.min(3,Number(speedB.value)||1));renderTrack();status(c.speedFrom===c.speedTo?"Скорость фрагмента: "+c.speedFrom.toFixed(2)+"×":"Velocity ramp: "+c.speedFrom.toFixed(2)+"× → "+c.speedTo.toFixed(2)+"×");};speedA.onchange=updateSpeed;speedB.onchange=updateSpeed;speedRow.append(speedA,speedB);speedWrap.append(speedLabel,speedRow);box.append(speedWrap);const captionWrap=document.createElement("div");captionWrap.className="eve-field";const captionLabel=document.createElement("label");captionLabel.textContent="ТЕКСТ НА ЭКРАНЕ";const captionInput=document.createElement("textarea");captionInput.value=c.caption||"";captionInput.placeholder="Добавить титр или короткую подпись";captionInput.rows=2;captionInput.style.cssText="width:100%;resize:vertical;background:#191919;color:#fff;border:1px solid #ffffff20;border-radius:10px;padding:10px;font:12px/1.4 Inter,Arial,sans-serif";captionInput.oninput=()=>{c.caption=captionInput.value;renderTrack();drawClip(c,c.kind==="video"?c.element.currentTime:c.start)};captionWrap.append(captionLabel,captionInput);box.append(captionWrap);
     const positionWrap=document.createElement("div");positionWrap.className="eve-field";const positionLabel=document.createElement("label");positionLabel.textContent="РАСПОЛОЖЕНИЕ ТИТРА";const positionSelect=document.createElement("select");positionSelect.innerHTML='<option value="top">Сверху</option><option value="center">По центру</option><option value="bottom">Снизу</option>';positionSelect.value=c.captionPosition||"bottom";positionSelect.onchange=()=>{c.captionPosition=positionSelect.value;drawClip(c,c.kind==="video"?c.element.currentTime:c.start)};positionWrap.append(positionLabel,positionSelect);box.append(positionWrap);
     const effectWrap=document.createElement("div");effectWrap.className="eve-field";const effectLabel=document.createElement("label");effectLabel.textContent="ЭФФЕКТ ФРАГМЕНТА";const effectSelect=document.createElement("select");effectSelect.innerHTML='<option value="none">Без эффекта</option><option value="zoom">Динамическое приближение</option><option value="shake">Тряска камеры</option><option value="flash">Белая вспышка</option><option value="glitch">Glitch / цифровой сбой</option><option value="cinematic">Киношная обработка</option><option value="velocity">Velocity / энергичный акцент</option><option value="blur">Мягкий световой шлейф</option><option value="mono">Чёрно-белый контраст</option><option value="warm">Тёплая цветокоррекция</option><option value="cold">Холодная цветокоррекция</option><option value="contrast">Высокий контраст</option><option value="soft">Мягкая цветокоррекция</option><option value="vhs">VHS / аналоговый шум</option>';effectSelect.value=c.effect||"none";effectSelect.onchange=()=>{c.effect=effectSelect.value;drawClip(c,c.kind==="video"?c.element.currentTime:c.start)};effectWrap.append(effectLabel,effectSelect);box.append(effectWrap);
      const wrap=document.createElement("div");wrap.className="eve-field";const label=document.createElement("label");label.textContent="ПЕРЕХОД ФРАГМЕНТА";const select=document.createElement("select");select.innerHTML='<option value="cut">Резкая склейка</option><option value="fade">Плавное смешивание</option><option value="flash">Вспышка</option><option value="zoom">Приближение</option><option value="glitch">Glitch-переход</option><option value="wipe">Сдвиг кадра</option>';select.value=c.transition;select.onchange=()=>{c.transition=select.value;renderTrack()};wrap.append(label,select);box.append(wrap);
@@ -345,11 +347,12 @@
     let elapsed=0;
     try{
       for(let i=0;i<clips.length&&token===previewToken;i++){
-        const c=clips[i],len=c.end-c.start;if(len<=0)continue;
-        if(c.kind==="video"){c.element.pause();c.element.currentTime=c.start;await new Promise(r=>{const done=()=>{c.element.removeEventListener("seeked",done);r()};c.element.addEventListener("seeked",done,{once:true});setTimeout(r,500) });await c.element.play().catch(()=>{});}
+        const c=clips[i],len=clipDuration(c);if(len<=0)continue;
+        if(c.kind==="video"){c.element.playbackRate=Number(c.speedFrom)||1;c.element.pause();c.element.currentTime=c.start;await new Promise(r=>{const done=()=>{c.element.removeEventListener("seeked",done);r()};c.element.addEventListener("seeked",done,{once:true});setTimeout(r,500) });await c.element.play().catch(()=>{});}
         const started=performance.now();
         while(token===previewToken&&(performance.now()-started)/1000<len){
           const t=(performance.now()-started)/1000;
+          if(c.kind==="video"){const p=Math.min(1,t/len);c.element.playbackRate=(Number(c.speedFrom)||1)+((Number(c.speedTo)||1)-(Number(c.speedFrom)||1))*p;}
           const next=clips[i+1]||null,blend=.45;
           if(c.transition!=="cut"&&next&&t>len-blend){
             prepareNextFrame(next);
@@ -395,15 +398,16 @@
       if(audioEl)audioEl.play().catch(()=>{});
       const total=duration();let elapsed=0;
       for(let i=0;i<clips.length&&!stopRequested;i++){
-        const c=clips[i],len=c.end-c.start;if(len<=0)continue;
+        const c=clips[i],len=clipDuration(c);if(len<=0)continue;
         if(c.kind==="video"){
-          c.element.pause();c.element.currentTime=c.start;
+          c.element.playbackRate=Number(c.speedFrom)||1;c.element.pause();c.element.currentTime=c.start;
           await new Promise(resolve=>{let settled=false;const done=()=>{if(settled)return;settled=true;c.element.removeEventListener("seeked",done);resolve()};c.element.addEventListener("seeked",done,{once:true});setTimeout(done,800)});
           await c.element.play();
         }
         const started=performance.now();
         while(!stopRequested&&(performance.now()-started)/1000<len){
           const t=(performance.now()-started)/1000;
+          if(c.kind==="video"){const p=Math.min(1,t/len);c.element.playbackRate=(Number(c.speedFrom)||1)+((Number(c.speedTo)||1)-(Number(c.speedFrom)||1))*p;}
           const next=clips[i+1]||null,blend=.45;
           if(c.transition!=="cut"&&next&&t>len-blend){
             prepareNextFrame(next);
@@ -478,6 +482,7 @@
           c.start=full*startRatio;c.end=Math.min(full,c.start+take);
         }
         c.transition=["fade","flash","zoom","glitch","wipe"].includes(scene?.transition)?scene.transition:(i>0&&plan.pace!=="fast"?"fade":"cut");
+        c.speedFrom=Math.max(.25,Math.min(3,Number(scene?.speedFrom)||1));c.speedTo=Math.max(.25,Math.min(3,Number(scene?.speedTo)||c.speedFrom));
         c.effect=["zoom","shake","flash","glitch","cinematic","velocity","blur","mono","warm","cold","contrast","soft","vhs"].includes(scene?.effect)?scene.effect:(plan.pace==="fast"?(i%4===0?"glitch":i%4===1?"zoom":i%4===2?"flash":"shake"):(i%3===0?"cinematic":i%3===1?"zoom":"none"));
         c.caption=typeof scene?.caption==="string"?scene.caption.slice(0,90):"";
       });
@@ -497,6 +502,7 @@
         c.start=full>target?Math.min(Math.max(0,(full-target)*.18),full-target):0;
         c.end=c.start+target;
       }
+      c.speedFrom=fast?(i%3===0?.65:i%3===1?1.8:1):1;c.speedTo=fast?(i%3===0?1.8:i%3===1?.7:1):1;
       c.transition=(clips.length>1&&i>0)?(fast?(i%3===0?"flash":i%3===1?"zoom":"glitch"):"fade"):"cut";c.effect=fast?(i%3===0?"flash":i%3===1?"shake":"zoom"):(cinematic?"cinematic":"none");
     });
     if(audioFiles.length){audioChoice="0";$("eveAudio").value="0"}
