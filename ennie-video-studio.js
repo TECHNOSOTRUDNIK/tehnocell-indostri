@@ -207,5 +207,5 @@
     $id("evsStatus").textContent="Черновик проекта собран: "+media.length+" материалов"+(refs.length?" и референс выбран.":" выбрано.")+" Следующий этап — сборка таймлайна и реальный рендер MP4.";
     console.info("ENNIE VIDEO STUDIO draft:",project);
   };
-  window.ennieVideoStudio={open,close,getDraft:()=>{try{return JSON.parse(sessionStorage.getItem("ennie_video_studio_draft")||"null")}catch(e){return null}}};
+  window.ennieVideoStudio={open,close,getAssets:()=>({media:media.map(x=>({...x})),refs:refs.map(x=>({...x}))}),getDraft:()=>{try{return JSON.parse(sessionStorage.getItem("ennie_video_studio_draft")||"null")}catch(e){return null}}};
 })();
