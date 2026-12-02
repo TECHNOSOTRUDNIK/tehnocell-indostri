@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#090a0d">
+<title>TITAN: FALL OF WALLS — TEHNOCELLGAME</title>
+<style>
+:root{color-scheme:dark;--ink:#f4f2ec;--muted:#a5a39d;--line:#ffffff20}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090a0d;color:var(--ink);font-family:Arial,Helvetica,sans-serif;touch-action:none}
+#shell{height:100dvh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 0,#25272b 0,#101216 42%,#090a0d 100%)}
+header{height:58px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid var(--line);background:#090a0ddd;z-index:2}
+.brand{font-size:12px;font-weight:900;letter-spacing:2px}.brand span{color:#b9b5aa}.back{color:#b8b6b0;text-decoration:none;font-size:12px}
+#stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;padding:8px}
+canvas{display:block;width:100%;height:100%;max-width:1200px;object-fit:contain;border:1px solid #ffffff20;border-radius:8px;background:#b5b9b4;box-shadow:0 18px 70px #0009}
+#hud{position:absolute;left:max(18px,calc((100% - 1160px)/2));top:18px;right:max(18px,calc((100% - 1160px)/2));display:flex;justify-content:space-between;pointer-events:none;font-size:11px;font-weight:800;letter-spacing:1px;text-shadow:0 2px 5px #000}
+.pill{background:#0b0d10c9;border:1px solid #ffffff2a;padding:9px 11px;border-radius:7px;backdrop-filter:blur(8px)}
+#message{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(88%,420px);padding:25px;background:#0b0d10ed;border:1px solid #ffffff35;border-radius:12px;text-align:center;box-shadow:0 20px 80px #000b}
+#message h1{font-size:clamp(23px,5vw,38px);line-height:1;margin:0 0 12px;letter-spacing:1px}#message p{font-size:13px;color:#c0beb7;line-height:1.6;margin:0 0 18px}
+button{font:inherit;color:#fff;border:1px solid #ffffff40;background:#25282d;border-radius:8px;padding:12px 18px;font-weight:800;letter-spacing:.5px}
+button.primary{background:#e8e5dc;color:#151515;border:0}
+#controls{height:104px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:8px max(16px,calc((100% - 1160px)/2));gap:12px;background:#08090c;border-top:1px solid var(--line)}
+.group{display:flex;gap:9px;align-items:center}.control{width:58px;height:58px;border-radius:50%;background:#1b1e23;border:1px solid #ffffff35;font-size:19px;touch-action:none;user-select:none}.control.wide{width:auto;min-width:76px;border-radius:18px;font-size:11px}.control:active,.control.active{background:#eee9df;color:#111}
+.hint{font-size:10px;color:#888780;line-height:1.5;text-align:center;max-width:270px}
+@media(min-width:760px){#controls{height:76px}.control{width:48px;height:48px}.control.wide{min-width:70px}}
+@media(max-width:420px){header{height:48px}.brand{font-size:10px}.control{width:52px;height:52px}.hint{display:none}#controls{height:88px;padding:7px 12px}.group{gap:7px}}
+</style>
+</head>
+<body><div id="shell">
+<header><a class="back" href="game.html">← TEHNOCELL GAME</a><div class="brand">TEHNOCELL <span>ORIGINALS</span></div><div style="font-size:10px;color:#999">ПРОТОТИП 0.1</div></header>
+<main id="stage">
+<canvas id="game" width="960" height="540" aria-label="Игровое поле"></canvas>
+<div id="hud"><div class="pill">СОСТОЯНИЕ: <span id="hp">100%</span></div><div class="pill">ЦЕЛЬ: <span id="hits">0 / 4</span></div><div class="pill">ГАЗ: <span id="gas">100%</span></div></div>
+<div id="message"><h1 id="msgTitle">ПАДЕНИЕ СТЕН</h1><p id="msgText">Первый вылет разведчика. Доберись до титана, используй крюк для рывка и нанеси четыре удара по затылку.</p><button class="primary" id="start">НАЧАТЬ ВЫЛЕТ</button></div>
+</main>
+<div id="controls">
+<div class="group"><button class="control" data-key="left" aria-label="Влево">←</button><button class="control" data-key="right" aria-label="Вправо">→</button></div>
+<div class="hint">Двигайся и прыгай. Крюк цепляется за здания и тянет вперёд. Подлети к титану и атакуй.</div>
+<div class="group"><button class="control wide" data-key="hook">КРЮК</button><button class="control" data-key="jump">↑</button><button class="control wide" data-key="attack">УДАР</button></div>
+</div></div>
+<script>
+(()=>{'use strict';
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const W=960,H=540,keys={left:false,right:false,jump:false,hook:false,attack:false};
+let running=false,ended=false,last=0,camera=0,world=0,hitCount=0,flash=0;
+const player={x:110,y:390,vx:0,vy:0,w:22,h:48,hp:100,gas:100,ground:false,attack:0,hook:0};
+const titan={x:690,y:250,hp:4,stun:0};
+const buildings=[{x:0,w:180,h:155},{x:205,w:130,h:215},{x:365,w:165,h:175},{x:565,w:115,h:235},{x:720,w:180,h:160},{x:940,w:145,h:210},{x:1130,w:170,h:175},{x:1350,w:140,h:235},{x:1530,w:190,h:165},{x:1760,w:150,h:220}];
+function reset(){player.x=110;player.y=390;player.vx=0;player.vy=0;player.hp=100;player.gas=100;player.hook=0;player.attack=0;titan.x=690;titan.hp=4;titan.stun=0;hitCount=0;camera=0;world=0;ended=false;document.getElementById('hp').textContent='100%';document.getElementById('gas').textContent='100%';document.getElementById('hits').textContent='0 / 4'}
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function draw(){ctx.clearRect(0,0,W,H);
+const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#9aa6a7');sky.addColorStop(.65,'#c5c5b8');sky.addColorStop(1,'#727a76');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ctx.fillStyle='#e4e0d0';ctx.globalAlpha=.4;ctx.beginPath();ctx.arc(770,95,42,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+for(let i=0;i<12;i++){let x=((i*130-camera*.25)%1250+1250)%1250-100;rect(x,245+(i%3)*12,75,180,'#7b8580')}
+rect(0,468,W,72,'#555c58');rect(0,468,W,5,'#d0c8b5');
+for(const b of buildings){let x=b.x-camera;if(x<-220||x>W+40)continue;rect(x,468-b.h,b.w,b.h,'#55595a');rect(x+7,468-b.h+8,b.w-14,5,'#777b79');for(let yy=468-b.h+24;yy<458;yy+=27)for(let xx=x+13;xx<x+b.w-12;xx+=24){rect(xx,yy,9,13,'#c1b99f');rect(xx+2,yy+2,5,9,'#66716f')}}
+drawTitan(titan.x-camera, titan.y);
+drawPlayer(player.x-camera,player.y);
+if(flash>0){ctx.fillStyle='rgba(255,255,255,'+(flash/18)+')';ctx.fillRect(0,0,W,H);flash--}
+}
+function drawPlayer(x,y){ctx.save();ctx.translate(x,y);if(player.hook>0){ctx.strokeStyle='#f0eee4';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(10,18);ctx.lineTo(160,80);ctx.stroke()}
+rect(5,0,13,15,'#d7b89b');rect(3,15,17,20,'#dedbd0');rect(0,18,5,18,'#555b60');rect(18,18,5,18,'#555b60');rect(5,35,6,13,'#34383b');rect(13,35,6,13,'#34383b');rect(0,31,7,5,'#9b9a91');rect(17,31,7,5,'#9b9a91');rect(3,48,8,4,'#292d30');rect(13,48,8,4,'#292d30');rect(2,19,3,10,'#a0a39d');rect(20,19,3,10,'#a0a39d');if(player.attack>0){ctx.fillStyle='#f4f1e8';ctx.beginPath();ctx.moveTo(21,21);ctx.lineTo(54,2);ctx.lineTo(57,5);ctx.lineTo(25,27);ctx.fill()}ctx.restore()}
+function drawTitan(x,y){ctx.save();ctx.translate(x,y);const pulse=Math.sin(performance.now()/280)*2;let skin=titan.stun>0?'#a95e51':'#9b6558';rect(43,0,65,70,skin);rect(35,58,82,122,skin);rect(18,75,24,95,skin);rect(111,75,25,95,skin);rect(43,178,27,90,skin);rect(84,178,27,90,skin);rect(54,23,9,8,'#eee1c8');rect(89,23,9,8,'#eee1c8');rect(61,26,4,4,'#241d1a');rect(92,26,4,4,'#241d1a');rect(70,48,15,3,'#412b28');rect(54,74,61,7,'#bd8470');ctx.globalAlpha=.3;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(78,137,60+pulse,95,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;ctx.restore()}
+function update(dt){if(!running||ended)return;const p=player,s=dt/16.67;
+if(keys.left)p.vx-=.48*s;if(keys.right)p.vx+=.48*s;p.vx*=Math.pow(.84,s);p.vx=Math.max(-5,Math.min(5,p.vx));
+if(keys.jump&&p.ground){p.vy=-10.5;p.ground=false}
+if(keys.hook&&p.gas>0){p.hook=12;p.vx+=5.5*s;p.vy-=.9*s;p.gas=Math.max(0,p.gas-.14*s)}else p.hook=Math.max(0,p.hook-1*s);
+p.vy+=.48*s;p.x+=p.vx*s;p.y+=p.vy*s;
+let floor=468;for(const b of buildings){if(p.x+p.w>b.x&&p.x<b.x+b.w&&p.y+p.h>468-b.h&&p.y+p.h<468+20&&p.vy>=0){floor=Math.min(floor,468-b.h)}}
+if(p.y+p.h>=floor){p.y=floor-p.h;p.vy=0;p.ground=true}else p.ground=false;
+p.x=Math.max(0,Math.min(1850,p.x));p.y=Math.min(520,p.y);
+if(p.attack>0)p.attack=Math.max(0,p.attack-1*s);
+if(keys.attack&&p.attack<=0){p.attack=12;let dist=Math.abs((p.x+12)-(titan.x+75));if(dist<115&&Math.abs(p.y-titan.y)<165&&titan.hp>0){titan.hp--;hitCount++;titan.stun=35;flash=5;document.getElementById('hits').textContent=hitCount+' / 4';if(titan.hp<=0)finish(true)}}
+titan.stun=Math.max(0,titan.stun-1*s);
+if(Math.abs(p.x-titan.x)<60&&Math.abs(p.y-titan.y)<210&&titan.stun<=0){p.hp=Math.max(0,p.hp-.035*s);if(p.hp<=0)finish(false)}
+camera=Math.max(0,Math.min(1050,p.x-310));if(p.ground)p.gas=Math.min(100,p.gas+.07*s);
+document.getElementById('hp').textContent=Math.round(p.hp)+'%';document.getElementById('gas').textContent=Math.round(p.gas)+'%';
+}
+function finish(win){ended=true;running=false;document.getElementById('msgTitle').textContent=win?'ТИТАН ПОВЕРЖЕН':'ВЫЛЕТ ПРЕРВАН';document.getElementById('msgText').textContent=win?'Ты завершил первое испытание. Это только начало — дальше появятся новые титаны, локации и УПМ.':'Разведчик пал. Попробуй держать дистанцию и атаковать после рывка на крюке.';document.getElementById('start').textContent='ПОВТОРИТЬ ВЫЛЕТ';document.getElementById('message').style.display='block'}
+function frame(t){const dt=Math.min(34,t-last||16);last=t;update(dt);draw();requestAnimationFrame(frame)}
+function start(){reset();running=true;document.getElementById('message').style.display='none';document.getElementById('start').textContent='НАЧАТЬ ВЫЛЕТ'}
+document.getElementById('start').addEventListener('click',start);
+const map={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'jump',w:'jump',' ':'jump',e:'hook',q:'hook',f:'attack',j:'attack'};
+addEventListener('keydown',e=>{const k=map[e.key];if(k){e.preventDefault();keys[k]=true}});addEventListener('keyup',e=>{const k=map[e.key];if(k)keys[k]=false});
+document.querySelectorAll('[data-key]').forEach(btn=>{const k=btn.dataset.key;const down=e=>{e.preventDefault();keys[k]=true;btn.classList.add('active')};const up=e=>{e.preventDefault();keys[k]=false;btn.classList.remove('active')};btn.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>btn.addEventListener(ev,up))});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)Object.keys(keys).forEach(k=>keys[k]=false)});
+requestAnimationFrame(frame);
+})();
+</script></body></html>
