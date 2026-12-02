@@ -250,11 +250,12 @@
           await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{cleanup();reject(new Error("Не удалось извлечь кадр "+asset.name));},10000);const cleanup=()=>{clearTimeout(timer);video.removeEventListener("seeked",done);video.removeEventListener("error",fail)};const done=()=>{cleanup();resolve()};const fail=()=>{cleanup();reject(new Error("Ошибка чтения "+asset.name))};video.addEventListener("seeked",done,{once:true});video.addEventListener("error",fail,{once:true});video.currentTime=t;});
           source=video;stamp="ВИДЕО · "+t.toFixed(1)+"с из "+video.duration.toFixed(1)+"с";
           observations.push({index:i+1,name:asset.name,type:"video",duration:video.duration});
-        }finally{video.removeAttribute("src");video.load()}
+        }finally{}
       }
       const sw=source.videoWidth||source.width,sh=source.videoHeight||source.height;
       const scale=Math.min((cellW-24)/sw,(cellH-66)/sh),dw=sw*scale,dh=sh*scale;
       ctx.drawImage(source,x+(cellW-dw)/2,y+12+(cellH-66-dh)/2,dw,dh);
+      if(source instanceof HTMLVideoElement){source.removeAttribute("src");source.load()}
       ctx.fillStyle="#fff";ctx.font="bold 17px Arial";ctx.fillText((i+1)+". "+asset.name.slice(0,38),x+14,y+cellH-39,cellW-28);
       ctx.fillStyle="#aaa";ctx.font="12px Arial";ctx.fillText(stamp,x+14,y+cellH-19,cellW-28);
       if(asset.type.startsWith("image/"))observations.push({index:i+1,name:asset.name,type:"image",duration:null});
