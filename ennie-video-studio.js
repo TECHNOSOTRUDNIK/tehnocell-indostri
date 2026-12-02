@@ -46,7 +46,11 @@
   launch.type = "button"; launch.id = "ennieVideoStudioBtn";
   launch.title = "ENNIE VIDEO STUDIO"; launch.setAttribute("aria-label","Открыть видеомонтаж");
   launch.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="3"/><path d="m16 10 5-3v10l-5-3z"/></svg>';
-  attach.insertAdjacentElement("afterend", launch);\n  const composer = attach.closest(".composer");\n  if (composer) { composer.style.alignItems = "center"; composer.style.gap = "6px"; }\n  const messageField = document.getElementById("messageInput");\n  if (messageField) { messageField.style.alignSelf = "center"; messageField.style.paddingTop = "8px"; messageField.style.paddingBottom = "8px"; }
+  attach.insertAdjacentElement("afterend", launch);
+  const composer = attach.closest(".composer");
+  if (composer) { composer.style.alignItems = "center"; composer.style.gap = "6px"; }
+  const messageField = document.getElementById("messageInput");
+  if (messageField) { messageField.style.alignSelf = "center"; messageField.style.paddingTop = "8px"; messageField.style.paddingBottom = "8px"; }
 
   const overlay=document.createElement("div"); overlay.id="evsOverlay";
   overlay.innerHTML=`
@@ -59,7 +63,9 @@
       </div>
       <div class="evs-section">ТВОИ МАТЕРИАЛЫ</div><div class="evs-assets" id="evsMediaList"><div class="evs-empty">Пока ничего не добавлено</div></div>
       <div class="evs-section">РЕФЕРЕНС</div><div class="evs-assets" id="evsRefList"><div class="evs-empty">Можно пропустить — Энни придумает монтаж сама</div></div>
-      <div class="evs-section">ЧТО СОЗДАЁМ?</div>\n      <div class="evs-prompts" id="evsFormats"><button class="evs-chip active" data-format="На усмотрение Энни">Выбрать за меня</button><button class="evs-chip" data-format="Обычное видео / ролик">Обычное видео</button><button class="evs-chip" data-format="Короткий клип для соцсетей">Короткий клип</button><button class="evs-chip" data-format="Слайд-шоу из фотографий">Слайд-шоу</button><button class="evs-chip" data-format="Влог или история">Влог / история</button><button class="evs-chip" data-format="Музыкальный эдит">Эдит</button></div>\n      <div class="evs-section">ВИЗУАЛЬНЫЙ СТИЛЬ</div>
+      <div class="evs-section">ЧТО СОЗДАЁМ?</div>
+      <div class="evs-prompts" id="evsFormats"><button class="evs-chip active" data-format="На усмотрение Энни">Выбрать за меня</button><button class="evs-chip" data-format="Обычное видео / ролик">Обычное видео</button><button class="evs-chip" data-format="Короткий клип для соцсетей">Короткий клип</button><button class="evs-chip" data-format="Слайд-шоу из фотографий">Слайд-шоу</button><button class="evs-chip" data-format="Влог или история">Влог / история</button><button class="evs-chip" data-format="Музыкальный эдит">Эдит</button></div>
+      <div class="evs-section">ВИЗУАЛЬНЫЙ СТИЛЬ</div>
       <div class="evs-prompts" id="evsStyles">
         <button class="evs-chip active" data-style="На усмотрение Энни">Удиви меня</button><button class="evs-chip" data-style="Динамичный TikTok / velocity edit">Динамичный</button><button class="evs-chip" data-style="Кинематографичный, атмосферный">Киношный</button><button class="evs-chip" data-style="Фонк, резкие акценты и бит-синхронизация">Фонк / бит</button><button class="evs-chip" data-style="Мягкий, эстетичный, плавные переходы">Эстетичный</button><button class="evs-chip" data-style="Мрачный, контрастный, драматичный">Мрачный</button>
       </div>
@@ -104,7 +110,8 @@
   }
   $id("evsMediaInput").onchange=e=>addFiles(e.target,media,$id("evsMediaList"),"media");
   $id("evsRefInput").onchange=e=>addFiles(e.target,refs,$id("evsRefList"),"ref");
-  $id("evsStyles").addEventListener("click",e=>{const b=e.target.closest("[data-style]");if(!b)return;selectedStyle=b.dataset.style;$id("evsStyles").querySelectorAll(".evs-chip").forEach(x=>x.classList.toggle("active",x===b))});\n  $id("evsFormats").addEventListener("click",e=>{const b=e.target.closest("[data-format]");if(!b)return;selectedFormat=b.dataset.format;$id("evsFormats").querySelectorAll(".evs-chip").forEach(x=>x.classList.toggle("active",x===b))});
+  $id("evsStyles").addEventListener("click",e=>{const b=e.target.closest("[data-style]");if(!b)return;selectedStyle=b.dataset.style;$id("evsStyles").querySelectorAll(".evs-chip").forEach(x=>x.classList.toggle("active",x===b))});
+  $id("evsFormats").addEventListener("click",e=>{const b=e.target.closest("[data-format]");if(!b)return;selectedFormat=b.dataset.format;$id("evsFormats").querySelectorAll(".evs-chip").forEach(x=>x.classList.toggle("active",x===b))});
   $id("evsCreate").onclick=()=>{
     if(!media.length){$id("evsStatus").textContent="Сначала добавь хотя бы одно видео или фото.";return}
     const project={createdAt:new Date().toISOString(),format:selectedFormat,style:selectedStyle,brief:$id("evsBrief").value.trim(),media:media.map(x=>({name:x.name,size:x.size,type:x.type})),reference:refs[0]?{name:refs[0].name,size:refs[0].size}:null};
