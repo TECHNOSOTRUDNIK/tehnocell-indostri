@@ -356,7 +356,7 @@
       const raw=String(data.analysis).replace(/\`/g,"").trim();
       const match=raw.match(/\{[\s\S]*\}/);
       let plan=null;try{plan=JSON.parse(match?match[0]:raw)}catch(_){}
-      if(!plan||!Array.isArray(plan.scenes))throw new Error("ENNIE вернула неполный монтажный план. Попробуй ещё раз.");
+      if(!plan||!Array.isArray(plan.scenes)||!plan.scenes.length)throw new Error("ENNIE не смогла составить применимый монтажный план. Попробуй ещё раз — исходники останутся в проекте.");
       return {...plan,raw,referenceAnalysis:String(plan.referenceAnalysis||""),referenceEditPlan:String(plan.referenceEditPlan||"")};
     }finally{
       if(paths.length)await supabaseClient.storage.from("ennie-attachments").remove(paths).catch(()=>{});
@@ -372,8 +372,7 @@
     const button=$id("evsCreate");button.disabled=true;button.textContent="ЭННИ ДУМАЕТ…";
     try{
       $id("evsStatus").textContent="Энни изучает материалы и решает, как лучше построить ролик…";
-      let aiDirectorPlan;
-      try{aiDirectorPlan=await askDirector()}catch(err){console.warn("ENNIE AI DIRECTOR:",err);aiDirectorPlan={summary:"Автоматический анализ сейчас недоступен: "+(err?.message||"ошибка сервиса"),scenes:[],fallback:true}}
+      const aiDirectorPlan=await askDirector();
       const project={createdAt:new Date().toISOString(),format:selectedFormat,style:selectedStyle,brief:$id("evsBrief").value.trim(),aspectRatio:detectAspectRatio($id("evsBrief").value),media:media.map(x=>({name:x.name,size:x.size,type:x.type,role:x.role||"visual_source"})),reference:refs[0]?{name:refs[0].name,size:refs[0].size}:null,referenceAnalysis:aiDirectorPlan.referenceAnalysis||"",referenceEditPlan:aiDirectorPlan.referenceEditPlan||"",aiDirectorPlan};
       try{sessionStorage.setItem("ennie_video_studio_draft",JSON.stringify(project))}catch(e){}
       $id("evsStatus").textContent=aiDirectorPlan.scenes?.length?"Энни подготовила режиссёрский план. Открываю монтажную мастерскую…":"Открываю монтажную мастерскую с базовым автомонтажом…";
