@@ -54,7 +54,7 @@
       <header class="evs-head"><div><div class="evs-kicker">ENNIE CREATIVE TOOLS</div><div class="evs-title">VIDEO STUDIO</div></div><button class="evs-close" id="evsClose" aria-label="Закрыть">×</button></header>
       <p class="evs-sub">Создание видео — от короткого клипа до полноценного эдита. Добавь материалы, при желании референс и опиши идею парой слов. Подробное техническое задание не требуется.</p>
       <div class="evs-grid">
-        <div class="evs-drop"><strong>Материалы для эдита</strong><span>Видео, фотографии и аудио, из которых Энни соберёт ролик.</span><button type="button" id="evsAddMedia">Добавить материалы</button><input id="evsMediaInput" type="file" accept="video/*,image/*,audio/*" multiple></div>
+        <div class="evs-drop"><strong>Материалы для видео</strong><span>Видео, фотографии и аудио, из которых Энни соберёт ролик.</span><button type="button" id="evsAddMedia">Добавить материалы</button><input id="evsMediaInput" type="file" accept="video/*,image/*,audio/*" multiple></div>
         <div class="evs-drop"><strong>Видео-референс</strong><span>Покажи пример монтажа. Энни должна будет разобрать его стиль и структуру.</span><button type="button" id="evsAddRef">Загрузить референс</button><input id="evsRefInput" type="file" accept="video/*"></div>
       </div>
       <div class="evs-section">ТВОИ МАТЕРИАЛЫ</div><div class="evs-assets" id="evsMediaList"><div class="evs-empty">Пока ничего не добавлено</div></div>
