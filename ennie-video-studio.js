@@ -76,7 +76,7 @@
   document.body.appendChild(overlay);
 
   const $id=id=>document.getElementById(id);
-  const media=[], refs=[]; let selectedStyle="На усмотрение Энни"; let selectedFormat="На усмотрение Энни"; let referenceAnalysis=null;
+  const media=[], refs=[]; let selectedStyle="На усмотрение Энни"; let selectedFormat="На усмотрение Энни"; let referenceAnalysis=null; let referenceEditPlan=null;
   const open=()=>{overlay.classList.add("open");document.body.style.overflow="hidden"};
   const close=()=>{overlay.classList.remove("open");document.body.style.overflow=""};
   launch.addEventListener("click",open);$id("evsClose").addEventListener("click",close);
@@ -91,7 +91,7 @@
     list.forEach((file,index)=>{
       const card=document.createElement("div");card.className="evs-asset";
       const remove=document.createElement("button");remove.className="evs-remove";remove.textContent="×";remove.setAttribute("aria-label","Удалить файл");
-      remove.onclick=()=>{URL.revokeObjectURL(file.url);list.splice(index,1);if(kind==="ref"){referenceAnalysis=null;$id("evsAnalysis").classList.remove("visible");$id("evsAnalysis").textContent=""}render(list,container,kind)};
+      remove.onclick=()=>{URL.revokeObjectURL(file.url);list.splice(index,1);if(kind==="ref"){referenceAnalysis=null;referenceEditPlan=null;$id("evsAnalysis").classList.remove("visible");$id("evsAnalysis").textContent=""}render(list,container,kind)};
       if(file.type.startsWith("image/")){const img=document.createElement("img");img.src=file.url;card.append(img)}
       else if(file.type.startsWith("video/")){const v=document.createElement("video");v.src=file.url;v.muted=true;v.playsInline=true;v.preload="metadata";card.append(v)}
       else{const audio=document.createElement("div");audio.style.cssText="height:76px;display:grid;place-items:center;color:#aaa;font-size:22px";audio.textContent="♫";card.append(audio)}
@@ -100,7 +100,7 @@
   }
   function addFiles(input,list,container,kind){
     const incoming=[...input.files];
-    if(kind==="ref"&&incoming.length){referenceAnalysis=null;$id("evsAnalysis").classList.remove("visible");$id("evsAnalysis").textContent="";}
+    if(kind==="ref"&&incoming.length){referenceAnalysis=null;referenceEditPlan=null;$id("evsAnalysis").classList.remove("visible");$id("evsAnalysis").textContent="";}
     for(const f of incoming){
       if(kind==="ref"&& !f.type.startsWith("video/"))continue;
       if(kind==="media"&& !/^(video|image|audio)\//.test(f.type))continue;
@@ -170,8 +170,25 @@
         }
       }
       referenceAnalysis=results.join("\n\n");
-      panel.textContent="РАЗБОР РЕФЕРЕНСА ГОТОВ\n\n"+referenceAnalysis;
-      $id("evsStatus").textContent="Референс разобран по трём ключевым кадрам. Его анализ добавлен в проект.";
+      panel.textContent="КАДРЫ ИЗУЧЕНЫ. СОБИРАЮ ЕДИНЫЙ МОНТАЖНЫЙ ПЛАН…";
+      // Reuse the final keyframe as visual context while asking ENNIE VISION
+      // to synthesize the three written observations into one cautious edit plan.
+      const finalFrame=frames[frames.length-1];
+      const planPath=currentUser.id+"/evs-plan-"+Date.now()+".jpg";
+      const planFile=new File([finalFrame.blob],"reference-plan.jpg",{type:"image/jpeg"});
+      const {error:planUploadError}=await supabaseClient.storage.from("ennie-attachments").upload(planPath,planFile,{cacheControl:"300",upsert:false,contentType:"image/jpeg"});
+      if(planUploadError)throw planUploadError;
+      try{
+        const synthesisPrompt="Составь единый практический монтажный план по этим наблюдениям трёх кадров одного видео. Это текстовые наблюдения, а приложенное изображение — последний кадр для визуального контекста.\n\n"+referenceAnalysis+"\n\nВерни план на русском языке в разделах: 1) визуальная концепция; 2) последовательность сцен и примерная длительность (если точный тайминг неизвестен, пометь как оценку); 3) темп и ритм; 4) переходы и эффекты (не утверждай, что они точно есть, если это не видно); 5) цвет и свет; 6) текст/графика; 7) что повторить на материалах пользователя, а что адаптировать. Отдельно перечисли, что нельзя достоверно определить по трём стоп-кадрам. Не выдумывай точные движения камеры, бит-синхронизацию или переходы.";
+        const {data:planData,error:planError}=await supabaseClient.functions.invoke("ennie-vision",{body:{path:planPath,caption:synthesisPrompt}});
+        if(planError)throw planError;
+        if(!planData?.success||!planData?.analysis)throw new Error(planData?.message||"Не удалось собрать монтажный план.");
+        referenceEditPlan=planData.analysis;
+      }finally{
+        await supabaseClient.storage.from("ennie-attachments").remove([planPath]).catch(()=>{});
+      }
+      panel.textContent="РАЗБОР РЕФЕРЕНСА\n\n"+referenceAnalysis+"\n\nМОНТАЖНЫЙ ПЛАН\n\n"+referenceEditPlan;
+      $id("evsStatus").textContent="Готово: три кадра разобраны, наблюдения собраны в единый монтажный план. План добавлен в проект.";
     }catch(error){
       console.error("ENNIE VIDEO REFERENCE ANALYSIS:",error);
       panel.textContent="Не удалось завершить анализ: "+(error?.message||"неизвестная ошибка");
@@ -185,7 +202,7 @@
   $id("evsFormats").addEventListener("click",e=>{const b=e.target.closest("[data-format]");if(!b)return;selectedFormat=b.dataset.format;$id("evsFormats").querySelectorAll(".evs-chip").forEach(x=>x.classList.toggle("active",x===b))});
   $id("evsCreate").onclick=()=>{
     if(!media.length){$id("evsStatus").textContent="Сначала добавь хотя бы одно видео или фото.";return}
-    const project={createdAt:new Date().toISOString(),format:selectedFormat,style:selectedStyle,brief:$id("evsBrief").value.trim(),media:media.map(x=>({name:x.name,size:x.size,type:x.type})),reference:refs[0]?{name:refs[0].name,size:refs[0].size}:null,referenceAnalysis};
+    const project={createdAt:new Date().toISOString(),format:selectedFormat,style:selectedStyle,brief:$id("evsBrief").value.trim(),media:media.map(x=>({name:x.name,size:x.size,type:x.type})),reference:refs[0]?{name:refs[0].name,size:refs[0].size}:null,referenceAnalysis,referenceEditPlan};
     try{sessionStorage.setItem("ennie_video_studio_draft",JSON.stringify(project))}catch(e){}
     $id("evsStatus").textContent="Черновик проекта собран: "+media.length+" материалов"+(refs.length?" и референс выбран.":" выбрано.")+" Следующий этап — подключение анализа и реального рендера.";
     console.info("ENNIE VIDEO STUDIO draft:",project);
