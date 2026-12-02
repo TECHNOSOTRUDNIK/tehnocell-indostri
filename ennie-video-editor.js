@@ -227,6 +227,7 @@
     clips=[];audioFiles=[];selected=-1;audioChoice="";
     assets.media.forEach((a)=>{
       if(a.type.startsWith("audio/")){audioFiles.push(a);return}
+      if(a.role==="character")return;
       const item=getAssetElement(a);if(!item)return;
       clips.push({name:a.name,url:a.url,file:a.file,kind:item.kind,element:item.element,ready:item.ready,start:0,end:item.kind==="image"?3:0,stillDuration:3,transition:"cut",caption:"",captionPosition:"bottom",source:a});
     });
@@ -239,7 +240,7 @@
       clips.forEach(c=>{if(c.kind==="video"){c.end=c.element.duration;if(!Number.isFinite(c.end)||c.end<=0)c.end=1;}});
       $("eveEmpty").style.display="none";fitCanvas();renderTrack();renderInspector();renderAudioOptions();
       if(clips[0]){selected=0;renderTrack();renderInspector();drawClip(clips[0],0)}
-      status("Таймлайн готов. "+clips.length+" фрагментов · "+fmt(duration())+".");updateSeek(0);
+      status("Таймлайн готов. "+clips.length+" фрагментов · "+fmt(duration())+". "+(assets.media.some(a=>a.role==="character")?"Фото персонажа использовано как ориентир и не попадёт в ролик.":""));updateSeek(0);
       autoEdit();
     }catch(e){status(e.message||"Не удалось подготовить материалы.")}
   }
