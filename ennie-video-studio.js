@@ -77,6 +77,26 @@
   #evsAnalysis{background:#111;border-color:#ffffff20;border-radius:14px;color:#ddd}
   @media(max-width:600px){#evsPanel{max-height:calc(100dvh - env(safe-area-inset-top));padding-top:calc(15px + env(safe-area-inset-top))}.evs-drop{border-radius:15px}}
 
+  /* TEHNOCELL compact typography and separated controls */
+  #evsPanel{font-family:Arial,Roboto,sans-serif;font-size:11px;padding:18px}
+  #evsPanel .evs-kicker{font-size:9px;letter-spacing:1.8px}
+  #evsPanel .evs-title{font-size:17px;letter-spacing:-.2px;font-weight:750}
+  #evsPanel .evs-sub{font-size:10px;line-height:1.55;margin:8px 0 16px}
+  #evsPanel .evs-section{font-size:9px;letter-spacing:1.1px}
+  #evsPanel .evs-drop{gap:11px;padding:15px}
+  #evsPanel .evs-drop strong{font-size:11px;line-height:1.4}
+  #evsPanel .evs-drop span{font-size:9px;line-height:1.55}
+  #evsPanel .evs-drop button,#evsPanel .evs-chip,#evsPanel #evsAnalyzeRef{font-size:9px;letter-spacing:.2px;padding:10px 13px;min-height:36px}
+  #evsPanel .evs-grid{gap:13px}
+  #evsPanel .evs-prompts{gap:10px}
+  #evsPanel .evs-chip{margin:1px 2px 1px 0}
+  #evsPanel #evsBrief{font:11px/1.55 Arial,Roboto,sans-serif;padding:13px;margin-top:12px}
+  #evsPanel .evs-footer{gap:16px;margin-top:18px}
+  #evsPanel .evs-note{font-size:9px;line-height:1.5}
+  #evsPanel #evsCreate{font-size:10px;letter-spacing:.6px;padding:13px 18px;min-height:44px}
+  #evsPanel #evsStatus{font-size:10px;line-height:1.55;margin-top:12px}
+  #evsPanel .evs-head{margin-bottom:10px}
+  @media(max-width:600px){#evsPanel{padding-left:15px;padding-right:15px}.evs-title{font-size:16px}.evs-grid{gap:10px}.evs-drop{padding:12px}.evs-footer{gap:13px}}
   `;
   document.head.appendChild(style);
 
