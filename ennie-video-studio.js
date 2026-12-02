@@ -4,8 +4,8 @@
   window.__ennieVideoStudioLoaded = true;
   const style = document.createElement("style");
   style.textContent = `
-  #ennieVideoStudioBtn{width:42px;height:42px;flex:0 0 42px;border:1px solid #ffffff24;border-radius:15px;background:#151515;display:grid;place-items:center;color:#fff}
-  #ennieVideoStudioBtn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  #ennieVideoStudioBtn{width:38px;height:38px;flex:0 0 38px;align-self:center;border:1px solid #ffffff24;border-radius:12px;background:#151515;display:grid;place-items:center;color:#fff;padding:0;margin:0;box-sizing:border-box}
+  #ennieVideoStudioBtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
   #evsOverlay{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.78);backdrop-filter:blur(18px);display:none;align-items:center;justify-content:center;padding:14px}
   #evsOverlay.open{display:flex}
   #evsPanel{width:min(900px,100%);max-height:min(92dvh,900px);overflow:auto;background:#0d0d0d;border:1px solid #ffffff18;border-radius:25px;box-shadow:0 25px 100px #000;padding:20px;color:#f5f5f5;font-family:Inter,Arial,sans-serif}
@@ -46,13 +46,13 @@
   launch.type = "button"; launch.id = "ennieVideoStudioBtn";
   launch.title = "ENNIE VIDEO STUDIO"; launch.setAttribute("aria-label","Открыть видеомонтаж");
   launch.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="3"/><path d="m16 10 5-3v10l-5-3z"/></svg>';
-  attach.insertAdjacentElement("afterend", launch);
+  attach.insertAdjacentElement("afterend", launch);\n  const composer = attach.closest(".composer");\n  if (composer) { composer.style.alignItems = "center"; composer.style.gap = "6px"; }\n  const messageField = document.getElementById("messageInput");\n  if (messageField) { messageField.style.alignSelf = "center"; messageField.style.paddingTop = "8px"; messageField.style.paddingBottom = "8px"; }
 
   const overlay=document.createElement("div"); overlay.id="evsOverlay";
   overlay.innerHTML=`
     <section id="evsPanel" role="dialog" aria-modal="true" aria-label="ENNIE VIDEO STUDIO">
       <header class="evs-head"><div><div class="evs-kicker">ENNIE CREATIVE TOOLS</div><div class="evs-title">VIDEO STUDIO</div></div><button class="evs-close" id="evsClose" aria-label="Закрыть">×</button></header>
-      <p class="evs-sub">Твоя Энни — монтажёр. Добавь исходники, при желании приложи референс и опиши идею хоть парой слов. Подробное техническое задание не требуется.</p>
+      <p class="evs-sub">Создание видео — от короткого клипа до полноценного эдита. Добавь материалы, при желании референс и опиши идею парой слов. Подробное техническое задание не требуется.</p>
       <div class="evs-grid">
         <div class="evs-drop"><strong>Материалы для эдита</strong><span>Видео, фотографии и аудио, из которых Энни соберёт ролик.</span><button type="button" id="evsAddMedia">Добавить материалы</button><input id="evsMediaInput" type="file" accept="video/*,image/*,audio/*" multiple></div>
         <div class="evs-drop"><strong>Видео-референс</strong><span>Покажи пример монтажа. Энни должна будет разобрать его стиль и структуру.</span><button type="button" id="evsAddRef">Загрузить референс</button><input id="evsRefInput" type="file" accept="video/*"></div>
@@ -64,7 +64,7 @@
         <button class="evs-chip active" data-style="На усмотрение Энни">Удиви меня</button><button class="evs-chip" data-style="Динамичный TikTok / velocity edit">Динамичный</button><button class="evs-chip" data-style="Кинематографичный, атмосферный">Киношный</button><button class="evs-chip" data-style="Фонк, резкие акценты и бит-синхронизация">Фонк / бит</button><button class="evs-chip" data-style="Мягкий, эстетичный, плавные переходы">Эстетичный</button><button class="evs-chip" data-style="Мрачный, контрастный, драматичный">Мрачный</button>
       </div>
       <textarea id="evsBrief" placeholder="Пожелание (необязательно): «под этот трек», «главный герой — вот этот парень», «сделай как в референсе, но мощнее»..."></textarea>
-      <div class="evs-footer"><div class="evs-note">Это первая рабочая версия мастерской. Файлы пока выбираются локально в браузере; отправку на анализ, интеллектуальный разбор референса и экспорт MP4 подключим отдельными этапами.</div><button id="evsCreate" type="button">СОЗДАТЬ ПРОЕКТ</button></div>
+      <div class="evs-footer"><div class="evs-note">Это первая рабочая версия мастерской. Файлы пока выбираются локально в браузере; отправку на анализ, интеллектуальный разбор референса и экспорт MP4 подключим отдельными этапами.</div><button id="evsCreate" type="button">СОЗДАТЬ ВИДЕО</button></div>
       <div id="evsStatus" aria-live="polite"></div>
     </section>`;
   document.body.appendChild(overlay);
