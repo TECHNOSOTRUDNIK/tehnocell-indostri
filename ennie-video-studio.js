@@ -388,7 +388,7 @@
       if(!editorReady){
         await new Promise((resolve,reject)=>{
           const script=document.createElement("script");
-          script.src="ennie-video-editor.js?v=26&retry="+Date.now();
+          script.src="ennie-video-editor.js?v=27&retry="+Date.now();
           script.onload=()=>resolve();script.onerror=()=>reject(new Error("Не удалось загрузить файл монтажной мастерской."));
           document.body.appendChild(script);
         }).catch(error=>{window.__ennieVideoEditorLoadError=error.message});
