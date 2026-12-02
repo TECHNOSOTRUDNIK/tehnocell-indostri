@@ -58,7 +58,7 @@
       <div class="eve-layout">
         <section class="eve-card">
           <div class="eve-label">ПРЕДПРОСМОТР</div>
-          <div class="eve-preview"><canvas id="eveCanvas" width="1280" height="720"></canvas><div class="eve-preview-empty" id="eveEmpty">Добавь фото или видео — здесь появится предпросмотр</div></div>
+          <div class="eve-preview"><canvas id="eveCanvas" width="1280" height="720"></canvas><div class="eve-preview-empty" id="eveEmpty">Добавь фото или видео — здесь появится предпросмотр</div></div><div class="eve-controls" style="margin-top:8px"><span class="eve-help">ФОРМАТ КАДРА</span><select id="eveRatio" class="eve-btn" style="margin-left:auto"><option value="auto">Авто</option><option value="landscape">16:9</option><option value="portrait">9:16</option><option value="square">1:1</option></select></div>
           <div class="eve-controls"><button class="eve-btn primary" id="evePlay">ВОСПРОИЗВЕСТИ</button><button class="eve-btn" id="eveStop">СТОП</button><span class="eve-time" id="eveClock">00:00 / 00:00</span></div>
           <div class="eve-progress" id="eveProgress"><i id="eveProgressBar"></i></div>
           <div id="eveStatus" aria-live="polite">Материалы остаются на устройстве. Проект пока не отправляется на сервер.</div>
@@ -88,12 +88,10 @@
   const active=()=>clips[selected]||null;
   function status(s){$("eveStatus").textContent=s}
   function fitCanvas(){
-    const first=clips.find(c=>c.kind!=="audio");
-    let portrait=false;
-    if(first&&first.element&&first.element.videoWidth)portrait=first.element.videoHeight>first.element.videoWidth;
-    else if(first&&first.element&&first.element.naturalWidth)portrait=first.element.naturalHeight>first.element.naturalWidth;
-    canvas.width=portrait?720:1280;canvas.height=portrait?1280:720;
-    drawPlaceholder();
+    const ratio=$("eveRatio")?.value||"auto";const first=clips.find(c=>c.kind!=="audio");
+    let portrait=false,square=false;
+    if(ratio==="portrait")portrait=true;else if(ratio==="square")square=true;else if(ratio==="auto"&&first&&first.element&&first.element.videoWidth)portrait=first.element.videoHeight>first.element.videoWidth;else if(ratio==="auto"&&first&&first.element&&first.element.naturalWidth)portrait=first.element.naturalHeight>first.element.naturalWidth;
+    canvas.width=square?1080:(portrait?720:1280);canvas.height=square?1080:(portrait?1280:720);drawPlaceholder();
   }
   function drawPlaceholder(){ctx.fillStyle="#050505";ctx.fillRect(0,0,canvas.width,canvas.height)}
   function drawMedia(el,alpha=1){
@@ -103,6 +101,18 @@
     const scale=Math.min(canvas.width/w,canvas.height/h),dw=w*scale,dh=h*scale;
     ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,alpha));ctx.drawImage(el,(canvas.width-dw)/2,(canvas.height-dh)/2,dw,dh);ctx.restore();
   }
+  function drawCaption(c,alpha=1){
+    if(!c.caption||!c.caption.trim())return;
+    const scale=canvas.width/1280,fs=Math.max(18,42*scale),maxW=canvas.width*.82,lineH=fs*1.2;
+    ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,alpha));ctx.font="700 "+fs+"px Inter, Arial, sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    const words=c.caption.trim().split(/\\s+/),lines=[];let line="";
+    words.forEach(word=>{const test=line?line+" "+word:word;if(ctx.measureText(test).width>maxW&&line){lines.push(line);line=word}else line=test});if(line)lines.push(line);
+    const height=lines.length*lineH,pad=18*scale;let centerY=c.captionPosition==="top"?canvas.height*.16+height/2:c.captionPosition==="center"?canvas.height*.5:canvas.height*.84-height/2;
+    const widest=Math.min(maxW,Math.max(...lines.map(x=>ctx.measureText(x).width)))+pad*2;
+    ctx.fillStyle="rgba(0,0,0,.48)";ctx.beginPath();const x=(canvas.width-widest)/2,y=centerY-height/2-pad,w=widest,h=height+pad*2,r=12*scale;ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h);ctx.fill();
+    ctx.fillStyle="#fff";lines.forEach((txt,i)=>ctx.fillText(txt,canvas.width/2,centerY+(i-(lines.length-1)/2)*lineH,maxW));ctx.restore();
+  }
+  function drawFrame(c,alpha=1){drawMedia(c.element,alpha);drawCaption(c,alpha)}
   function getAssetElement(asset){
     if(asset.type.startsWith("video/")){const v=document.createElement("video");v.preload="auto";v.playsInline=true;v.muted=true;const ready=new Promise((res,rej)=>{v.onloadedmetadata=()=>res();v.onerror=()=>rej(new Error("Не удалось открыть видео: "+asset.name))});v.src=asset.url;return {kind:"video",element:v,ready}}
     if(asset.type.startsWith("image/")){const im=new Image();const ready=new Promise((res,rej)=>{im.onload=()=>res();im.onerror=()=>rej(new Error("Не удалось открыть изображение: "+asset.name))});im.src=asset.url;return {kind:"image",element:im,ready}}
@@ -115,7 +125,7 @@
     assets.media.forEach((a)=>{
       if(a.type.startsWith("audio/")){audioFiles.push(a);return}
       const item=getAssetElement(a);if(!item)return;
-      clips.push({name:a.name,url:a.url,file:a.file,kind:item.kind,element:item.element,ready:item.ready,start:0,end:item.kind==="image"?3:0,stillDuration:3,transition:"cut",source:a});
+      clips.push({name:a.name,url:a.url,file:a.file,kind:item.kind,element:item.element,ready:item.ready,start:0,end:item.kind==="image"?3:0,stillDuration:3,transition:"cut",caption:"",captionPosition:"bottom",source:a});
     });
     if(!clips.length){status("Добавь хотя бы одно фото или видео. Аудио само по себе не создаёт видеоряд.");return false}
     return true;
@@ -135,7 +145,7 @@
     sel.value=audioChoice;
   }
   function renderTrack(){
-    try{sessionStorage.setItem("ennie_video_studio_timeline",JSON.stringify({clips:clips.map(c=>({name:c.name,kind:c.kind,start:c.start,end:c.end,stillDuration:c.stillDuration,transition:c.transition})),audio:audioChoice}))}catch(_){}
+    try{sessionStorage.setItem("ennie_video_studio_timeline",JSON.stringify({clips:clips.map(c=>({name:c.name,kind:c.kind,start:c.start,end:c.end,stillDuration:c.stillDuration,transition:c.transition,caption:c.caption,captionPosition:c.captionPosition})),audio:audioChoice}))}catch(_){}
     const track=$("eveTrack");track.replaceChildren();
     if(!clips.length){track.textContent="Нет видеофрагментов";return}
     clips.forEach((c,i)=>{
@@ -145,7 +155,7 @@
       else{const v=document.createElement("video");v.src=c.url;v.muted=true;v.preload="metadata";thumb.append(v)}
       const info=document.createElement("div");info.className="eve-clip-info";
       const name=document.createElement("div");name.className="eve-clip-name";name.textContent=(i+1)+". "+c.name;
-      const meta=document.createElement("div");meta.className="eve-clip-meta";meta.textContent=fmt(c.end-c.start)+" · "+(c.transition==="fade"?"FADE":"CUT");
+      const meta=document.createElement("div");meta.className="eve-clip-meta";meta.textContent=fmt(c.end-c.start)+" · "+(c.transition==="fade"?"FADE":"CUT")+(c.caption?" · ТИТР":"");
       const actions=document.createElement("div");actions.className="eve-clip-actions";
       [["↑","up"],["↓","down"],["×","remove"]].forEach(([label,act])=>{const b=document.createElement("button");b.className="eve-mini";b.textContent=label;b.disabled=(act==="up"&&i===0)||(act==="down"&&i===clips.length-1);b.onclick=e=>{e.stopPropagation();if(act==="remove"){clips.splice(i,1);selected=Math.min(selected,clips.length-1)}else{const to=act==="up"?i-1:i+1;[clips[i],clips[to]]=[clips[to],clips[i]];selected=to}renderTrack();renderInspector();fitCanvas()};actions.append(b)});
       info.append(name,meta,actions);card.append(thumb,info);card.onclick=()=>{selected=i;renderTrack();renderInspector();drawClip(c,c.start)};track.append(card);
@@ -158,11 +168,13 @@
     const title=document.createElement("div");title.className="eve-help";title.textContent=c.name;box.append(title);
     if(c.kind==="video"){box.append(field("НАЧАЛО, СЕК.","eveStart",c.start,.1,0,c.end-.1),field("КОНЕЦ, СЕК.","eveEnd",c.end,.1,c.start+.1,c.element.duration))}
     else box.append(field("ДЛИТЕЛЬНОСТЬ ФОТО, СЕК.","eveStill",c.stillDuration,.5,.5,60));
+    const captionWrap=document.createElement("div");captionWrap.className="eve-field";const captionLabel=document.createElement("label");captionLabel.textContent="ТЕКСТ НА ЭКРАНЕ";const captionInput=document.createElement("textarea");captionInput.value=c.caption||"";captionInput.placeholder="Добавить титр или короткую подпись";captionInput.rows=2;captionInput.style.cssText="width:100%;resize:vertical;background:#191919;color:#fff;border:1px solid #ffffff20;border-radius:10px;padding:10px;font:12px/1.4 Inter,Arial,sans-serif";captionInput.oninput=()=>{c.caption=captionInput.value;renderTrack();drawClip(c,c.kind==="video"?c.element.currentTime:c.start)};captionWrap.append(captionLabel,captionInput);box.append(captionWrap);
+    const positionWrap=document.createElement("div");positionWrap.className="eve-field";const positionLabel=document.createElement("label");positionLabel.textContent="РАСПОЛОЖЕНИЕ ТИТРА";const positionSelect=document.createElement("select");positionSelect.innerHTML='<option value="top">Сверху</option><option value="center">По центру</option><option value="bottom">Снизу</option>';positionSelect.value=c.captionPosition||"bottom";positionSelect.onchange=()=>{c.captionPosition=positionSelect.value;drawClip(c,c.kind==="video"?c.element.currentTime:c.start)};positionWrap.append(positionLabel,positionSelect);box.append(positionWrap);
     const wrap=document.createElement("div");wrap.className="eve-field";const label=document.createElement("label");label.textContent="ПЕРЕХОД ФРАГМЕНТА";const select=document.createElement("select");select.innerHTML='<option value="cut">Резкая склейка</option><option value="fade">Плавное затемнение</option>';select.value=c.transition;select.onchange=()=>{c.transition=select.value;renderTrack()};wrap.append(label,select);box.append(wrap);
   }
   function drawClip(c,time){
-    if(c.kind==="video"){try{if(Math.abs(c.element.currentTime-time)>.12)c.element.currentTime=time;drawMedia(c.element)}catch(e){drawPlaceholder()}}
-    else drawMedia(c.element);
+    if(c.kind==="video"){try{if(Math.abs(c.element.currentTime-time)>.12)c.element.currentTime=time;drawFrame(c,1)}catch(e){drawPlaceholder()}}
+    else drawFrame(c,1);
   }
   async function wait(ms){return new Promise(r=>setTimeout(r,ms))}
   async function playPreview(){
@@ -179,7 +191,7 @@
         while(token===previewToken&&(performance.now()-started)/1000<len){
           const t=(performance.now()-started)/1000;
           let alpha=1;if(c.transition==="fade")alpha=Math.min(1,t/.35,(len-t)/.35);
-          drawMedia(c.element,Math.max(0,alpha));
+          drawFrame(c,Math.max(0,alpha));
           $("eveClock").textContent=fmt(elapsed+t)+" / "+fmt(duration());
           await new Promise(requestAnimationFrame);
         }
@@ -269,6 +281,6 @@
   originalClick();
   $("eveBack").onclick=()=>{stopPreview();if(rendering){stopRequested=true;status("Останавливаю экспорт…");return}root.classList.remove("open");document.body.style.overflow="hidden"};
   $("evePlay").onclick=playPreview;$("eveStop").onclick=stopPreview;$("eveExport").onclick=exportVideo;
-  $("eveAudio").onchange=e=>{audioChoice=e.target.value};
+  $("eveAudio").onchange=e=>{audioChoice=e.target.value};$("eveRatio").onchange=()=>{fitCanvas();if(active())drawClip(active(),active().kind==="video"?active().element.currentTime:active().start)};
   window.ennieVideoEditor={open:()=>{if(buildTimeline()){root.classList.add("open");prepare()}},close:()=>{stopPreview();root.classList.remove("open")}};
 })();
