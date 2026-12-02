@@ -91,7 +91,7 @@
     list.forEach((file,index)=>{
       const card=document.createElement("div");card.className="evs-asset";
       const remove=document.createElement("button");remove.className="evs-remove";remove.textContent="×";remove.setAttribute("aria-label","Удалить файл");
-      remove.onclick=()=>{URL.revokeObjectURL(file.url);list.splice(index,1);render(list,container,kind)};
+      remove.onclick=()=>{URL.revokeObjectURL(file.url);list.splice(index,1);if(kind==="ref"){referenceAnalysis=null;$id("evsAnalysis").classList.remove("visible");$id("evsAnalysis").textContent=""}render(list,container,kind)};
       if(file.type.startsWith("image/")){const img=document.createElement("img");img.src=file.url;card.append(img)}
       else if(file.type.startsWith("video/")){const v=document.createElement("video");v.src=file.url;v.muted=true;v.playsInline=true;v.preload="metadata";card.append(v)}
       else{const audio=document.createElement("div");audio.style.cssText="height:76px;display:grid;place-items:center;color:#aaa;font-size:22px";audio.textContent="♫";card.append(audio)}
@@ -100,6 +100,7 @@
   }
   function addFiles(input,list,container,kind){
     const incoming=[...input.files];
+    if(kind==="ref"&&incoming.length){referenceAnalysis=null;$id("evsAnalysis").classList.remove("visible");$id("evsAnalysis").textContent="";}
     for(const f of incoming){
       if(kind==="ref"&& !f.type.startsWith("video/"))continue;
       if(kind==="media"&& !/^(video|image|audio)\//.test(f.type))continue;
@@ -127,8 +128,7 @@
       const points=[0.16,0.5,0.84].map(p=>Math.min(Math.max(video.duration*p,0.1),Math.max(0.1,video.duration-0.1)));
       const frames=[];
       for(let i=0;i<points.length;i++){
-        video.currentTime=points[i];
-        await waitFor(video,"seeked");
+        await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{cleanup();reject(new Error("Не удалось перейти к кадру референса."))},12000);const cleanup=()=>{clearTimeout(timer);video.removeEventListener("seeked",done);video.removeEventListener("error",fail)};const done=()=>{cleanup();resolve()};const fail=()=>{cleanup();reject(new Error("Ошибка чтения кадра референса."))};video.addEventListener("seeked",done,{once:true});video.addEventListener("error",fail,{once:true});video.currentTime=points[i]});
         const scale=Math.min(1,960/Math.max(video.videoWidth,video.videoHeight));
         const canvas=document.createElement("canvas");
         canvas.width=Math.max(1,Math.round(video.videoWidth*scale));
