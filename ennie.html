@@ -1469,17 +1469,6 @@ input, textarea, [contenteditable="true"], [role="textbox"] {
           <span class="switch-slider"></span>
         </label>
       </div>
-      <div class="setting-row">
-        <div>
-          <div class="setting-name">Фоновое пробуждение</div>
-          <div class="setting-description" id="wakeWordDescription">Скажи «Энни, помоги» — ENNIE услышит тебя и примет команду, даже если открыт другой экран.</div>
-        </div>
-        <label class="switch">
-          <input type="checkbox" id="wakeWordToggle">
-          <span class="switch-slider"></span>
-        </label>
-      </div>
-
     </div>
 
 
@@ -1811,32 +1800,6 @@ $("#voiceOutputToggle").addEventListener("change", (event) => {
 });
 
 
-const wakeWordToggle = $("#wakeWordToggle");
-const wakeWordDescription = $("#wakeWordDescription");
-const nativeWakeAvailable = !!(window.EnnieNative &&
-  typeof window.EnnieNative.setWakeWordEnabled === "function" &&
-  typeof window.EnnieNative.isWakeWordEnabled === "function");
-if (wakeWordToggle) {
-  wakeWordToggle.disabled = !nativeWakeAvailable;
-  if (nativeWakeAvailable) {
-    try { wakeWordToggle.checked = window.EnnieNative.isWakeWordEnabled(); } catch (_) {}
-  } else if (wakeWordDescription) {
-    wakeWordDescription.textContent = "Фоновое пробуждение доступно в приложении ENNIE для Android.";
-  }
-  wakeWordToggle.addEventListener("change", event => {
-    if (!nativeWakeAvailable) { event.target.checked = false; return; }
-    try {
-      window.EnnieNative.setWakeWordEnabled(event.target.checked);
-      showToast(event.target.checked
-        ? "Запрашиваю разрешения для фонового пробуждения…"
-        : "Фоновое пробуждение выключено.", "success");
-    } catch (error) {
-      event.target.checked = false;
-      showError("Не удалось изменить режим пробуждения. Открой ENNIE ещё раз.");
-    }
-  });
-}
-
 
 /* ==========================================
    ОКНО ВИДЖЕТОВ
@@ -2102,17 +2065,52 @@ function addMessage(role, text, imageUrl = null) {
 
   const content = document.createElement("div");
   content.className = "message-text";
-  const visibleText = role === "assistant" ? getEnnieVisibleText(text) : String(text || "").split("[ENNIE_IMAGE_CONTEXT]")[0].trim();
+
+  // Метаданные изображения хранятся вместе с сообщением для передачи
+  // ENNIE, но никогда не должны показываться пользователю как обычный текст.
+  const rawText = String(text || "");
+  const imageMatch = rawText.match(/\[IMAGE\s*:?\s*(\{[\s\S]*?\})\s*\]/i);
+  let imageMeta = null;
+  if (imageMatch) {
+    try {
+      imageMeta = JSON.parse(imageMatch[1]);
+    } catch (error) {
+      console.warn("ENNIE: не удалось разобрать вложение изображения:", error);
+    }
+  }
+
+  const visibleText = rawText
+    .split("[ENNIE_IMAGE_CONTEXT]")[0]
+    .replace(imageMatch?.[0] || "", "")
+    .trim();
   if (role === "assistant") renderEnnieVision(content, text); else content.textContent = visibleText;
 
   if (role === "assistant") body.append(author);
 
-  if (imageUrl) {
+  const renderAttachedImage = (url, altText = "Прикреплённое изображение") => {
+    if (!url) return;
     const image = document.createElement("img");
     image.className = "message-image";
-    image.src = imageUrl;
-    image.alt = "Прикреплённое изображение";
-    body.append(image);
+    image.src = url;
+    image.alt = altText;
+    image.loading = "lazy";
+    image.onerror = () => image.remove();
+    body.insertBefore(image, content);
+  };
+
+  if (imageUrl) {
+    renderAttachedImage(imageUrl);
+  } else if (imageMeta?.path) {
+    // Старые сообщения восстанавливаем по пути из приватного Storage,
+    // создавая короткоживущую ссылку для текущего просмотра.
+    supabaseClient.storage
+      .from(IMAGE_BUCKET)
+      .createSignedUrl(imageMeta.path, 60 * 60)
+      .then(({ data, error }) => {
+        if (error) throw error;
+        renderAttachedImage(data?.signedUrl, imageMeta.name || "Прикреплённое изображение");
+      })
+      .catch(error => console.warn("ENNIE: не удалось загрузить изображение из истории:", error));
   }
 
   body.append(content);
@@ -2409,8 +2407,8 @@ async function loadChats() {
       .order("updated_at", { ascending: false });
 
     if (error) throw error;
-    // A late response from the previous account must not repaint this account's history.
-    if (currentUser?.id !== ownerId) return;
+    // A slow response from a previous account must never repaint the new account's history.
+    if (currentUser?.id !== ownerId || history !== $("#chatHistory")) return;
 
     history.replaceChildren();
 
@@ -2527,6 +2525,7 @@ async function openChat(chatId) {
       .order("created_at", { ascending: true });
 
     if (error) throw error;
+    // Re-check after the second network request as well: account may have changed mid-load.
     if (currentUser?.id !== ownerId) return;
 
     currentChatId = chatId;
@@ -2993,7 +2992,10 @@ async function sendMessage() {
       );
     }
 
-    if (currentUser?.id !== requestUserId) return;
+    if (currentUser?.id !== requestUserId) {
+      // Never show or save a late answer in another account's session.
+      return;
+    }
     if (!result) {
       throw new Error("Сервер ENNIE вернул пустой ответ.");
     }
@@ -3196,11 +3198,52 @@ $("#logoutBtn").addEventListener("click", () => {
 
 supabaseClient.auth.onAuthStateChange((event, session) => {
   if (event === "SIGNED_OUT") {
+    // Не оставляем на экране переписку предыдущего аккаунта.
     currentUser = null;
+    currentChatId = null;
+    currentChatTitle = "Новый диалог";
+    currentMessages = [];
+    attachedImage = null;
+    attachedTextFile = null;
+    messages.replaceChildren();
+    $("#chatHistory").replaceChildren();
+    $("#chatHistory").innerHTML =
+      '<div class="history-empty">Войди в TEHNOCELL ID, чтобы открыть свои диалоги</div>';
+    $("#attachmentPreview").replaceChildren();
+    showWelcome();
+    return;
   }
 
   if (event === "SIGNED_IN" && session?.user) {
+    const nextUserId = session.user.id;
+    const previousUserId = currentUser?.id || null;
+
+    // При смене аккаунта полностью сбрасываем локальный контекст.
+    // Иначе сообщения прошлого пользователя могут остаться на экране
+    // и попасть в следующий запрос к ENNIE.
+    if (previousUserId !== nextUserId) {
+      currentChatId = null;
+      currentChatTitle = "Новый диалог";
+      currentMessages = [];
+      attachedImage = null;
+      attachedTextFile = null;
+      messages.replaceChildren();
+      $("#chatHistory").replaceChildren();
+      $("#attachmentPreview").replaceChildren();
+      showWelcome();
+    }
+
     currentUser = session.user;
+
+    // Не выполняем запросы Supabase непосредственно внутри auth callback:
+    // обновляем профиль и историю после завершения auth-события.
+    if (previousUserId !== nextUserId) {
+      setTimeout(() => {
+        if (currentUser?.id === nextUserId) {
+          initializeEnnie();
+        }
+      }, 0);
+    }
   }
 });
 
@@ -4706,35 +4749,113 @@ function splitVoiceText(text, maxLength = 240) {
 function playEnnieAudio(blob, token) {
   return new Promise((resolve, reject) => {
     if (token !== voiceRunToken) return resolve();
+
     const url = URL.createObjectURL(blob);
-    const audio = new Audio(url);
+    const audio = new Audio();
+    audio.preload = "auto";
+    audio.playsInline = true;
+    audio.setAttribute("playsinline", "");
+    audio.src = url;
+
     activeEnnieAudio = audio;
     activeEnnieAudioUrl = url;
+
     let finished = false;
+    let lastProgressAt = Date.now();
+    let lastTime = 0;
+    let progressTimer = null;
+    let hardTimer = null;
+
     const finish = (error) => {
       if (finished) return;
       finished = true;
+      if (progressTimer) clearInterval(progressTimer);
+      if (hardTimer) clearTimeout(hardTimer);
+
+      audio.onplay = null;
+      audio.onplaying = null;
+      audio.ontimeupdate = null;
       audio.onended = null;
       audio.onerror = null;
+      audio.onstalled = null;
+      audio.onabort = null;
+
       if (activeEnnieAudio === audio) {
         activeEnnieAudio = null;
         activeEnnieAudioUrl = null;
         activeEnnieAudioResolve = null;
       }
+
+      try { audio.pause(); } catch (_) {}
+      audio.removeAttribute("src");
+      try { audio.load(); } catch (_) {}
       URL.revokeObjectURL(url);
       document.body.classList.remove("speaking");
+
       if (error) reject(error);
       else resolve();
     };
+
     activeEnnieAudioResolve = () => finish();
+
+    const markProgress = () => {
+      const current = Number(audio.currentTime) || 0;
+      if (current > lastTime + 0.06) {
+        lastTime = current;
+        lastProgressAt = Date.now();
+      }
+    };
+
     audio.onplay = () => {
       if (token === voiceRunToken) document.body.classList.add("speaking");
     };
-    audio.onended = () => finish();
+    audio.onplaying = () => {
+      lastProgressAt = Date.now();
+      lastTime = Number(audio.currentTime) || 0;
+      if (token === voiceRunToken) document.body.classList.add("speaking");
+    };
+    audio.ontimeupdate = markProgress;
+    audio.onended = () => {
+      const duration = Number(audio.duration);
+      const current = Number(audio.currentTime) || 0;
+      const tolerance = Math.max(0.65, Number.isFinite(duration) ? duration * 0.035 : 0.65);
+      if (Number.isFinite(duration) && duration > 1 && current < duration - tolerance) {
+        finish(new Error("Воспроизведение аудио оборвалось раньше конца фрагмента."));
+      } else {
+        finish();
+      }
+    };
     audio.onerror = () => finish(new Error("Не удалось воспроизвести голос ENNIE."));
+    audio.onabort = () => {
+      if (token === voiceRunToken) finish(new Error("Воспроизведение голоса было прервано."));
+      else finish();
+    };
+    audio.onstalled = () => {
+      // Не завершаем сразу: Android WebView иногда кратковременно сообщает stalled.
+      markProgress();
+    };
+
+    progressTimer = setInterval(() => {
+      if (finished || token !== voiceRunToken) return finish();
+      if (voicePaused || audio.paused) {
+        lastProgressAt = Date.now();
+        lastTime = Number(audio.currentTime) || 0;
+        return;
+      }
+      markProgress();
+      if (Date.now() - lastProgressAt > 25000) {
+        finish(new Error("Голос ENNIE перестал воспроизводиться до конца фрагмента."));
+      }
+    }, 1200);
+
+    // Не даём очереди зависнуть, если WebView не прислал ended/error.
+    hardTimer = setTimeout(() => {
+      finish(new Error("Истекло время воспроизведения фрагмента ENNIE."));
+    }, 180000);
+
     audio.play().then(() => {
       if (voicePaused) audio.pause();
-    }).catch(finish);
+    }).catch(error => finish(error));
   });
 }
 
@@ -4814,18 +4935,16 @@ async function speakText(text, messageElement = null, force = false) {
     const accessToken = sessionData.session?.access_token;
     if (!accessToken) throw new Error("Нет активной сессии TEHNOCELL ID.");
 
-    // Короткие фрагменты надёжнее генерируются и воспроизводятся на Android WebView.
-    const chunks = splitVoiceText(cleanText, 220);
-    for (let index = 0; index < chunks.length; index++) {
-      if (token !== voiceRunToken) return;
-      if (!(await waitForVoiceResume(token))) return;
-      let played = false;
+    // Генерируем следующий фрагмент, пока текущий звучит: пауза между частями
+    // теперь зависит только от остатка генерации, а не от полного запроса.
+    const chunks = splitVoiceText(cleanText, 360);
+    const requestChunkAudio = async (chunkIndex) => {
       let lastError = null;
-
-      for (let attempt = 0; attempt < 2 && !played; attempt++) {
-        if (token !== voiceRunToken) return;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (token !== voiceRunToken) return { blob: null, error: null };
         try {
-          voiceAbortController = new AbortController();
+          const controller = new AbortController();
+          voiceAbortController = controller;
           const response = await fetch(SUPABASE_URL + "/functions/v1/ennie-voice", {
             method: "POST",
             headers: {
@@ -4833,11 +4952,11 @@ async function speakText(text, messageElement = null, force = false) {
               "apikey": SUPABASE_ANON_KEY,
               "Authorization": "Bearer " + accessToken
             },
-            body: JSON.stringify({ text: chunks[index] }),
-            signal: voiceAbortController.signal
+            body: JSON.stringify({ text: chunks[chunkIndex] }),
+            signal: controller.signal
           });
-          voiceAbortController = null;
-          if (token !== voiceRunToken) return;
+          if (voiceAbortController === controller) voiceAbortController = null;
+          if (token !== voiceRunToken) return { blob: null, error: null };
           if (!response.ok) {
             let message = "Голосовой сервер вернул ошибку " + response.status;
             try {
@@ -4846,23 +4965,49 @@ async function speakText(text, messageElement = null, force = false) {
             } catch (_) {}
             throw new Error(message);
           }
-          const audioBlob = await response.blob();
-          if (!audioBlob.size) throw new Error("Голосовой сервер вернул пустое аудио.");
+          const blob = await response.blob();
+          if (!blob.size) throw new Error("Голосовой сервер вернул пустое аудио.");
+          return { blob, error: null };
+        } catch (error) {
+          if (voiceAbortController) voiceAbortController = null;
+          if (token !== voiceRunToken || error?.name === "AbortError") return { blob: null, error };
+          lastError = error;
+          if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 250));
+        }
+      }
+      return { blob: null, error: lastError };
+    };
+
+    let audioPromise = chunks.length ? requestChunkAudio(0) : null;
+    for (let index = 0; index < chunks.length; index++) {
+      if (token !== voiceRunToken) return;
+      if (!(await waitForVoiceResume(token))) return;
+
+      const audioResult = await audioPromise;
+      if (token !== voiceRunToken) return;
+
+      // Запускаем синтез следующей части сразу после получения текущей.
+      // Пока ENNIE произносит эту часть, сервер уже готовит следующую.
+      audioPromise = index + 1 < chunks.length
+        ? requestChunkAudio(index + 1)
+        : null;
+
+      let played = false;
+      if (audioResult?.blob) {
+        try {
           if (!(await waitForVoiceResume(token))) return;
-          await playEnnieAudio(audioBlob, token);
+          await playEnnieAudio(audioResult.blob, token);
           played = true;
         } catch (error) {
-          voiceAbortController = null;
           if (token !== voiceRunToken || error?.name === "AbortError") return;
-          lastError = error;
-          if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 350));
+          console.warn("ENNIE voice playback fallback:", error);
         }
       }
 
-      // Если один фрагмент не сгенерировался, озвучиваем только его системным голосом
-      // и продолжаем очередь, а не теряем оставшуюся часть сообщения.
+      // Если генерация или воспроизведение части не удались — озвучиваем её
+      // системным голосом и не прерываем остальные части ответа.
       if (!played) {
-        console.warn("ENNIE voice chunk fallback:", lastError);
+        console.warn("ENNIE voice chunk fallback:", audioResult?.error);
         try {
           await speakWithBrowser(chunks[index], token);
         } catch (fallbackError) {
