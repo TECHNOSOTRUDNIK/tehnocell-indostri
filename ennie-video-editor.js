@@ -165,7 +165,7 @@
 
   const canvas=$("eveCanvas"),ctx=canvas.getContext("2d");
   let clips=[],audioFiles=[],overlayAssets=[],selected=-1,playing=false,rendering=false,stopRequested=false,previewToken=0,previewMedia=[];
-  let audioChoice="",lastBlobUrl=null,beatTimes=[],beatInterval=0,beatPhase=0;
+  let audioChoice="",audioGain=.85,lastBlobUrl=null,beatTimes=[],beatInterval=0,beatPhase=0;
   const fmt=t=>{t=Math.max(0,Number(t)||0);const m=Math.floor(t/60),s=Math.floor(t%60);return String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")};
   const clipSpeed=c=>Math.max(.25,Math.min(3,((Number(c.speedFrom)||1)+(Number(c.speedTo)||1))/2));
   const clipDuration=c=>Math.max(.1,c.end-c.start)/(c.kind==="video"?clipSpeed(c):1);
@@ -377,7 +377,7 @@
     if(playing||rendering)return;playing=true;const token=++previewToken;$("evePlay").disabled=true;
     const aud=audioChoice!==""?audioFiles[Number(audioChoice)]:null;
     let sound=null;
-    if(aud){sound=new Audio(aud.url);sound.volume=1;sound.play().catch(()=>{});}
+    if(aud){sound=new Audio(aud.url);sound.volume=audioGain;sound.loop=true;sound.play().catch(()=>{});}
     let elapsed=0;
     try{
       for(let i=0;i<clips.length&&token===previewToken;i++){
@@ -420,8 +420,8 @@
       const audioTrack=audioChoice!==""?audioFiles[Number(audioChoice)]:null;
       if(audioTrack&&window.AudioContext){
         audioCtx=new AudioContext();const dest=audioCtx.createMediaStreamDestination();
-        audioEl=new Audio(audioTrack.url);audioEl.loop=false;audioEl.volume=1;
-        const source=audioCtx.createMediaElementSource(audioEl);source.connect(dest);
+        audioEl=new Audio(audioTrack.url);audioEl.loop=true;audioEl.volume=1;
+        const source=audioCtx.createMediaElementSource(audioEl),gain=audioCtx.createGain();gain.gain.value=audioGain;source.connect(gain);gain.connect(dest);
         dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
         await audioCtx.resume();
       }
@@ -518,9 +518,15 @@
         c.transition=["fade","flash","zoom","glitch","wipe"].includes(scene?.transition)?scene.transition:(i>0&&plan.pace!=="fast"?"fade":"cut");
         c.speedFrom=Math.max(.25,Math.min(3,Number(scene?.speedFrom)||1));c.speedTo=Math.max(.25,Math.min(3,Number(scene?.speedTo)||c.speedFrom));
         c.effect=["zoom","shake","flash","glitch","cinematic","velocity","blur","mono","warm","cold","contrast","soft","vhs","glow","rgb","motionblur"].includes(scene?.effect)?scene.effect:(plan.pace==="fast"?(i%4===0?"glitch":i%4===1?"zoom":i%4===2?"flash":"shake"):(i%3===0?"cinematic":i%3===1?"zoom":"none"));
-        c.caption=typeof scene?.caption==="string"?scene.caption.slice(0,90):"";
+        c.caption=typeof scene?.caption==="string"?scene.caption.slice(0,90):"";c.captionPosition=["top","center","bottom"].includes(scene?.captionPosition)?scene.captionPosition:"bottom";c.effectIntensity=Math.max(0,Math.min(1,Number(scene?.effectIntensity)||.65));
       });
-      if(audioFiles.length){audioChoice="0";$("eveAudio").value="0"}
+      if(audioFiles.length){
+        const wanted=String(plan.musicFile||"").trim().toLowerCase();
+        let chosen=audioFiles.findIndex(a=>a.name.toLowerCase()===wanted);
+        if(chosen<0)chosen=0;
+        audioChoice=String(chosen);$("eveAudio").value=audioChoice;
+        audioGain=Math.max(.1,Math.min(1,Number(plan.musicGain)||.85));
+      }
       selected=0;renderTrack();renderInspector();fitCanvas();drawClip(clips[0],clips[0].start);updateSeek(0);
       status("Энни-режиссёр собрала "+clips.length+" сцен: "+(plan.concept||"автоматический монтаж")+". "+(plan.musicDirection||""));
       return;
