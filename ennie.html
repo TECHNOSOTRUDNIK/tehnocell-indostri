@@ -474,6 +474,56 @@ button:focus-visible {
     border:1px solid var(--border);
 }
 
+
+/* ENNIE KITCHEN */
+.ennie-recipe{width:min(100%,690px);margin:8px 0 12px;border:1px solid #303030;border-radius:22px;overflow:hidden;background:linear-gradient(145deg,#171717,#101010 68%);box-shadow:0 18px 55px rgba(0,0,0,.22);color:#f5f5f5}
+.ennie-recipe-hero{position:relative;min-height:210px;max-height:360px;aspect-ratio:16/10;background:linear-gradient(135deg,#292929,#111);overflow:hidden}
+.ennie-recipe-hero img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;display:block}
+.ennie-recipe-hero:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(180deg,transparent,rgba(0,0,0,.68));pointer-events:none}
+.ennie-recipe-hero-label{position:absolute;z-index:1;left:17px;top:16px;padding:7px 10px;border:1px solid rgba(255,255,255,.22);border-radius:30px;background:rgba(0,0,0,.48);backdrop-filter:blur(12px);font-size:9px;letter-spacing:.15em;font-weight:700}
+.ennie-recipe-hero-caption{position:absolute;z-index:1;left:20px;right:20px;bottom:18px;font-size:11px;color:rgba(255,255,255,.8)}
+.ennie-recipe-main{padding:21px}
+.ennie-recipe-kicker{font-size:9px;letter-spacing:.2em;color:#999;font-weight:700;margin-bottom:9px}
+.ennie-recipe-title{font-size:clamp(22px,5vw,30px);line-height:1.12;letter-spacing:-.035em;font-weight:750;margin:0 0 9px}
+.ennie-recipe-subtitle{font-size:13px;line-height:1.6;color:#aaa;margin:0 0 18px}
+.ennie-recipe-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 23px}
+.ennie-recipe-stat{padding:11px 10px;border:1px solid #2b2b2b;border-radius:13px;background:#1b1b1b;min-width:0}
+.ennie-recipe-stat strong{display:block;font-size:14px;line-height:1.3;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ennie-recipe-stat span{display:block;font-size:9px;color:#888;letter-spacing:.08em;text-transform:uppercase}
+.ennie-recipe-section{margin-top:21px}
+.ennie-recipe-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.ennie-recipe-section-title{font-size:16px;font-weight:700;letter-spacing:-.02em}
+.ennie-recipe-section-note{font-size:10px;color:#858585}
+.ennie-recipe-ingredients{display:grid;gap:7px}
+.ennie-recipe-ingredient{display:flex;align-items:center;gap:11px;padding:10px 11px;border:1px solid #292929;border-radius:12px;background:rgba(255,255,255,.025);font-size:12px;line-height:1.4;transition:opacity .2s,border-color .2s}
+.ennie-recipe-ingredient input{appearance:none;width:17px;height:17px;min-width:17px;border:1px solid #666;border-radius:5px;background:#111;margin:0;display:grid;place-items:center}
+.ennie-recipe-ingredient input:checked{background:#f2f2f2;border-color:#f2f2f2}
+.ennie-recipe-ingredient input:checked:after{content:"✓";font-size:12px;color:#111;font-weight:800}
+.ennie-recipe-ingredient:has(input:checked){opacity:.48;text-decoration:line-through}
+.ennie-recipe-ingredient strong{margin-left:auto;color:#aaa;font-size:11px;font-weight:600;text-align:right}
+.ennie-recipe-steps{display:grid;gap:9px}
+.ennie-recipe-step{display:grid;grid-template-columns:31px minmax(0,1fr);gap:11px;padding:13px;border:1px solid #292929;border-radius:14px;background:rgba(255,255,255,.025)}
+.ennie-recipe-step-number{width:29px;height:29px;border:1px solid #444;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#ddd}
+.ennie-recipe-step h4{margin:2px 0 5px;font-size:13px}
+.ennie-recipe-step p{margin:0;color:#aaa;font-size:12px;line-height:1.65;white-space:pre-wrap}
+.ennie-recipe-step-time{display:inline-block;margin-top:7px;color:#888;font-size:10px}
+.ennie-recipe-tip{margin-top:16px;padding:13px 14px;border-left:2px solid #aaa;border-radius:0 12px 12px 0;background:#1c1c1c;color:#aaa;font-size:11px;line-height:1.6}
+.ennie-recipe-actions{display:flex;gap:9px;margin-top:20px}
+.ennie-recipe-start{flex:1;min-height:45px;border:0;border-radius:12px;background:#f2f2f2;color:#111;font-size:12px;font-weight:750;cursor:pointer;transition:transform .2s,opacity .2s}
+.ennie-recipe-start:active{transform:scale(.98)}
+.ennie-recipe-secondary{min-height:45px;padding:0 14px;border:1px solid #393939;border-radius:12px;background:#202020;color:#eee;font-size:11px;cursor:pointer}
+.ennie-recipe-cook{margin-top:14px;padding:16px;border:1px solid #3b3b3b;border-radius:16px;background:#1b1b1b}
+.ennie-recipe-cook[hidden]{display:none}
+.ennie-recipe-progress{height:3px;background:#393939;border-radius:8px;overflow:hidden;margin:12px 0 17px}
+.ennie-recipe-progress span{display:block;height:100%;width:0;background:#eee;transition:width .25s}
+.ennie-recipe-cook-step{font-size:13px;line-height:1.7;color:#ddd;min-height:72px;white-space:pre-wrap}
+.ennie-recipe-cook-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.ennie-recipe-cook-controls button{border:1px solid #444;background:#242424;color:#eee;border-radius:10px;padding:9px 13px;font-size:11px}
+.ennie-recipe-cook-controls button:disabled{opacity:.35}
+.ennie-recipe-source{margin-top:12px;font-size:9px;color:#777;line-height:1.5}
+@media(max-width:560px){.ennie-recipe{border-radius:18px}.ennie-recipe-main{padding:16px}.ennie-recipe-hero{min-height:190px}.ennie-recipe-stats{gap:6px}.ennie-recipe-stat{padding:9px 7px}.ennie-recipe-stat strong{font-size:12px}.ennie-recipe-stat span{font-size:8px}.ennie-recipe-actions{flex-direction:column}.ennie-recipe-secondary{width:100%}}
+@media(prefers-reduced-motion:reduce){.ennie-recipe *{transition:none!important}}
+
 .message-content {
     max-width:min(85%,650px);
     font-size:14px;
@@ -2004,13 +2054,73 @@ function extractEnnieVision(rawText) {
   const visibleText = source.replace(match[0], "").replace(/<ENNIE_STATE>[\s\S]*$/i, "").split("[ENNIE_IMAGE_CONTEXT]")[0].trim();
   return { data, visibleText, hasVision: true };
 }
+function extractEnnieRecipe(rawText) {
+  const source=String(rawText||"");
+  const match=source.match(/<ENNIE_RECIPE>\s*([\s\S]*?)\s*<\/ENNIE_RECIPE>/i);
+  if(!match)return {data:null,visibleText:source};
+  let data=null;
+  try{data=JSON.parse(match[1].trim());if(!data||typeof data!=="object"||!Array.isArray(data.ingredients)||!Array.isArray(data.steps)||!data.name)data=null;}catch(_){}
+  return {data,visibleText:(source.slice(0,match.index)+source.slice(match.index+match[0].length)).trim()};
+}
 function getEnnieVisibleText(rawText) {
-  const parsed = extractEnnieVision(rawText);
+  const recipe=extractEnnieRecipe(rawText);
+  const parsed = extractEnnieVision(recipe.visibleText);
   if (!parsed.hasVision || !parsed.data) return parsed.visibleText || (parsed.hasVision ? "Не удалось отобразить визуальный ответ. Попробуй повторить запрос." : "");
   const d = parsed.data;
   return [parsed.visibleText,d.intro,d.text,d.verdict?.reason].filter(v=>typeof v==="string"&&v.trim()).map(v=>v.trim()).join("\n\n").slice(0,5000);
 }
+function renderEnnieRecipe(contentElement,rawText){
+  const parsed=extractEnnieRecipe(rawText);if(!parsed.data)return false;
+  const d=parsed.data,safe=(v,max=500)=>String(v??"").slice(0,max);
+  const root=document.createElement("section");root.className="ennie-recipe";
+  const hero=document.createElement("div");hero.className="ennie-recipe-hero";
+  const query=safe(d.image_query||d.name,100).replace(/[<>]/g,"");
+  const imageUrl=typeof d.image_url==="string"&&/^https:\/\/(images\.unsplash\.com|images\.pexels\.com|images\.wikimedia\.org|upload\.wikimedia\.org)\//i.test(d.image_url)
+    ?d.image_url:"https://loremflickr.com/1200/750/"+encodeURIComponent(query.replace(/\s+/g,","));
+  const img=document.createElement("img");img.src=imageUrl;img.alt=safe(d.image_alt||d.name,120);img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.onerror=()=>{img.remove();hero.classList.add("ennie-recipe-no-photo");};
+  const badge=document.createElement("div");badge.className="ennie-recipe-hero-label";badge.textContent="ENNIE KITCHEN";
+  const caption=document.createElement("div");caption.className="ennie-recipe-hero-caption";caption.textContent="Визуальная иллюстрация блюда";
+  hero.append(img,badge,caption);
+  const main=document.createElement("div");main.className="ennie-recipe-main";
+  const kicker=document.createElement("div");kicker.className="ennie-recipe-kicker";kicker.textContent="РЕЦЕПТ ОТ ENNIE";
+  const title=document.createElement("h2");title.className="ennie-recipe-title";title.textContent=safe(d.name,100);
+  const subtitle=document.createElement("p");subtitle.className="ennie-recipe-subtitle";subtitle.textContent=safe(d.description,280);
+  const stats=document.createElement("div");stats.className="ennie-recipe-stats";
+  [[safe(d.time||"—",30),"ВРЕМЯ"],[safe(d.servings||"—",30),"ПОРЦИИ"],[safe(d.difficulty||"Средняя",30),"СЛОЖНОСТЬ"]].forEach(([v,l])=>{const el=document.createElement("div");el.className="ennie-recipe-stat";const strong=document.createElement("strong"),span=document.createElement("span");strong.textContent=v;span.textContent=l;el.append(strong,span);stats.append(el);});
+  const ingredientSection=document.createElement("section");ingredientSection.className="ennie-recipe-section";
+  const ih=document.createElement("div");ih.className="ennie-recipe-section-head";const it=document.createElement("div");it.className="ennie-recipe-section-title";it.textContent="Что понадобится";const inote=document.createElement("div");inote.className="ennie-recipe-section-note";inote.textContent=d.ingredients.length+" позиций";ih.append(it,inote);
+  const ingredients=document.createElement("div");ingredients.className="ennie-recipe-ingredients";
+  d.ingredients.slice(0,35).forEach(item=>{const row=document.createElement("label");row.className="ennie-recipe-ingredient";const check=document.createElement("input");check.type="checkbox";const name=document.createElement("span");name.textContent=safe(item.name||item,120);const amount=document.createElement("strong");amount.textContent=safe(item.amount||"",50);row.append(check,name,amount);ingredients.append(row);});
+  ingredientSection.append(ih,ingredients);
+  const stepSection=document.createElement("section");stepSection.className="ennie-recipe-section";const sh=document.createElement("div");sh.className="ennie-recipe-section-head";const st=document.createElement("div");st.className="ennie-recipe-section-title";st.textContent="Приготовление";const sn=document.createElement("div");sn.className="ennie-recipe-section-note";sn.textContent=d.steps.length+" этапов";sh.append(st,sn);
+  const steps=document.createElement("div");steps.className="ennie-recipe-steps";
+  d.steps.slice(0,24).forEach((item,index)=>{const row=document.createElement("article");row.className="ennie-recipe-step";const num=document.createElement("div");num.className="ennie-recipe-step-number";num.textContent=String(index+1).padStart(2,"0");const body=document.createElement("div");const h=document.createElement("h4");h.textContent=safe(item.title||("Этап "+(index+1)),100);const p=document.createElement("p");p.textContent=safe(item.description||item,1000);body.append(h,p);if(item.duration){const t=document.createElement("span");t.className="ennie-recipe-step-time";t.textContent="Время: "+safe(item.duration,40);body.append(t);}row.append(num,body);steps.append(row);});
+  stepSection.append(sh,steps);
+  main.append(kicker,title,subtitle,stats,ingredientSection,stepSection);
+  if(d.tip){const tip=document.createElement("div");tip.className="ennie-recipe-tip";tip.textContent="СОВЕТ ENNIE · "+safe(d.tip,500);main.append(tip);}
+  const actions=document.createElement("div");actions.className="ennie-recipe-actions";
+  const start=document.createElement("button");start.type="button";start.className="ennie-recipe-start";start.textContent="Начать готовить";
+  const reset=document.createElement("button");reset.type="button";reset.className="ennie-recipe-secondary";reset.textContent="Сбросить отметки";
+  const cook=document.createElement("div");cook.className="ennie-recipe-cook";cook.hidden=true;
+  const progressLabel=document.createElement("div");progressLabel.className="ennie-recipe-section-note";
+  const progress=document.createElement("div");progress.className="ennie-recipe-progress";const fill=document.createElement("span");progress.append(fill);
+  const cookText=document.createElement("div");cookText.className="ennie-recipe-cook-step";
+  const controls=document.createElement("div");controls.className="ennie-recipe-cook-controls";
+  const prev=document.createElement("button");prev.type="button";prev.textContent="Назад";
+  const next=document.createElement("button");next.type="button";next.textContent="Далее";
+  controls.append(prev,next);cook.append(progressLabel,progress,cookText,controls);
+  let current=0;const recipeSteps=d.steps.slice(0,24);
+  const updateCook=()=>{const item=recipeSteps[current]||{};progressLabel.textContent="ШАГ "+(current+1)+" ИЗ "+recipeSteps.length;fill.style.width=((current+1)/recipeSteps.length*100)+"%";cookText.textContent=(item.title?safe(item.title,100)+"\n\n":"")+safe(item.description||item,1000);prev.disabled=current===0;next.textContent=current===recipeSteps.length-1?"Завершить":"Далее";};
+  start.addEventListener("click",()=>{cook.hidden=false;current=0;updateCook();cook.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"nearest"});});
+  prev.addEventListener("click",()=>{if(current>0){current--;updateCook();}});
+  next.addEventListener("click",()=>{if(current<recipeSteps.length-1){current++;updateCook();}else{cook.hidden=true;showToast("Приятного аппетита!","success");}});
+  reset.addEventListener("click",()=>{ingredients.querySelectorAll("input").forEach(x=>x.checked=false);showToast("Отметки ингредиентов сброшены","info");});
+  actions.append(start,reset);main.append(actions,cook);
+  if(parsed.visibleText){const intro=document.createElement("p");intro.className="ennie-recipe-subtitle";intro.textContent=parsed.visibleText.slice(0,500);root.append(intro);}
+  root.append(hero,main);contentElement.replaceChildren(root);return true;
+}
 function renderEnnieVision(contentElement, rawText) {
+  if(renderEnnieRecipe(contentElement,rawText))return;
   const parsed=extractEnnieVision(rawText);
   if(!parsed.hasVision){contentElement.textContent=parsed.visibleText;return}
   const data=parsed.data;
