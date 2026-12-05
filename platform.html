@@ -2112,7 +2112,7 @@ async function loadConversations(options={}){
  ]);
  if(messageResult.error){box.innerHTML='<div class="chat-empty">Не удалось загрузить переписки. '+escapeHtml(messageResult.error.message)+'</div>';return;}
  const messages=messageResult.data||[],latest=new Map(),unread=new Map();
- messages.forEach(m=>{const other=m.sender_id===currentUser.id?m.receiver_id:m.sender_id;if(!latest.has(other))latest.set(other,m);if(m.receiver_id===currentUser.id&&!m.read_at)unread.set(other,(unread.get(other)||0)+1);});
+ messages.forEach(m=>{const other=m.sender_id===currentUser.id?m.receiver_id:m.sender_id;if(!latest.has(other))latest.set(other,m);if(m.receiver_id===currentUser.id&&!m.read_at&&!m.deleted_at)unread.set(other,(unread.get(other)||0)+1);});
  const friendIds=(friendResult.data||[]).map(r=>r.sender_id===currentUser.id?r.receiver_id:r.sender_id);
  const ids=[...new Set([...latest.keys(),...friendIds])];
  const {data:profiles,error:profileError}=ids.length?await db.from("profiles").select("id,display_name,avatar_path").in("id",ids):{data:[],error:null};
@@ -2197,9 +2197,10 @@ $("chatThread").addEventListener("ended",e=>{if(e.target.matches("[data-voice-pl
 async function loadChatThread(options={}){
  if(!activeChatId)return;const other=activeChatId,box=$("chatThread"),oldScrollTop=box.scrollTop,wasNearBottom=box.scrollHeight-box.clientHeight-box.scrollTop<100;
  const [sent,received]=await Promise.all([
-  db.from("tc_direct_messages").select("id,sender_id,receiver_id,body,created_at,read_at,delivered_at,edited_at,deleted_at,reply_to_id,message_type,attachment_path,attachment_name,attachment_mime,attachment_size").eq("sender_id",currentUser.id).eq("receiver_id",other).order("created_at",{ascending:true}).limit(250),
-  db.from("tc_direct_messages").select("id,sender_id,receiver_id,body,created_at,read_at,delivered_at,edited_at,deleted_at,reply_to_id,message_type,attachment_path,attachment_name,attachment_mime,attachment_size").eq("sender_id",other).eq("receiver_id",currentUser.id).order("created_at",{ascending:true}).limit(250)
+  db.from("tc_direct_messages").select("id,sender_id,receiver_id,body,created_at,read_at,delivered_at,edited_at,deleted_at,reply_to_id,message_type,attachment_path,attachment_name,attachment_mime,attachment_size").eq("sender_id",currentUser.id).eq("receiver_id",other).order("created_at",{ascending:false}).limit(250),
+  db.from("tc_direct_messages").select("id,sender_id,receiver_id,body,created_at,read_at,delivered_at,edited_at,deleted_at,reply_to_id,message_type,attachment_path,attachment_name,attachment_mime,attachment_size").eq("sender_id",other).eq("receiver_id",currentUser.id).order("created_at",{ascending:false}).limit(250)
  ]);
+ if(activeChatId!==other)return;
  if(sent.error||received.error){box.innerHTML='<div class="chat-empty">Не удалось загрузить переписку. Проверьте подключение.</div>';return;}
  const all=[...(sent.data||[]),...(received.data||[])].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));chatMessagesCache=all;
  const ids=all.map(m=>m.id),replyIds=all.map(m=>m.reply_to_id).filter(Boolean);
@@ -2380,9 +2381,10 @@ async function sendChatAttachment(file,forcedType=null){
  const uploaded=await db.storage.from("tc-chat-media").upload(path,file,{contentType:mime,upsert:false});
  if(uploaded.error){$("chatMediaStatus").textContent="";$("chatAttachButton").disabled=false;$("chatRecordButton").disabled=false;showNotice("Не удалось загрузить файл: "+uploaded.error.message);return;}
  const body=type==="audio"?"Голосовое сообщение":type==="image"?"Фотография":type==="video"?"Видео":"Файл";
- const {data:sent,error}=await db.from("tc_direct_messages").insert({sender_id:currentUser.id,receiver_id:activeChatId,body,message_type:type,attachment_path:path,attachment_name:file.name||"Файл",attachment_mime:mime,attachment_size:file.size}).select("id,sender_id,receiver_id,body,created_at,read_at,delivered_at,edited_at,deleted_at,reply_to_id,message_type,attachment_path,attachment_name,attachment_mime,attachment_size").single();
+ const target=activeChatId;
+ const {data:sent,error}=await db.from("tc_direct_messages").insert({sender_id:currentUser.id,receiver_id:target,body,message_type:type,attachment_path:path,attachment_name:file.name||"Файл",attachment_mime:mime,attachment_size:file.size}).select("id,sender_id,receiver_id,body,created_at,read_at,delivered_at,edited_at,deleted_at,reply_to_id,message_type,attachment_path,attachment_name,attachment_mime,attachment_size").single();
  if(error){await db.storage.from("tc-chat-media").remove([path]);$("chatMediaStatus").textContent="";$("chatAttachButton").disabled=false;$("chatRecordButton").disabled=false;showNotice("Файл загружен, но сообщение не отправлено: "+error.message);return;}
- $("chatMediaStatus").textContent="";$("chatAttachButton").disabled=false;$("chatRecordButton").disabled=false;if(sent)await appendRealtimeChatMessage(sent);
+ $("chatMediaStatus").textContent="";$("chatAttachButton").disabled=false;$("chatRecordButton").disabled=false;if(sent&&activeChatId===target)await appendRealtimeChatMessage(sent);else if(sent)await loadConversations({skipActiveThread:true});
 }
 
 function closeEnnieStickerPicker(){const panel=$("tcStickerPicker"),button=$("chatStickerButton");if(panel)panel.hidden=true;if(button)button.setAttribute("aria-expanded","false");}
@@ -2494,8 +2496,8 @@ async function appendRealtimeChatMessage(message){
   }
  }
  if(message.attachment_path&&!message.deleted_at){
-  const {data}=await db.storage.from("tc-chat-media").createSignedUrl(message.attachment_path,3600);
-  if(data?.signedUrl)attachmentUrls.set(message.id,data.signedUrl);else console.warn("Sticker/media signed URL failed:",message.id,error?.message||"signed URL unavailable");
+  const {data,error}=await db.storage.from("tc-chat-media").createSignedUrl(message.attachment_path,3600);
+  if(data?.signedUrl)attachmentUrls.set(message.id,data.signedUrl);else console.warn("Chat media signed URL failed:",message.id,error?.message||"signed URL unavailable");
  }
  const momentId=tcMomentMessageId(message.body);
  if(momentId){await loadChatThread({preserveScroll:true});return;}
@@ -2518,7 +2520,7 @@ async function appendRealtimeChatMessage(message){
 function startMessengerRealtime(){
  if(messengerRealtimeChannel||!currentUser)return;
  messengerRealtimeChannel=db.channel("tehnocell-messenger-"+currentUser.id)
- .on("postgres_changes",{event:"*",schema:"public",table:"tc_direct_messages"},payload=>{const m=payload.new||payload.old;if(!m||!(m.sender_id===currentUser.id||m.receiver_id===currentUser.id))return;if(m.sender_id===currentUser.id)return;if(payload.eventType==="INSERT"){appendRealtimeChatMessage(m);return;}if(payload.eventType==="UPDATE"){const index=chatMessagesCache.findIndex(x=>x.id===m.id);if(index>=0)chatMessagesCache[index]={...chatMessagesCache[index],...m};if(activeChatId&&(m.sender_id===activeChatId||m.receiver_id===activeChatId))loadChatThread({preserveScroll:true});loadConversations({skipActiveThread:true});}})
+ .on("postgres_changes",{event:"*",schema:"public",table:"tc_direct_messages"},payload=>{const m=payload.new||payload.old;if(!m||!(m.sender_id===currentUser.id||m.receiver_id===currentUser.id))return;if(m.sender_id===currentUser.id&&payload.eventType==="INSERT")return;if(payload.eventType==="INSERT"){appendRealtimeChatMessage(m);return;}if(payload.eventType==="UPDATE"){const index=chatMessagesCache.findIndex(x=>x.id===m.id);if(index>=0)chatMessagesCache[index]={...chatMessagesCache[index],...m};if(activeChatId&&(m.sender_id===activeChatId||m.receiver_id===activeChatId))loadChatThread({preserveScroll:true});loadConversations({skipActiveThread:true});}})
  .on("postgres_changes",{event:"*",schema:"public",table:"tc_message_reactions"},payload=>{const r=payload.new||payload.old;if(r&&chatMessagesCache.some(m=>m.id===r.message_id))refreshChatMessageReactions(r.message_id);}).subscribe();
 }
 document.getElementById("markAllNotifications").addEventListener("click",async()=>{const {error}=await db.from("tc_notifications").update({read_at:new Date().toISOString()}).eq("user_id",currentUser.id).is("read_at",null);if(error){showNotice("Не удалось отметить уведомления: "+error.message);return;}await loadNotifications();await loadHomeCounts();});
