@@ -1194,7 +1194,7 @@ button,a,[role="button"],input,select,textarea,label,[tabindex]{-webkit-tap-high
 .tc-wallpaper-upload{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;padding:12px;border:1px dashed #555;border-radius:11px;background:#ffffff08;color:#eee;font-size:11px}
 .tc-wallpaper-clear{width:100%;margin-top:8px}
 #tcChatWallpaperModal .modal{max-width:430px}
-@media(prefers-reduced-motion:reduce){#chatSend.tc-send-flight svg,.chat-message-row.tc-message-arrive{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.chat-message-row.tc-message-arrive{animation:none!important}}
 </style>
 </head>
 <body>
@@ -2393,12 +2393,13 @@ $("chatThread").addEventListener("click",async e=>{
  const cancel=e.target.closest("[data-cancel-edit]");if(cancel){await loadChatThread();return;}
  const del=e.target.closest("[data-delete-message]");if(del){const id=del.dataset.deleteMessage,button=del;if(button.dataset.confirm!=="yes"){button.dataset.confirm="yes";button.textContent="Точно удалить?";return;}const message=chatMessagesCache.find(x=>x.id===id);const r=await db.from("tc_direct_messages").update({body:"Сообщение удалено",deleted_at:new Date().toISOString(),edited_at:null}).eq("id",id).eq("sender_id",currentUser.id).is("deleted_at",null);if(r.error){showNotice("Не удалось удалить сообщение: "+r.error.message);return;}if(message?.attachment_path)await db.storage.from("tc-chat-media").remove([message.attachment_path]);await loadChatThread();await loadConversations();}
 });
+$("chatSend").addEventListener("pointerdown",e=>e.preventDefault());
 $("chatForm").addEventListener("submit",async e=>{
- e.preventDefault();const body=$("chatInput").value.trim();if(!body||!activeChatId)return;const target=activeChatId,reply=chatReplyingTo,button=$("chatSend");button.disabled=true;button.classList.remove("tc-send-flight");void button.offsetWidth;button.classList.add("tc-send-flight");
+ e.preventDefault();const input=$("chatInput"),body=input.value.trim();if(!body||!activeChatId)return;const target=activeChatId,reply=chatReplyingTo,button=$("chatSend");button.disabled=true;
  const payload={sender_id:currentUser.id,receiver_id:target,body};if(reply)payload.reply_to_id=reply;
  const {data:sent,error}=await db.from("tc_direct_messages").insert(payload).select("id,sender_id,receiver_id,body,created_at,read_at,delivered_at,edited_at,deleted_at,reply_to_id,message_type,attachment_path,attachment_name,attachment_mime,attachment_size").single();button.disabled=false;
- if(error){button.classList.remove("tc-send-flight");showNotice("Не удалось отправить сообщение: "+error.message);return;}
- $("chatInput").value="";$("chatInput").style.height="auto";chatReplyingTo=null;$("chatReplyPreview").hidden=true;
+ if(error){input.focus({preventScroll:true});showNotice("Не удалось отправить сообщение: "+error.message);return;}
+ input.value="";input.style.height="auto";chatReplyingTo=null;$("chatReplyPreview").hidden=true;
  if(sent){
   chatMessagesCache.push(sent);
   let replyMap=new Map();if(sent.reply_to_id){const quoted=chatMessagesCache.find(x=>x.id===sent.reply_to_id);if(quoted)replyMap.set(quoted.id,quoted);}
@@ -2408,7 +2409,7 @@ $("chatForm").addEventListener("submit",async e=>{
   const wrap=document.createElement("div");wrap.innerHTML=renderChatMessage(sent,[],replyMap,new Map(),new Map());if(wrap.firstElementChild){wrap.firstElementChild.classList.add("tc-message-arrive");$("chatThread").appendChild(wrap.firstElementChild);}
   $("chatThread").scrollTop=$("chatThread").scrollHeight;updateChatContactPreview(sent);
  }
- setTimeout(()=>button.classList.remove("tc-send-flight"),520);
+ input.focus({preventScroll:true});
 });
 
 async function sendChatAttachment(file,forcedType=null){
