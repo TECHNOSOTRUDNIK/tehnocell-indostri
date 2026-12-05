@@ -2247,6 +2247,22 @@ $("chatThread").addEventListener("play",e=>{if(e.target.matches("[data-voice-pla
 $("chatThread").addEventListener("pause",e=>{if(e.target.matches("[data-voice-player] audio"))tcVoiceSync(e.target.closest("[data-voice-player]"));},true);
 $("chatThread").addEventListener("ended",e=>{if(e.target.matches("[data-voice-player] audio")){e.target.currentTime=0;tcVoiceSync(e.target.closest("[data-voice-player]"));}},true);
 
+function tcChatScrollToBottom(box){
+ if(!box)return;
+ const stick=()=>{if(box.isConnected)box.scrollTop=box.scrollHeight;};
+ requestAnimationFrame(()=>requestAnimationFrame(stick));
+ box.querySelectorAll("img").forEach(img=>{if(!img.complete)img.addEventListener("load",stick,{once:true});});
+ box.querySelectorAll("video").forEach(video=>{
+  if(video.readyState<1)video.addEventListener("loadedmetadata",stick,{once:true});
+  if(video.readyState<2)video.addEventListener("loadeddata",stick,{once:true});
+ });
+ if(typeof ResizeObserver!=="undefined"){
+  const observer=new ResizeObserver(()=>{
+   if(box.scrollHeight-box.clientHeight-box.scrollTop<150)stick();
+  });
+  observer.observe(box);setTimeout(()=>observer.disconnect(),3000);
+ }
+}
 async function loadChatThread(options={}){
  if(!activeChatId)return;const other=activeChatId,box=$("chatThread"),oldScrollTop=box.scrollTop,wasNearBottom=box.scrollHeight-box.clientHeight-box.scrollTop<100;
  const [sent,received]=await Promise.all([
@@ -2281,7 +2297,7 @@ async function loadChatThread(options={}){
  box.innerHTML=all.map(m=>renderChatMessage(m,reactions,replyMap,attachmentUrls,momentMap)).join("")||'<div class="chat-empty">Это начало вашей переписки. Поздоровайтесь!</div>';
  tcInitVideoNotePlayers(box);
  rebuildChatDayDividers(box);
- if(options.preserveScroll&&!wasNearBottom){box.scrollTop=oldScrollTop;}else{const scrollLatest=()=>{if(activeChatId===other)box.scrollTop=box.scrollHeight;};scrollLatest();requestAnimationFrame(()=>requestAnimationFrame(scrollLatest));setTimeout(scrollLatest,120);}
+ if(options.preserveScroll&&!wasNearBottom){box.scrollTop=oldScrollTop;}else{tcChatScrollToBottom(box);}
  const unread=all.filter(m=>m.receiver_id===currentUser.id&&!m.read_at&&!m.deleted_at);
  if(unread.length){const {error}=await db.from("tc_direct_messages").update({read_at:new Date().toISOString()}).in("id",unread.map(m=>m.id));if(!error){await db.from("tc_notifications").update({read_at:new Date().toISOString()}).eq("user_id",currentUser.id).eq("actor_id",other).eq("kind","message").is("read_at",null);loadHomeCounts();}else console.warn("Не удалось отметить сообщения прочитанными:",error.message);}
 }
@@ -2691,88 +2707,95 @@ async function tcVideoNoteStartCamera(deviceId=null){
  const torchButton=$("tcVideoNoteTorch");
  if(torchButton){torchButton.setAttribute("aria-pressed","false");torchButton.classList.remove("is-on");torchButton.title="Включить фонарик";torchButton.setAttribute("aria-label","Включить фонарик");}
  placeholder.hidden=true;
+ tcVideoNoteUpdateTorchControl();
+}
+function tcVideoNoteUpdateTorchControl(){
+ const button=$("tcVideoNoteTorch"),track=tcVideoNoteRawStream?.getVideoTracks?.()[0];
+ if(!button)return;
+ const caps=track?.getCapabilities?.(),settings=track?.getSettings?.()||{};
+ const front=tcVideoNoteFacing==="user"||settings.facingMode==="user";
+ const unsupported=front||caps?.torch===false;
+ button.disabled=!!unsupported;
+ button.title=front?"Фонарик доступен только на основной камере":unsupported?"Эта камера не поддерживает фонарик":tcVideoNoteTorchOn?"Выключить фонарик":"Включить фонарик";
+ button.setAttribute("aria-label",button.title);
 }
 async function tcVideoNoteSetTorch(enabled,quiet=false){
  const button=$("tcVideoNoteTorch"),track=tcVideoNoteRawStream?.getVideoTracks?.()[0];
  try{
   if(!track||track.readyState!=="live")throw new Error("Камера не активна");
-  const capabilities=track.getCapabilities?.();
-  if(enabled&&capabilities&&capabilities.torch!==true)throw new Error("На выбранной камере нет аппаратного фонарика. Переключитесь на основную камеру.");
-  if(typeof track.applyConstraints!=="function")throw new Error("Браузер не поддерживает управление вспышкой");
-  try{await track.applyConstraints({advanced:[{torch:!!enabled}]});}
-  catch(firstError){await track.applyConstraints({torch:!!enabled});}
+  const capabilities=track.getCapabilities?.(),settings=track.getSettings?.()||{};
+  if(enabled&&(tcVideoNoteFacing==="user"||settings.facingMode==="user"))throw new Error("Фонарик работает только с основной камерой. Переключите камеру.");
+  if(enabled&&capabilities?.torch===false)throw new Error("Браузер или камера не поддерживает управление вспышкой.");
+  if(typeof track.applyConstraints!=="function")throw new Error("Браузер не поддерживает управление вспышкой.");
+  await track.applyConstraints({advanced:[{torch:!!enabled}]});
   tcVideoNoteTorchOn=!!enabled;
   button?.setAttribute("aria-pressed",String(tcVideoNoteTorchOn));
   button?.classList.toggle("is-on",tcVideoNoteTorchOn);
-  if(button){button.title=tcVideoNoteTorchOn?"Выключить фонарик":"Включить фонарик";button.setAttribute("aria-label",button.title);}
+  tcVideoNoteUpdateTorchControl();
   return true;
  }catch(error){
-  if(!enabled){tcVideoNoteTorchOn=false;button?.setAttribute("aria-pressed","false");button?.classList.remove("is-on");if(button){button.title="Включить фонарик";button.setAttribute("aria-label",button.title);}}
-  if(!quiet)showNotice("Фонарик недоступен: "+(error?.message||"камера не поддерживает эту функцию"));
-  console.warn("[TEHNOCELL video note] torch:",error);
+  if(!enabled){tcVideoNoteTorchOn=false;button?.setAttribute("aria-pressed","false");button?.classList.remove("is-on");}
+  tcVideoNoteUpdateTorchControl();
+  if(!quiet)showNotice(error?.message||"Не удалось изменить состояние фонарика.");
   return false;
  }
 }
 async function tcVideoNoteSwitchCamera(){
  const button=$("tcVideoNoteFlip"),previous=tcVideoNoteFacing,nextFacing=previous==="user"?"environment":"user";
- if(button.disabled)return;
+ if(button.disabled||tcVideoNoteRecorder?.state==="recording")return;
  button.disabled=true;
- const oldTrack=tcVideoNoteRawStream?.getVideoTracks?.()[0],oldSettings=oldTrack?.getSettings?.()||{},oldId=oldSettings.deviceId||"";
+ const oldTrack=tcVideoNoteRawStream?.getVideoTracks?.()[0],oldId=oldTrack?.getSettings?.().deviceId||"";
  const classify=label=>{const v=(label||"").toLowerCase();if(/front|user|facing.?front|передн|фронт/.test(v))return"user";if(/back|rear|environment|facing.?back|задн|основн/.test(v))return"environment";return"";};
  let lastError=null,newStream=null,newFacing=nextFacing;
- const acceptCandidate=(stream,expectedFacing)=>{
-  const track=stream?.getVideoTracks?.()[0],settings=track?.getSettings?.()||{};
-  if(!track||track.readyState!=="live"){stream?.getTracks().forEach(t=>t.stop());throw new Error("Камера не запустилась");}
-  if(oldId&&settings.deviceId&&settings.deviceId===oldId){stream.getTracks().forEach(t=>t.stop());throw new Error("Телефон снова открыл прежнюю камеру");}
-  if(settings.facingMode&&settings.facingMode!==expectedFacing){stream.getTracks().forEach(t=>t.stop());throw new Error("Телефон открыл не ту сторону камеры");}
-  return stream;
- };
  try{
   if(tcVideoNoteTorchOn)await tcVideoNoteSetTorch(false,true);
-  // Сохраняем canvas captureStream и MediaRecorder: меняется только источник изображения.
-  tcVideoNoteRawStream?.getTracks().forEach(track=>track.stop());
-  tcVideoNoteRawStream=null;
-  const cameraBase={width:{ideal:640},height:{ideal:640},frameRate:{ideal:15,max:18}};
-  // Сначала просим браузер выбрать именно противоположную сторону камеры.
-  try{
-   const direct=await navigator.mediaDevices.getUserMedia({audio:false,video:{...cameraBase,facingMode:{exact:nextFacing}}});
-   newStream=acceptCandidate(direct,nextFacing);
-  }catch(error){lastError=error;}
-  // Если facingMode проигнорирован или не поддержан, перебираем конкретные устройства.
-  if(!newStream){
-   const devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput"&&d.deviceId&&d.deviceId!==oldId);
-   const preferred=devices.filter(d=>classify(d.label)===nextFacing);
-   const candidates=[...preferred,...devices.filter(d=>!preferred.some(p=>p.deviceId===d.deviceId))];
-   for(const candidate of candidates){
-    try{
-     const facing=classify(candidate.label)||nextFacing;
-     const candidateStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{...cameraBase,deviceId:{exact:candidate.deviceId}}});
-     newStream=acceptCandidate(candidateStream,facing);newFacing=facing;break;
-    }catch(error){lastError=error;}
-   }
+  // На Android старый video element может удерживать камеру даже после track.stop().
+  tcVideoNoteVideo.pause();tcVideoNoteVideo.srcObject=null;
+  tcVideoNoteRawStream?.getTracks().forEach(track=>track.stop());tcVideoNoteRawStream=null;
+  await new Promise(resolve=>setTimeout(resolve,180));
+  let devices=[];
+  try{devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput"&&d.deviceId&&d.deviceId!==oldId);}catch(error){lastError=error;}
+  const preferred=devices.filter(d=>classify(d.label)===nextFacing);
+  const candidates=[...preferred,...devices.filter(d=>!preferred.some(p=>p.deviceId===d.deviceId))];
+  for(const candidate of candidates){
+   try{
+    const candidateStream=await tcVideoNoteAcquireCamera(candidate.deviceId,nextFacing);
+    const settings=candidateStream.getVideoTracks()[0]?.getSettings?.()||{};
+    if(oldId&&settings.deviceId===oldId){candidateStream.getTracks().forEach(t=>t.stop());continue;}
+    newStream=candidateStream;
+    newFacing=settings.facingMode==="user"?"user":settings.facingMode==="environment"?"environment":classify(candidate.label)||nextFacing;
+    break;
+   }catch(error){lastError=error;}
   }
-  if(!newStream)throw lastError||new Error("Браузер не предоставил вторую камеру");
+  if(!newStream){
+   try{
+    const fallback=await tcVideoNoteAcquireCamera(null,nextFacing),settings=fallback.getVideoTracks()[0]?.getSettings?.()||{};
+    if((oldId&&settings.deviceId===oldId)||(settings.facingMode&&settings.facingMode!==nextFacing)){fallback.getTracks().forEach(t=>t.stop());throw new Error("Телефон оставил прежнюю камеру");}
+    newStream=fallback;newFacing=settings.facingMode==="user"?"user":settings.facingMode==="environment"?"environment":nextFacing;
+   }catch(error){lastError=error;}
+  }
+  if(!newStream)throw lastError||new Error("Не удалось открыть другую камеру");
   tcVideoNoteFacing=newFacing;tcVideoNoteRawStream=newStream;
-  tcVideoNoteVideo.pause();tcVideoNoteVideo.srcObject=newStream;tcVideoNoteVideo.muted=true;tcVideoNoteVideo.controls=false;
+  tcVideoNoteVideo.srcObject=newStream;tcVideoNoteVideo.muted=true;tcVideoNoteVideo.defaultMuted=true;tcVideoNoteVideo.controls=false;
   tcVideoNoteVideo.classList.toggle("tc-vn-mirrored",newFacing==="user");
   tcVideoNoteVideo.style.setProperty("transform",newFacing==="user"?"scaleX(-1)":"none","important");
   await tcVideoNoteVideo.play();
   tcVideoNoteTorchOn=false;
   $("tcVideoNoteTorch").setAttribute("aria-pressed","false");$("tcVideoNoteTorch").classList.remove("is-on");
-  $("tcVideoNoteTorch").title="Включить фонарик";$("tcVideoNoteTorch").setAttribute("aria-label","Включить фонарик");
+  tcVideoNoteUpdateTorchControl();
   button.setAttribute("aria-label",newFacing==="user"?"Переключить на основную камеру":"Переключить на фронтальную камеру");
-  console.info("[TEHNOCELL video note] camera switched",newFacing,newStream.getVideoTracks()[0]?.getSettings?.());
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
  }catch(error){
   tcVideoNoteFacing=previous;
   try{
    const restored=await tcVideoNoteAcquireCamera(oldId||null,previous);
    tcVideoNoteRawStream=restored;tcVideoNoteVideo.srcObject=restored;
+   tcVideoNoteVideo.muted=true;tcVideoNoteVideo.defaultMuted=true;
    tcVideoNoteVideo.classList.toggle("tc-vn-mirrored",previous==="user");
    tcVideoNoteVideo.style.setProperty("transform",previous==="user"?"scaleX(-1)":"none","important");
-   await tcVideoNoteVideo.play();
-  }catch(restoreError){console.error("[TEHNOCELL video note] camera restore:",restoreError);showNotice("Не удалось восстановить камеру. Закройте и снова откройте запись.");}
-  console.warn("[TEHNOCELL video note] camera switch:",error);
-  showNotice("Не удалось переключить камеру: "+(error?.message||"проверьте разрешения браузера"));
+   await tcVideoNoteVideo.play();tcVideoNoteUpdateTorchControl();
+  }catch(restoreError){showNotice("Не удалось переключить или восстановить камеру. Закройте и снова откройте кружок.");}
+  if(!tcVideoNoteRawStream)showNotice("Не удалось переключить камеру: "+(error?.message||"ошибка"));
  }finally{button.disabled=false;}
 }
 async function tcOpenVideoNote(){if(!activeChatId)return;tcVideoNoteTarget=activeChatId;tcVideoNoteBlob=null;tcVideoNoteClearPreview();tcVideoNoteMode("capture");tcVideoNoteModal.hidden=false;tcVideoNoteModal.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";try{await tcVideoNoteStartCamera();}catch(error){tcCloseVideoNote();showNotice(error?.name==="NotAllowedError"?"Разрешите доступ к камере и микрофону для записи кружков.":error?.message||"Не удалось открыть камеру.");}}
