@@ -1189,7 +1189,7 @@ button,a,[role="button"],input,select,textarea,label,[tabindex]{-webkit-tap-high
 .tc-wallpaper-preview{height:100%;width:100%;display:block}
 .tc-wallpaper-upload{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;padding:12px;border:1px dashed #555;border-radius:11px;background:#ffffff08;color:#eee;font-size:11px}
 .tc-wallpaper-clear{width:100%;margin-top:8px}
-#tcChatWallpaperModal .modal{max-width:430px}
+#tcChatWallpaperModal{z-index:100000!important}#tcChatWallpaperModal .modal{max-width:430px}
 @media(prefers-reduced-motion:reduce){.chat-message-row.tc-message-arrive{animation:tcMessageArrive .36s cubic-bezier(.18,.85,.25,1) both!important}}
 </style>
 </head>
@@ -2274,7 +2274,7 @@ $("chatMoreButton").addEventListener("click",()=>{const menu=$("chatMoreMenu");m
 function tcChatWallpaperKey(){return currentUser&&activeChatId?"tc-chat-wallpaper:"+currentUser.id+":"+activeChatId:null;}
 const tcChatWallpapers={default:"radial-gradient(ellipse at 50% 100%,#181818 0,transparent 65%)",night:"linear-gradient(145deg,#171d2b,#080b12 75%)",graphite:"linear-gradient(135deg,#383838,#111 75%)",violet:"radial-gradient(ellipse at 20% 10%,#392746,#100d16 75%)",ocean:"linear-gradient(145deg,#17313a,#080f13 75%)",sunset:"linear-gradient(145deg,#482a29,#181014 75%)"};
 function tcApplyChatWallpaper(){const box=$("chatThread"),key=tcChatWallpaperKey();if(!box||!key)return;let value=null;try{value=JSON.parse(localStorage.getItem(key)||"null");}catch(_){}box.style.backgroundImage=value?.image?'linear-gradient(#05050555,#05050555),url("'+value.image+'")':tcChatWallpapers[value?.preset]||tcChatWallpapers.default;box.style.backgroundSize="cover";box.style.backgroundPosition="center";box.style.backgroundRepeat="no-repeat";box.style.backgroundAttachment="scroll";}
-function tcOpenChatWallpaper(){if(!activeChatId)return;const modal=$("tcChatWallpaperModal"),key=tcChatWallpaperKey();let value=null;try{value=JSON.parse(localStorage.getItem(key)||"null");}catch(_){}$("tcChatWallpaperGrid").querySelectorAll("[data-wallpaper]").forEach(b=>b.setAttribute("aria-pressed",String(!value?.image&&(value?.preset||"default")===b.dataset.wallpaper)));$("tcChatWallpaperStatus").textContent="";modal.classList.add("open");$("chatMoreMenu").hidden=true;$("chatMoreButton").setAttribute("aria-expanded","false");}
+function tcOpenChatWallpaper(){if(!activeChatId)return;const modal=$("tcChatWallpaperModal"),key=tcChatWallpaperKey();if(!modal)return;let value=null;try{value=JSON.parse(localStorage.getItem(key)||"null");}catch(_){}$("tcChatWallpaperGrid").querySelectorAll("[data-wallpaper]").forEach(b=>b.setAttribute("aria-pressed",String(!value?.image&&(value?.preset||"default")===b.dataset.wallpaper)));$("tcChatWallpaperStatus").textContent="";if(modal.parentElement!==document.body)document.body.appendChild(modal);modal.style.zIndex="100000";modal.classList.add("open");$("chatMoreMenu").hidden=true;$("chatMoreButton").setAttribute("aria-expanded","false");}
 function tcCloseChatWallpaper(){$("tcChatWallpaperModal").classList.remove("open");}
 function tcInitChatWallpaperControls(){
  const close=$("tcChatWallpaperClose"),modal=$("tcChatWallpaperModal"),grid=$("tcChatWallpaperGrid"),upload=$("tcChatWallpaperUpload"),fileInput=$("tcChatWallpaperFile"),reset=$("tcChatWallpaperReset");
@@ -2399,10 +2399,8 @@ $("chatForm").addEventListener("submit",async e=>{
  if(sent){
   chatMessagesCache.push(sent);
   let replyMap=new Map();if(sent.reply_to_id){const quoted=chatMessagesCache.find(x=>x.id===sent.reply_to_id);if(quoted)replyMap.set(quoted.id,quoted);}
-  const lastDay=$("chatThread").querySelector(".chat-day-divider:last-of-type span")?.textContent||"";
-  const day=formatChatDay(sent.created_at);
-  if(day!==lastDay){const divider=document.createElement("div");divider.className="chat-day-divider";divider.innerHTML="<span>"+escapeHtml(day)+"</span>";$("chatThread").appendChild(divider);}
   const wrap=document.createElement("div");wrap.innerHTML=renderChatMessage(sent,[],replyMap,new Map(),new Map());if(wrap.firstElementChild){wrap.firstElementChild.classList.add("tc-message-arrive");$("chatThread").appendChild(wrap.firstElementChild);}
+  rebuildChatDayDividers($("chatThread"));
   $("chatThread").scrollTop=$("chatThread").scrollHeight;updateChatContactPreview(sent);
  }
  input.focus({preventScroll:true});
