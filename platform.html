@@ -2742,7 +2742,7 @@ async function tcVideoNoteSetTorch(enabled,quiet=false){
 }
 async function tcVideoNoteSwitchCamera(){
  const button=$("tcVideoNoteFlip"),previous=tcVideoNoteFacing,nextFacing=previous==="user"?"environment":"user";
- if(button.disabled||tcVideoNoteRecorder?.state==="recording")return;
+ if(button.disabled)return;
  button.disabled=true;
  const oldTrack=tcVideoNoteRawStream?.getVideoTracks?.()[0],oldId=oldTrack?.getSettings?.().deviceId||"";
  const classify=label=>{const v=(label||"").toLowerCase();if(/front|user|facing.?front|передн|фронт/.test(v))return"user";if(/back|rear|environment|facing.?back|задн|основн/.test(v))return"environment";return"";};
