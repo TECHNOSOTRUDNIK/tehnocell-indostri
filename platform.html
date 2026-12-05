@@ -2698,15 +2698,24 @@ $("tcVideoNoteFlip").addEventListener("click",async()=>{
   const opposite=devices.filter(d=>d.deviceId!==currentId&&classify(d.label)===nextFacing);
   const unlabeledOrOther=devices.filter(d=>d.deviceId!==currentId&&!opposite.some(o=>o.deviceId===d.deviceId));
   const candidates=[...opposite,...unlabeledOrOther];
-  if(!candidates.length)throw new Error("Телефон не предоставил вторую камеру");
   let switched=false,lastError=null;
   for(const candidate of candidates){
    try{
     tcVideoNoteFacing=classify(candidate.label)||nextFacing;
     await tcVideoNoteStartCamera(candidate.deviceId);
     const actualId=tcVideoNoteRawStream?.getVideoTracks?.()[0]?.getSettings?.().deviceId||"";
-    if(actualId&&actualId===currentId)throw new Error("Открылся прежний объектив");
+    if(actualId&&currentId&&actualId===currentId)throw new Error("Открылся прежний объектив");
     switched=true;break;
+   }catch(err){lastError=err;}
+  }
+  if(!switched){
+   tcVideoNoteFacing=nextFacing;
+   try{
+    await tcVideoNoteStartCamera();
+    const settings=tcVideoNoteRawStream?.getVideoTracks?.()[0]?.getSettings?.()||{};
+    if(currentId&&settings.deviceId&&settings.deviceId===currentId)throw new Error("Телефон оставил прежний объектив");
+    if(settings.facingMode&&settings.facingMode!==nextFacing)throw new Error("Телефон не переключил сторону камеры");
+    switched=true;
    }catch(err){lastError=err;}
   }
   if(!switched)throw lastError||new Error("Не удалось открыть другой объектив");
