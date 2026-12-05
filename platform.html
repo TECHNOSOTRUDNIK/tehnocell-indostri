@@ -2419,10 +2419,19 @@ function tcVideoNoteGetDuration(video){
 function tcVideoNoteRefresh(note,video){
  if(!note||!video)return;
  const duration=tcVideoNoteGetDuration(video),current=Number.isFinite(video.currentTime)?video.currentTime:0;
- const fill=note.querySelector(".tc-vn-progress-fill"),now=note.querySelector("[data-vn-current]"),total=note.querySelector("[data-vn-duration]");
- if(fill)fill.style.width=(duration?Math.min(100,current/duration*100):0)+"%";
+ const fill=note.querySelector('.tc-vn-progress-fill'),now=note.querySelector('[data-vn-current]'),total=note.querySelector('[data-vn-duration]');
+ if(fill)fill.style.width=(duration?Math.min(100,current/duration*100):0)+'%';
  if(now)now.textContent=tcVideoNoteFormatTime(current);
  if(total&&duration)total.textContent=tcVideoNoteFormatTime(duration);
+}
+function tcVideoNoteProbeDuration(video){
+ if(!video||video.dataset.vnDurationProbe==='1'||Number.isFinite(video.duration))return;
+ video.dataset.vnDurationProbe='1';
+ const wasPlaying=!video.paused,wasAudio=video.dataset.audioPlaying==='1';video.pause();let finished=false;
+ const finish=()=>{if(finished||!Number.isFinite(video.duration)||video.duration<=0)return;finished=true;video.removeEventListener('durationchange',finish);try{video.currentTime=0;}catch(_){}tcVideoNoteRefresh(video.closest('[data-video-note]'),video);if(wasAudio){video.dataset.audioPlaying='1';video.muted=false;video.loop=false;}else if(wasPlaying){video.dataset.audioPlaying='0';video.muted=true;video.loop=true;tcVideoNoteTryPreview(video);}};
+ video.addEventListener('durationchange',finish);
+ try{video.currentTime=1e101;}catch(_){video.removeEventListener('durationchange',finish);video.dataset.vnDurationProbe='0';return;}
+ setTimeout(()=>{if(!finished){video.removeEventListener('durationchange',finish);video.dataset.vnDurationProbe='0';if(wasPlaying&&!wasAudio)tcVideoNoteTryPreview(video);}},5000);
 }
 function tcVideoNoteTryPreview(video){
  if(!video||video.dataset.audioPlaying==="1")return;
@@ -2450,7 +2459,8 @@ function tcInitVideoNotePlayers(root=document){
   video.setAttribute("disablepictureinpicture","");video.setAttribute("controlslist","nodownload noplaybackrate noremoteplayback");
   video.disablePictureInPicture=true;video.disableRemotePlayback=true;video.preload="auto";
   const refresh=()=>tcVideoNoteRefresh(video.closest("[data-video-note]"),video);
-  ["loadedmetadata","durationchange","loadeddata","timeupdate","progress"].forEach(name=>video.addEventListener(name,refresh,{passive:true}));
+  video.addEventListener("loadedmetadata",()=>{refresh();if(!Number.isFinite(video.duration))tcVideoNoteProbeDuration(video);},{passive:true});
+  ["durationchange","loadeddata","timeupdate","progress"].forEach(name=>video.addEventListener(name,refresh,{passive:true}));
   video.addEventListener("canplay",()=>{const rect=video.getBoundingClientRect();if(rect.width&&rect.height)tcVideoNoteTryPreview(video);},{passive:true});
   if(tcVideoNoteObserver)tcVideoNoteObserver.observe(video);
   else tcVideoNoteTryPreview(video);
