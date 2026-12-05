@@ -2139,22 +2139,21 @@ function formatChatDay(value){const date=new Date(value),now=new Date(),today=ne
 function rebuildChatDayDividers(box){
  if(!box)return;
  box.querySelectorAll(".chat-day-divider").forEach(el=>el.remove());
- let previousDay="";
+ let previousLabel="";
  box.querySelectorAll(".chat-message-row").forEach(row=>{
   const key=row.dataset.chatDay||"";
   if(!key)return;
-  if(key!==previousDay){
-   const divider=document.createElement("div");
-   divider.className="chat-day-divider";
-   divider.dataset.chatDay=key;
-   const label=document.createElement("span");
-   const time=row.querySelector(".chat-bubble-meta time");
-   const messageDate=row.dataset.chatCreatedAt;
-   label.textContent=messageDate?formatChatDay(messageDate):key;
-   divider.appendChild(label);
-   row.parentNode.insertBefore(divider,row);
-   previousDay=key;
-  }
+  const messageDate=row.dataset.chatCreatedAt;
+  const labelText=messageDate?formatChatDay(messageDate):key;
+  if(labelText===previousLabel)return;
+  const divider=document.createElement("div");
+  divider.className="chat-day-divider";
+  divider.dataset.chatDay=key;
+  const label=document.createElement("span");
+  label.textContent=labelText;
+  divider.appendChild(label);
+  row.parentNode.insertBefore(divider,row);
+  previousLabel=labelText;
  });
 }
 function renderChatMessage(m,reactions,replyMap,attachmentUrls,momentMap=new Map()){
@@ -2166,6 +2165,7 @@ function renderChatMessage(m,reactions,replyMap,attachmentUrls,momentMap=new Map
  const actions=deleted?"":'<div class="chat-message-actions"><button type="button" data-reply="'+m.id+'">↩ Ответить</button><button type="button" data-copy="'+m.id+'">▢ Копировать</button><button type="button" data-forward="'+m.id+'">➤ Переслать</button>'+(mine?'<button type="button" data-edit="'+m.id+'">✎ Изменить</button><button type="button" data-delete-message="'+m.id+'">⌫ Удалить</button>':"")+'</div>';
  const url=attachmentUrls.get(m.id);let attachment="";
  if(!deleted&&m.message_type==="sticker"&&Number.isInteger(stickerIndex)&&stickerIndex>=0&&stickerIndex<9){const x=(stickerIndex%3)*50,y=Math.floor(stickerIndex/3)*50;attachment='<span class="tc-ennie-sticker-image" role="img" aria-label="Стикер Энни" style="--sticker-x:'+x+'%;--sticker-y:'+y+'%"></span>';}
+ if(!deleted&&m.message_type==="sticker"&&!attachmentUrls.has(m.id)&&!(Number.isInteger(stickerIndex)&&stickerIndex>=0&&stickerIndex<9))attachment='<div class="tc-sticker-load-error"><span>▧</span><small>Стикер не загрузился</small></div>';
  const momentId=!deleted?tcMomentMessageId(m.body):null;
  if(momentId){const moment=momentMap.get(momentId);if(moment){const author=moment.profile?.display_name||"Участник",avatar=moment.profile?.avatar_path?db.storage.from("profile-avatars").getPublicUrl(moment.profile.avatar_path).data.publicUrl:null,preview=moment.url||"",captionText=moment.caption||"Момент, которым хочется поделиться.";attachment='<button type="button" class="chat-moment-card" data-open-moment="'+momentId+'"><span class="chat-moment-visual">'+(preview?(moment.media_type==="video"?'<video muted playsinline preload="metadata" src="'+escapeHtml(preview)+'#t=0.1"></video>':'<img loading="lazy" src="'+escapeHtml(preview)+'" alt="">'):'')+'<span class="chat-moment-brand">TEHNOCELL / MOMENTS</span><span class="chat-moment-type">'+(moment.media_type==="video"?"ВИДЕО":"ФОТО")+'</span>'+(moment.media_type==="video"?'<span class="chat-moment-play">▶</span>':'')+'</span><span class="chat-moment-info"><span class="chat-moment-author"><span class="chat-moment-avatar">'+(avatar?'<img src="'+escapeHtml(avatar)+'" alt="">':escapeHtml(author.charAt(0).toUpperCase()))+'</span><strong>'+escapeHtml(author)+verifiedBadge(moment.user_id)+'</strong></span><span class="chat-moment-caption">'+escapeHtml(captionText)+'</span><span class="chat-moment-footer"><span>ИСТОРИЯ · 24 ЧАСА</span><span class="chat-moment-open">ОТКРЫТЬ ↗</span></span></span></button>';}else{attachment='<div class="chat-moment-expired">История больше недоступна</div>';}}
  if(!deleted&&m.message_type==="game_invite"){try{const invite=JSON.parse(m.body||"{}");attachment='<div class="tc-chat-game-invite"><div class="tc-chat-game-invite-kicker">TEHNOCELL · GAME INVITE</div><strong>Приглашение сыграть</strong><span>'+escapeHtml(invite.game||"Игра")+'</span><small>'+(invite.session?"Игрок сейчас в игре":"Игрок предлагает совместную игру")+(invite.activity?" · "+escapeHtml(invite.activity):"")+'</small>'+(invite.player_tag?'<em>Игровой ID: '+escapeHtml(invite.player_tag)+'</em>':"")+'</div>';}catch(_){attachment='<div class="tc-chat-game-invite"><strong>Игровое приглашение</strong><span>Откройте сообщение, чтобы уточнить детали.</span></div>';}}
@@ -2223,8 +2223,7 @@ async function loadChatThread(options={}){
    tcMomentOpenCache.set(x.id,item);momentMap.set(x.id,item);
   }));
  }
- let previousDayKey="";
- box.innerHTML=all.map(m=>{const key=chatDayKey(m.created_at),day=formatChatDay(m.created_at);let divider="";if(key!==previousDayKey){previousDayKey=key;divider='<div class="chat-day-divider" data-chat-day="'+key+'"><span>'+escapeHtml(day)+'</span></div>';}return divider+renderChatMessage(m,reactions,replyMap,attachmentUrls,momentMap);}).join("")||'<div class="chat-empty">Это начало вашей переписки. Поздоровайтесь!</div>';
+ box.innerHTML=all.map(m=>renderChatMessage(m,reactions,replyMap,attachmentUrls,momentMap)).join("")||'<div class="chat-empty">Это начало вашей переписки. Поздоровайтесь!</div>';
  rebuildChatDayDividers(box);
  if(options.preserveScroll&&!wasNearBottom)box.scrollTop=oldScrollTop;else box.scrollTop=box.scrollHeight;
  const unread=all.filter(m=>m.receiver_id===currentUser.id&&!m.read_at&&!m.deleted_at);
@@ -2434,6 +2433,7 @@ async function saveUserSticker(file){
 async function sendSavedUserSticker(id){
  if(!activeChatId)return;
  const item=tcUserStickerCache.find(x=>x.id===id);if(!item)return;
+ if(!item.storage_path||!item.url){showNotice("Этот стикер пока недоступен. Обновите коллекцию и попробуйте снова.");await loadMyUserStickers();return;}
  const button=$("chatStickerButton"),target=activeChatId,reply=chatReplyingTo;button.disabled=true;
  const payload={sender_id:currentUser.id,receiver_id:target,body:"USER_STICKER",message_type:"sticker",attachment_path:item.storage_path,attachment_name:item.display_name,attachment_mime:item.mime_type,attachment_size:item.file_size};
  if(reply)payload.reply_to_id=reply;
@@ -2495,7 +2495,7 @@ async function appendRealtimeChatMessage(message){
  }
  if(message.attachment_path&&!message.deleted_at){
   const {data}=await db.storage.from("tc-chat-media").createSignedUrl(message.attachment_path,3600);
-  if(data?.signedUrl)attachmentUrls.set(message.id,data.signedUrl);
+  if(data?.signedUrl)attachmentUrls.set(message.id,data.signedUrl);else console.warn("Sticker/media signed URL failed:",message.id,error?.message||"signed URL unavailable");
  }
  const momentId=tcMomentMessageId(message.body);
  if(momentId){await loadChatThread({preserveScroll:true});return;}
@@ -3504,6 +3504,7 @@ html body #page-person #publicProfileContent[data-theme]{
 .tc-sticker-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:11px;padding:11px;border:1px dashed #555;border-radius:12px;background:#ffffff08;color:#eee;font-size:12px;font-weight:600}
 .tc-sticker-add span{font-size:18px;line-height:1}
 .tc-user-sticker-image{display:block;width:164px;height:164px;max-width:54vw;object-fit:contain;background:transparent;border-radius:0}
+.tc-sticker-load-error{display:flex;align-items:center;gap:8px;min-width:130px;padding:12px;color:#aaa;background:#171717;border:1px dashed #444;border-radius:12px}.tc-sticker-load-error span{font-size:20px}.tc-sticker-load-error small{font-size:10px}
 @media(max-width:650px){.tc-sticker-picker{left:10px;right:10px;bottom:calc(100px + env(safe-area-inset-bottom));width:auto}.tc-ennie-sticker-image,.tc-user-sticker-image{width:142px;height:142px}}
 
 </style>
