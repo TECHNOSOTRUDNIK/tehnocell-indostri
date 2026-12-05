@@ -2205,7 +2205,7 @@ async function loadChatThread(options={}){
  const all=[...(sent.data||[]),...(received.data||[])].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));chatMessagesCache=all;
  const ids=all.map(m=>m.id),replyIds=all.map(m=>m.reply_to_id).filter(Boolean);
  const [rr,qr]=await Promise.all([ids.length?db.from("tc_message_reactions").select("id,message_id,user_id,emoji").in("message_id",ids):Promise.resolve({data:[],error:null}),replyIds.length?db.from("tc_direct_messages").select("id,body,deleted_at").in("id",replyIds):Promise.resolve({data:[],error:null})]);
- const reactions=rr.data||[],replyMap=new Map((qr.data||[]).map(m=>[m.id,m]));const attachmentUrls=new Map();await Promise.all(all.filter(m=>m.attachment_path&&!m.deleted_at).map(async m=>{const {data,error}=await db.storage.from("tc-chat-media").createSignedUrl(m.attachment_path,3600);if(!error&&data?.signedUrl)attachmentUrls.set(m.id,data.signedUrl);}));
+ const reactions=rr.data||[],replyMap=new Map((qr.data||[]).map(m=>[m.id,m]));const attachmentUrls=new Map();await Promise.all(all.filter(m=>m.attachment_path&&!m.deleted_at).map(async m=>{try{const {data,error}=await db.storage.from("tc-chat-media").createSignedUrl(m.attachment_path,3600);if(!error&&data?.signedUrl)attachmentUrls.set(m.id,data.signedUrl);else console.warn("Chat attachment URL:",m.id,error?.message||"URL unavailable");}catch(error){console.warn("Chat attachment URL:",m.id,error?.message||error);}}));
  const momentIds=[...new Set(all.map(m=>tcMomentMessageId(m.body)).filter(Boolean))],momentMap=new Map();
  if(momentIds.length){
   const {data:momentRows}=await db.from("tc_stories").select("id,user_id,media_path,media_type,caption,music,created_at,expires_at").in("id",momentIds);
@@ -2224,6 +2224,7 @@ async function loadChatThread(options={}){
    tcMomentOpenCache.set(x.id,item);momentMap.set(x.id,item);
   }));
  }
+ if(activeChatId!==other)return;
  box.innerHTML=all.map(m=>renderChatMessage(m,reactions,replyMap,attachmentUrls,momentMap)).join("")||'<div class="chat-empty">Это начало вашей переписки. Поздоровайтесь!</div>';
  rebuildChatDayDividers(box);
  if(options.preserveScroll&&!wasNearBottom)box.scrollTop=oldScrollTop;else box.scrollTop=box.scrollHeight;
@@ -2372,19 +2373,29 @@ $("chatForm").addEventListener("submit",async e=>{
 
 async function sendChatAttachment(file,forcedType=null){
  if(!activeChatId){showNotice("Сначала откройте переписку.");return;}
- if(file.size>25*1024*1024){showNotice("Файл слишком большой. Максимум — 25 МБ.");return;}
+ const target=activeChatId;
+ if(!file||file.size>25*1024*1024){showNotice("Файл слишком большой. Максимум — 25 МБ.");return;}
  const mime=file.type||"application/octet-stream",type=forcedType||(mime.startsWith("image/")?"image":mime.startsWith("video/")?"video":mime.startsWith("audio/")?"audio":"file");
  const allowed=["image/jpeg","image/png","image/webp","image/gif","video/mp4","audio/webm","audio/ogg","audio/mpeg","audio/mp4","audio/aac","audio/wav","audio/x-wav","application/pdf","text/plain","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
  if(!allowed.includes(mime)){showNotice("Этот формат пока не поддерживается.");return;}
- const safeName=(file.name||"attachment").replace(/[^a-zA-Z0-9._-]/g,"_").slice(-80),path=currentUser.id+"/"+activeChatId+"/"+Date.now()+"-"+safeName;
+ const safeName=(file.name||"attachment").replace(/[^a-zA-Z0-9._-]/g,"_").slice(-80),path=currentUser.id+"/"+target+"/"+Date.now()+"-"+safeName;
  $("chatMediaStatus").textContent="Загружаем файл…";$("chatAttachButton").disabled=true;$("chatRecordButton").disabled=true;
- const uploaded=await db.storage.from("tc-chat-media").upload(path,file,{contentType:mime,upsert:false});
- if(uploaded.error){$("chatMediaStatus").textContent="";$("chatAttachButton").disabled=false;$("chatRecordButton").disabled=false;showNotice("Не удалось загрузить файл: "+uploaded.error.message);return;}
- const body=type==="audio"?"Голосовое сообщение":type==="image"?"Фотография":type==="video"?"Видео":"Файл";
- const target=activeChatId;
- const {data:sent,error}=await db.from("tc_direct_messages").insert({sender_id:currentUser.id,receiver_id:target,body,message_type:type,attachment_path:path,attachment_name:file.name||"Файл",attachment_mime:mime,attachment_size:file.size}).select("id,sender_id,receiver_id,body,created_at,read_at,delivered_at,edited_at,deleted_at,reply_to_id,message_type,attachment_path,attachment_name,attachment_mime,attachment_size").single();
- if(error){await db.storage.from("tc-chat-media").remove([path]);$("chatMediaStatus").textContent="";$("chatAttachButton").disabled=false;$("chatRecordButton").disabled=false;showNotice("Файл загружен, но сообщение не отправлено: "+error.message);return;}
- $("chatMediaStatus").textContent="";$("chatAttachButton").disabled=false;$("chatRecordButton").disabled=false;if(sent&&activeChatId===target)await appendRealtimeChatMessage(sent);else if(sent)await loadConversations({skipActiveThread:true});
+ let uploadedOk=false;
+ try{
+  const uploaded=await db.storage.from("tc-chat-media").upload(path,file,{contentType:mime,upsert:false});
+  if(uploaded.error)throw new Error(uploaded.error.message);
+  uploadedOk=true;
+  const body=type==="audio"?"Голосовое сообщение":type==="image"?"Фотография":type==="video"?"Видео":"Файл";
+  const {data:sent,error}=await db.from("tc_direct_messages").insert({sender_id:currentUser.id,receiver_id:target,body,message_type:type,attachment_path:path,attachment_name:file.name||"Файл",attachment_mime:mime,attachment_size:file.size}).select("id,sender_id,receiver_id,body,created_at,read_at,delivered_at,edited_at,deleted_at,reply_to_id,message_type,attachment_path,attachment_name,attachment_mime,attachment_size").single();
+  if(error)throw new Error("Файл загружен, но сообщение не отправлено: "+error.message);
+  if(sent&&activeChatId===target)await appendRealtimeChatMessage(sent);
+  else if(sent)await loadConversations({skipActiveThread:true});
+ }catch(error){
+  if(uploadedOk)await db.storage.from("tc-chat-media").remove([path]).catch(()=>{});
+  showNotice("Не удалось отправить файл: "+(error?.message||"проверьте подключение"));
+ }finally{
+  $("chatMediaStatus").textContent="";$("chatAttachButton").disabled=false;$("chatRecordButton").disabled=false;
+ }
 }
 
 function closeEnnieStickerPicker(){const panel=$("tcStickerPicker"),button=$("chatStickerButton");if(panel)panel.hidden=true;if(button)button.setAttribute("aria-expanded","false");}
@@ -2401,7 +2412,7 @@ $("tcStickerPicker").addEventListener("click",async e=>{
  button.disabled=false;
  if(error){showNotice("Не удалось отправить стикер: "+error.message);return;}
  closeEnnieStickerPicker();chatReplyingTo=null;$("chatReplyPreview").hidden=true;
- if(sent)await appendRealtimeChatMessage(sent);
+ if(sent&&activeChatId===target)await appendRealtimeChatMessage(sent);else if(sent)await loadConversations({skipActiveThread:true});
 });
 
 
@@ -2443,7 +2454,7 @@ async function sendSavedUserSticker(id){
  button.disabled=false;
  if(error){showNotice("Не удалось отправить стикер: "+error.message);return;}
  closeEnnieStickerPicker();chatReplyingTo=null;$("chatReplyPreview").hidden=true;
- if(sent)await appendRealtimeChatMessage(sent);
+ if(sent&&activeChatId===target)await appendRealtimeChatMessage(sent);else if(sent)await loadConversations({skipActiveThread:true});
 }
 $("tcStickerAddButton").addEventListener("click",()=>$("tcStickerUploadInput").click());
 $("tcStickerUploadInput").addEventListener("change",async e=>{const file=e.target.files?.[0];e.target.value="";if(file)await saveUserSticker(file);});
@@ -2480,7 +2491,7 @@ window.addEventListener("pagehide",()=>{if(chatRecorder?.state==="recording"){ch
 
 async function appendRealtimeChatMessage(message){
  if(!message||!activeChatId)return;
- const other=message.sender_id===currentUser.id?message.receiver_id:message.sender_id;
+ const target=activeChatId,other=message.sender_id===currentUser.id?message.receiver_id:message.sender_id;
  if(other!==activeChatId)return;
  if(chatMessagesCache.some(x=>x.id===message.id))return;
  // Резервируем ID сразу: realtime может прислать повторное событие, пока идут запросы вложений/ответа.
@@ -2500,7 +2511,8 @@ async function appendRealtimeChatMessage(message){
   if(data?.signedUrl)attachmentUrls.set(message.id,data.signedUrl);else console.warn("Chat media signed URL failed:",message.id,error?.message||"signed URL unavailable");
  }
  const momentId=tcMomentMessageId(message.body);
- if(momentId){await loadChatThread({preserveScroll:true});return;}
+ if(momentId){if(activeChatId===target)await loadChatThread({preserveScroll:true});return;}
+ if(activeChatId!==target)return;
  const dayKey=chatDayKey(message.created_at),day=formatChatDay(message.created_at);
  const wrap=document.createElement("div");
  wrap.innerHTML=renderChatMessage(message,[],replyMap,attachmentUrls,momentMap);
