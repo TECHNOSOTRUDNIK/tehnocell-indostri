@@ -1178,11 +1178,9 @@ button,a,[role="button"],input,select,textarea,label,[tabindex]{-webkit-tap-high
 @media(prefers-reduced-motion:reduce){.tc-voice-play,.tc-voice-wave i{transition:none!important}}
 </style>
 <style id="tc-chat-send-wallpaper">
-/* Сообщение появляется мягко, как отправленное в мессенджере */
-#chatSend{position:relative;overflow:hidden;transition:transform .18s,background .18s}
-35%{transform:translate(3px,-5px) rotate(-12deg) scale(.82);opacity:.55}70%{transform:translate(13px,-16px) rotate(-25deg) scale(.45);opacity:0}100%{transform:translate(0,0) rotate(0) scale(1);opacity:1}}
-.chat-message-row.tc-message-arrive{animation:tcMessageArrive .32s cubic-bezier(.18,.85,.25,1) both;transform-origin:bottom right}
-@keyframes tcMessageArrive{0%{opacity:0;transform:translate(16px,12px) scale(.94);filter:blur(2px)}70%{opacity:1;transform:translate(-2px,-1px) scale(1.015);filter:blur(0)}100%{opacity:1;transform:none;filter:none}}
+/* Анимация применяется к новому сообщению, кнопка отправки остаётся статичной. */
+.chat-message-row.tc-message-arrive{animation:tcMessageArrive .36s cubic-bezier(.18,.85,.25,1) both!important;transform-origin:bottom right}
+@keyframes tcMessageArrive{0%{opacity:0;transform:translate3d(16px,12px,0) scale(.94);filter:blur(2px)}70%{opacity:1;transform:translate3d(-2px,-1px,0) scale(1.015);filter:blur(0)}100%{opacity:1;transform:translate3d(0,0,0) scale(1);filter:blur(0)}}
 .tc-wallpaper-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .tc-wallpaper-choice{height:104px;position:relative;overflow:hidden;border:1px solid #444;border-radius:13px;background:#171717;color:#fff;padding:0}
 .tc-wallpaper-choice:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,#0009)}
@@ -1192,7 +1190,7 @@ button,a,[role="button"],input,select,textarea,label,[tabindex]{-webkit-tap-high
 .tc-wallpaper-upload{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;padding:12px;border:1px dashed #555;border-radius:11px;background:#ffffff08;color:#eee;font-size:11px}
 .tc-wallpaper-clear{width:100%;margin-top:8px}
 #tcChatWallpaperModal .modal{max-width:430px}
-@media(prefers-reduced-motion:reduce){.chat-message-row.tc-message-arrive{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.chat-message-row.tc-message-arrive{animation:tcMessageArrive .36s cubic-bezier(.18,.85,.25,1) both!important}}
 </style>
 </head>
 <body>
@@ -2275,7 +2273,7 @@ $("chatMoreButton").addEventListener("click",()=>{const menu=$("chatMoreMenu");m
 
 function tcChatWallpaperKey(){return currentUser&&activeChatId?"tc-chat-wallpaper:"+currentUser.id+":"+activeChatId:null;}
 const tcChatWallpapers={default:"radial-gradient(ellipse at 50% 100%,#181818 0,transparent 65%)",night:"linear-gradient(145deg,#171d2b,#080b12 75%)",graphite:"linear-gradient(135deg,#383838,#111 75%)",violet:"radial-gradient(ellipse at 20% 10%,#392746,#100d16 75%)",ocean:"linear-gradient(145deg,#17313a,#080f13 75%)",sunset:"linear-gradient(145deg,#482a29,#181014 75%)"};
-function tcApplyChatWallpaper(){const box=$("chatThread"),key=tcChatWallpaperKey();if(!box||!key)return;let value=null;try{value=JSON.parse(localStorage.getItem(key)||"null");}catch(_){}box.style.backgroundImage=value?.image?'linear-gradient(#05050555,#05050555),url("'+value.image+'")':tcChatWallpapers[value?.preset]||tcChatWallpapers.default;box.style.backgroundSize="cover";box.style.backgroundPosition="center";box.style.backgroundAttachment="local";}
+function tcApplyChatWallpaper(){const box=$("chatThread"),key=tcChatWallpaperKey();if(!box||!key)return;let value=null;try{value=JSON.parse(localStorage.getItem(key)||"null");}catch(_){}box.style.backgroundImage=value?.image?'linear-gradient(#05050555,#05050555),url("'+value.image+'")':tcChatWallpapers[value?.preset]||tcChatWallpapers.default;box.style.backgroundSize="cover";box.style.backgroundPosition="center";box.style.backgroundRepeat="no-repeat";box.style.backgroundAttachment="scroll";}
 function tcOpenChatWallpaper(){if(!activeChatId)return;const modal=$("tcChatWallpaperModal"),key=tcChatWallpaperKey();let value=null;try{value=JSON.parse(localStorage.getItem(key)||"null");}catch(_){}$("tcChatWallpaperGrid").querySelectorAll("[data-wallpaper]").forEach(b=>b.setAttribute("aria-pressed",String(!value?.image&&(value?.preset||"default")===b.dataset.wallpaper)));$("tcChatWallpaperStatus").textContent="";modal.classList.add("open");$("chatMoreMenu").hidden=true;$("chatMoreButton").setAttribute("aria-expanded","false");}
 function tcCloseChatWallpaper(){$("tcChatWallpaperModal").classList.remove("open");}
 function tcInitChatWallpaperControls(){
