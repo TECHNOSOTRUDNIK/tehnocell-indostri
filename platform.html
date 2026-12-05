@@ -1230,7 +1230,7 @@ button,a,[role="button"],input,select,textarea,label,[tabindex]{-webkit-tap-high
  <input id="chatSearchInThread" class="field" type="search" placeholder="Поиск по этой переписке…" hidden autocomplete="off"><div class="chat-thread" id="chatThread" aria-live="polite"><div class="chat-empty">Выберите переписку слева или откройте профиль друга и нажмите «Написать».</div></div>
  <div id="chatReplyPreview" class="chat-reply-preview" hidden><div><strong>Ответ на сообщение</strong><span id="chatReplyText"></span></div><button type="button" id="chatReplyCancel" aria-label="Отменить ответ">×</button></div>
  <div id="chatMediaStatus" class="chat-media-status" aria-live="polite"></div><div class="tc-voice-recording" id="chatVoiceRecording" hidden><span class="tc-voice-rec-dot"></span><div class="tc-voice-rec-copy"><strong>Запись голосового</strong><span id="chatVoiceTimer">00:00 · Нажмите отправить, когда закончите</span></div><div class="tc-voice-rec-actions"><button type="button" id="chatVoiceCancel" aria-label="Отменить запись">✕</button><button type="button" class="send" id="chatVoiceSend">➤</button></div></div><form class="chat-compose tc-chat-compose" id="chatForm"><input id="chatFileInput" type="file" accept="image/*,video/mp4,audio/*,.pdf,.txt,.doc,.docx" hidden><button type="button" class="secondary-btn chat-tool-btn" id="chatAttachButton" disabled aria-label="Прикрепить файл"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 12.5 7.8-7.8a4 4 0 0 1 5.7 5.7l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2"/></svg></button><button type="button" class="secondary-btn chat-tool-btn" id="chatStickerButton" disabled aria-label="Стикеры Энни" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6.5"/><path d="M8 9h8M8 13h5"/><path d="M15 20v-4a2 2 0 0 1 2-2h4z"/></svg></button><button type="button" class="secondary-btn chat-tool-btn" id="chatRecordButton" disabled aria-label="Записать голосовое сообщение"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M9 21.5h6"/></svg></button><textarea class="field" id="chatInput" maxlength="4000" rows="1" placeholder="Напишите сообщение…" autocomplete="off" disabled></textarea><button class="primary-btn" id="chatSend" disabled aria-label="Отправить сообщение"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></form><div class="tc-chat-footnote">Enter — отправить · Shift + Enter — новая строка</div></div>
-</div><div class="tc-sticker-picker" id="tcStickerPicker" role="dialog" aria-label="Стикеры Энни" aria-modal="false" hidden><div class="tc-sticker-picker-head"><div><strong>Стикеры Энни</strong><span>ORIGINAL COLLECTION · 01</span></div><button type="button" id="tcStickerClose" aria-label="Закрыть">×</button></div><div class="tc-sticker-grid"><button type="button" class="tc-sticker-choice" data-ennie-sticker="0" aria-label="Задумалась"><span class="tc-sticker-thumb" style="--sticker-x:0%;--sticker-y:0%"></span><span>Задумалась</span></button><button type="button" class="tc-sticker-choice" data-ennie-sticker="1" aria-label="Радуется"><span class="tc-sticker-thumb" style="--sticker-x:50%;--sticker-y:0%"></span><span>Радуется</span></button><button type="button" class="tc-sticker-choice" data-ennie-sticker="2" aria-label="Сердится"><span class="tc-sticker-thumb" style="--sticker-x:100%;--sticker-y:0%"></span><span>Сердится</span></button><button type="button" class="tc-sticker-choice" data-ennie-sticker="3" aria-label="Удивлена"><span class="tc-sticker-thumb" style="--sticker-x:0%;--sticker-y:50%"></span><span>Удивлена</span></button><button type="button" class="tc-sticker-choice" data-ennie-sticker="4" aria-label="Смущается"><span class="tc-sticker-thumb" style="--sticker-x:50%;--sticker-y:50%"></span><span>Смущается</span></button><button type="button" class="tc-sticker-choice" data-ennie-sticker="5" aria-label="На стиле"><span class="tc-sticker-thumb" style="--sticker-x:100%;--sticker-y:50%"></span><span>На стиле</span></button><button type="button" class="tc-sticker-choice" data-ennie-sticker="6" aria-label="Спит"><span class="tc-sticker-thumb" style="--sticker-x:0%;--sticker-y:100%"></span><span>Спит</span></button><button type="button" class="tc-sticker-choice" data-ennie-sticker="7" aria-label="В шоке"><span class="tc-sticker-thumb" style="--sticker-x:50%;--sticker-y:100%"></span><span>В шоке</span></button><button type="button" class="tc-sticker-choice" data-ennie-sticker="8" aria-label="Дразнится"><span class="tc-sticker-thumb" style="--sticker-x:100%;--sticker-y:100%"></span><span>Дразнится</span></button></div></div><div class="chat-hold-menu" id="chatHoldMenu" role="menu" aria-label="Действия с сообщением"><div class="chat-hold-reactions"><button type="button" data-hold-react="❤️" aria-label="Нравится">❤️</button><button type="button" data-hold-react="👍" aria-label="Класс">👍</button><button type="button" data-hold-react="😂" aria-label="Смешно">😂</button><button type="button" data-hold-react="🔥" aria-label="Огонь">🔥</button><button type="button" data-hold-react="😮" aria-label="Удивлён">😮</button><button type="button" data-hold-react="😢" aria-label="Грустно">😢</button></div><div class="chat-hold-actions"><button type="button" data-hold-action="reply">↩ Ответить</button><button type="button" data-hold-action="copy">▢ Копировать</button><button type="button" data-hold-action="edit">✎ Изменить</button><button type="button" data-hold-action="delete">⌫ Удалить</button></div></div></section>
+</div><div class="tc-sticker-picker" id="tcStickerPicker" role="dialog" aria-label="Стикеры" aria-modal="false" hidden><div class="tc-sticker-picker-head"><strong>Стикеры</strong><button type="button" id="tcStickerClose" aria-label="Закрыть">×</button></div><div class="tc-sticker-section-title">ENNIE</div><div class="tc-sticker-grid"><button type="button" class="tc-sticker-choice" data-ennie-sticker="0" aria-label="Задумалась"><span class="tc-sticker-thumb" style="--sticker-x:0%;--sticker-y:0%"></span></button><button type="button" class="tc-sticker-choice" data-ennie-sticker="1" aria-label="Радуется"><span class="tc-sticker-thumb" style="--sticker-x:50%;--sticker-y:0%"></span></button><button type="button" class="tc-sticker-choice" data-ennie-sticker="2" aria-label="Сердится"><span class="tc-sticker-thumb" style="--sticker-x:100%;--sticker-y:0%"></span></button><button type="button" class="tc-sticker-choice" data-ennie-sticker="3" aria-label="Удивлена"><span class="tc-sticker-thumb" style="--sticker-x:0%;--sticker-y:50%"></span></button><button type="button" class="tc-sticker-choice" data-ennie-sticker="4" aria-label="Смущается"><span class="tc-sticker-thumb" style="--sticker-x:50%;--sticker-y:50%"></span></button><button type="button" class="tc-sticker-choice" data-ennie-sticker="5" aria-label="На стиле"><span class="tc-sticker-thumb" style="--sticker-x:100%;--sticker-y:50%"></span></button><button type="button" class="tc-sticker-choice" data-ennie-sticker="6" aria-label="Спит"><span class="tc-sticker-thumb" style="--sticker-x:0%;--sticker-y:100%"></span></button><button type="button" class="tc-sticker-choice" data-ennie-sticker="7" aria-label="В шоке"><span class="tc-sticker-thumb" style="--sticker-x:50%;--sticker-y:100%"></span></button><button type="button" class="tc-sticker-choice" data-ennie-sticker="8" aria-label="Дразнится"><span class="tc-sticker-thumb" style="--sticker-x:100%;--sticker-y:100%"></span></button></div><div class="tc-sticker-section-title tc-my-stickers-title">МОИ СТИКЕРЫ</div><div class="tc-sticker-grid" id="tcMyStickerGrid"><div class="tc-sticker-empty">Пока нет своих стикеров</div></div><input id="tcStickerUploadInput" type="file" accept="image/png,image/webp,image/jpeg" hidden><button type="button" class="tc-sticker-add" id="tcStickerAddButton"><span>＋</span> Добавить стикер</button></div><div class="chat-hold-menu" id="chatHoldMenu" role="menu" aria-label="Действия с сообщением"><div class="chat-hold-reactions"><button type="button" data-hold-react="❤️" aria-label="Нравится">❤️</button><button type="button" data-hold-react="👍" aria-label="Класс">👍</button><button type="button" data-hold-react="😂" aria-label="Смешно">😂</button><button type="button" data-hold-react="🔥" aria-label="Огонь">🔥</button><button type="button" data-hold-react="😮" aria-label="Удивлён">😮</button><button type="button" data-hold-react="😢" aria-label="Грустно">😢</button></div><div class="chat-hold-actions"><button type="button" data-hold-action="reply">↩ Ответить</button><button type="button" data-hold-action="copy">▢ Копировать</button><button type="button" data-hold-action="edit">✎ Изменить</button><button type="button" data-hold-action="delete">⌫ Удалить</button></div></div></section>
 <section class="page" id="page-notifications">
 <div class="eyebrow">ВАЖНЫЕ СОБЫТИЯ</div><h1 class="page-title">Уведомления</h1><p class="page-subtitle">Здесь собраны реакции, комментарии, заявки в друзья и новые сообщения.</p>
 <div class="toolbar"><button class="secondary-btn" id="markAllNotifications">Отметить всё просмотренным</button></div><div id="notificationList"><div class="loading">Загружаем уведомления…</div></div>
@@ -2172,6 +2172,7 @@ function renderChatMessage(m,reactions,replyMap,attachmentUrls,momentMap=new Map
   if(!momentId&&!deleted&&url){
   if(m.message_type==="image")attachment='<a class="chat-attachment" href="'+escapeHtml(url)+'" target="_blank" rel="noopener"><img loading="lazy" src="'+escapeHtml(url)+'" alt="Изображение"></a>';
   else if(m.message_type==="video")attachment='<div class="tc-chat-video" data-chat-video><video playsinline preload="metadata" src="'+escapeHtml(url)+'"></video><div class="tc-chat-video-controls"><button type="button" data-video-toggle aria-label="Воспроизвести">▶</button><input type="range" min="0" max="1000" value="0" data-video-seek aria-label="Перемотка видео"><span class="tc-chat-video-time" data-video-time>0:00 / 0:00</span><button type="button" data-video-fullscreen aria-label="На весь экран">⛶</button></div></div>';
+  else if(m.message_type==="sticker")attachment='<img class="tc-user-sticker-image" loading="lazy" src="'+escapeHtml(url)+'" alt="Стикер">';
   else if(m.message_type==="audio")attachment='<div class="tc-voice-player" data-voice-player><audio preload="metadata" src="'+escapeHtml(url)+'"></audio><button type="button" class="tc-voice-play" data-voice-toggle aria-label="Воспроизвести голосовое"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button><div class="tc-voice-track"><div class="tc-voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><input type="range" min="0" max="1000" value="0" data-voice-seek aria-label="Перемотка голосового"><div class="tc-voice-meta"><span data-voice-current>0:00</span><span data-voice-duration>—:——</span></div></div><span class="tc-voice-label">ГОЛОСОВОЕ</span></div>';
   else attachment='<a class="chat-file-link chat-attachment" href="'+escapeHtml(url)+'" target="_blank" rel="noopener" download="'+escapeHtml(m.attachment_name||"Файл")+'">▤ '+escapeHtml(m.attachment_name||"Файл")+'</a>';
  }
@@ -2244,7 +2245,7 @@ function updateChatContactPreview(message){
  const contact=$("chatContacts").querySelector('[data-chat="'+message.receiver_id+'"],[data-chat="'+message.sender_id+'"]');
  if(!contact)return;
  const preview=contact.querySelector(".chat-contact-preview"),time=contact.querySelector(".chat-contact-time");
- if(preview)preview.textContent=(message.sender_id===currentUser.id?"Вы: ":"")+String(message.deleted_at?"Сообщение удалено":message.body||"").slice(0,58);
+ if(preview)preview.textContent=(message.sender_id===currentUser.id?"Вы: ":"")+String(message.deleted_at?"Сообщение удалено":message.message_type==="sticker"?"Стикер":message.body||"").slice(0,58);
  if(time)time.textContent=new Date(message.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
 }
 function setChatReply(id){const m=chatMessagesCache.find(x=>x.id===id);if(!m)return;chatReplyingTo=id;$("chatReplyText").textContent=m.deleted_at?"Сообщение удалено":m.body.slice(0,160);$("chatReplyPreview").hidden=false;$("chatInput").focus();}
@@ -2386,10 +2387,11 @@ async function sendChatAttachment(file,forcedType=null){
 }
 
 function closeEnnieStickerPicker(){const panel=$("tcStickerPicker"),button=$("chatStickerButton");if(panel)panel.hidden=true;if(button)button.setAttribute("aria-expanded","false");}
-$("chatStickerButton").addEventListener("click",()=>{if(!activeChatId)return;const panel=$("tcStickerPicker"),button=$("chatStickerButton");panel.hidden=!panel.hidden;button.setAttribute("aria-expanded",String(!panel.hidden));});
+$("chatStickerButton").addEventListener("click",()=>{if(!activeChatId)return;const panel=$("tcStickerPicker"),button=$("chatStickerButton");panel.hidden=!panel.hidden;button.setAttribute("aria-expanded",String(!panel.hidden));if(!panel.hidden)loadMyUserStickers();});
 $("tcStickerClose").addEventListener("click",closeEnnieStickerPicker);
 document.addEventListener("click",e=>{const panel=$("tcStickerPicker");if(!panel||panel.hidden)return;if(!panel.contains(e.target)&&!$("chatStickerButton").contains(e.target))closeEnnieStickerPicker();});
 $("tcStickerPicker").addEventListener("click",async e=>{
+ const custom=e.target.closest("[data-user-sticker]");if(custom){await sendSavedUserSticker(custom.dataset.userSticker);return;}
  const choice=e.target.closest("[data-ennie-sticker]");if(!choice||!activeChatId)return;
  const index=Number(choice.dataset.ennieSticker);if(!Number.isInteger(index)||index<0||index>8)return;
  const target=activeChatId,reply=chatReplyingTo,button=$("chatStickerButton");button.disabled=true;
@@ -2400,6 +2402,49 @@ $("tcStickerPicker").addEventListener("click",async e=>{
  closeEnnieStickerPicker();chatReplyingTo=null;$("chatReplyPreview").hidden=true;
  if(sent)await appendRealtimeChatMessage(sent);
 });
+
+
+let tcUserStickerCache=[];
+async function loadMyUserStickers(){
+ const grid=$("tcMyStickerGrid");if(!grid||!currentUser)return;
+ grid.innerHTML='<div class="tc-sticker-empty">Загружаем…</div>';
+ const {data,error}=await db.from("tc_user_stickers").select("id,storage_path,display_name,mime_type,file_size").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(60);
+ if(error){grid.innerHTML='<div class="tc-sticker-empty">Не удалось загрузить ваши стикеры</div>';console.warn("Sticker library:",error.message);return;}
+ tcUserStickerCache=data||[];
+ if(!tcUserStickerCache.length){grid.innerHTML='<div class="tc-sticker-empty">Пока нет своих стикеров</div>';return;}
+ await Promise.all(tcUserStickerCache.map(async item=>{const {data:link,error:linkError}=await db.storage.from("tc-chat-media").createSignedUrl(item.storage_path,3600);if(!linkError&&link?.signedUrl)item.url=link.signedUrl;}));
+ grid.innerHTML=tcUserStickerCache.filter(x=>x.url).map(item=>'<button type="button" class="tc-user-sticker-choice" data-user-sticker="'+escapeHtml(item.id)+'" aria-label="Отправить свой стикер"><img loading="lazy" src="'+escapeHtml(item.url)+'" alt=""></button>').join("")||'<div class="tc-sticker-empty">Стикеры пока недоступны</div>';
+}
+async function saveUserSticker(file){
+ if(!currentUser)return;
+ const mime=file.type||"";
+ if(!["image/png","image/webp","image/jpeg"].includes(mime)){showNotice("Выберите PNG, WebP или JPG.");return;}
+ if(file.size>1024*1024){showNotice("Стикер должен быть не больше 1 МБ.");return;}
+ const ext=mime==="image/png"?"png":mime==="image/webp"?"webp":"jpg";
+ const path=currentUser.id+"/stickers/"+crypto.randomUUID()+"."+ext;
+ $("tcStickerAddButton").disabled=true;$("tcStickerAddButton").textContent="Сохраняем…";
+ const uploaded=await db.storage.from("tc-chat-media").upload(path,file,{contentType:mime,upsert:false});
+ if(uploaded.error){showNotice("Не удалось загрузить стикер: "+uploaded.error.message);$("tcStickerAddButton").disabled=false;$("tcStickerAddButton").innerHTML="<span>＋</span> Добавить стикер";return;}
+ const displayName=(file.name||"Стикер").replace(/\.[^.]+$/,"").slice(0,40)||"Стикер";
+ const {error}=await db.from("tc_user_stickers").insert({user_id:currentUser.id,storage_path:path,display_name:displayName,mime_type:mime,file_size:file.size});
+ if(error){await db.storage.from("tc-chat-media").remove([path]);showNotice("Не удалось сохранить стикер: "+error.message);}
+ else{showNotice("Стикер добавлен в вашу коллекцию.");await loadMyUserStickers();}
+ $("tcStickerAddButton").disabled=false;$("tcStickerAddButton").innerHTML="<span>＋</span> Добавить стикер";
+}
+async function sendSavedUserSticker(id){
+ if(!activeChatId)return;
+ const item=tcUserStickerCache.find(x=>x.id===id);if(!item)return;
+ const button=$("chatStickerButton"),target=activeChatId,reply=chatReplyingTo;button.disabled=true;
+ const payload={sender_id:currentUser.id,receiver_id:target,body:"USER_STICKER",message_type:"sticker",attachment_path:item.storage_path,attachment_name:item.display_name,attachment_mime:item.mime_type,attachment_size:item.file_size};
+ if(reply)payload.reply_to_id=reply;
+ const {data:sent,error}=await db.from("tc_direct_messages").insert(payload).select("id,sender_id,receiver_id,body,created_at,read_at,delivered_at,edited_at,deleted_at,reply_to_id,message_type,attachment_path,attachment_name,attachment_mime,attachment_size").single();
+ button.disabled=false;
+ if(error){showNotice("Не удалось отправить стикер: "+error.message);return;}
+ closeEnnieStickerPicker();chatReplyingTo=null;$("chatReplyPreview").hidden=true;
+ if(sent)await appendRealtimeChatMessage(sent);
+}
+$("tcStickerAddButton").addEventListener("click",()=>$("tcStickerUploadInput").click());
+$("tcStickerUploadInput").addEventListener("change",async e=>{const file=e.target.files?.[0];e.target.value="";if(file)await saveUserSticker(file);});
 
 $("chatAttachButton").addEventListener("click",()=>$("chatFileInput").click());
 $("chatFileInput").addEventListener("change",async e=>{const file=e.target.files?.[0];e.target.value="";if(file)await sendChatAttachment(file);});
@@ -3438,20 +3483,28 @@ html body #page-person #publicProfileContent[data-theme]{
  .tc-call-controls button,.tc-call-end,.tc-call-accept{transition:none!important}
 }
 
-/* ENNIE sticker picker — compact addition; existing chat layout remains unchanged */
+
+/* Messenger-style sticker picker */
 #chatStickerButton{display:grid;place-items:center}
 .tc-sticker-picker[hidden]{display:none!important}
-.tc-sticker-picker{position:fixed;z-index:12000;left:clamp(12px,calc(50% - 520px),24px);bottom:108px;width:min(360px,calc(100vw - 24px));max-height:min(68dvh,470px);overflow:auto;padding:13px;border:1px solid #3b3b3b;border-radius:18px;background:rgba(17,17,17,.97);box-shadow:0 18px 55px #000a,0 1px 0 #ffffff12 inset;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-.tc-sticker-picker-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
-.tc-sticker-picker-head>div{display:grid;gap:4px}.tc-sticker-picker-head strong{font-size:14px}.tc-sticker-picker-head span{font-size:8px;letter-spacing:1.8px;color:#777}
+.tc-sticker-picker{position:fixed;z-index:12000;left:clamp(12px,calc(50% - 520px),24px);bottom:108px;width:min(360px,calc(100vw - 24px));max-height:min(68dvh,490px);overflow:auto;padding:13px;border:1px solid #3b3b3b;border-radius:18px;background:rgba(17,17,17,.97);box-shadow:0 18px 55px #000a,0 1px 0 #ffffff12 inset;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.tc-sticker-picker-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:15px;font-weight:650}
 .tc-sticker-picker-head>button{width:30px;height:30px;border:1px solid #383838;border-radius:10px;background:#202020;color:#ddd;font-size:20px}
+.tc-sticker-section-title{margin:7px 2px 8px;color:#888;font-size:9px;font-weight:700;letter-spacing:1.7px}
 .tc-sticker-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-.tc-sticker-choice{min-width:0;display:grid;justify-items:center;gap:4px;padding:5px 3px;border:1px solid #292929;border-radius:12px;background:#101010;color:#bbb;font-size:10px;transition:background .15s,border-color .15s}
-.tc-sticker-choice:active{background:#252525;border-color:#666}
-.tc-sticker-thumb,.tc-ennie-sticker-image{display:block;width:100%;aspect-ratio:1/1;background-image:url("ennie-stickers-atlas.webp");background-repeat:no-repeat;background-size:300% 300%;background-position:var(--sticker-x,0%) var(--sticker-y,0%);background-color:#080808;border-radius:8px}
-.tc-ennie-sticker-image{width:164px;height:164px;max-width:54vw;border-radius:13px}
+.tc-sticker-choice{min-width:0;display:grid;place-items:center;padding:3px;border:1px solid transparent;border-radius:12px;background:transparent;transition:background .15s,border-color .15s}
+.tc-sticker-choice:active{background:#ffffff12;border-color:#555}
+.tc-sticker-thumb{display:block;width:100%;aspect-ratio:1/1;background-image:url("ennie-stickers-atlas.webp");background-repeat:no-repeat;background-size:300% 300%;background-position:var(--sticker-x,0%) var(--sticker-y,0%);background-color:transparent;border-radius:8px}
+.tc-ennie-sticker-image{display:block;width:164px;height:164px;max-width:54vw;object-fit:contain;background:transparent;border-radius:0}
 .chat-bubble.sticker-bubble{padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible!important}
-@media(max-width:650px){.tc-sticker-picker{left:10px;right:10px;bottom:calc(100px + env(safe-area-inset-bottom));width:auto}.tc-ennie-sticker-image{width:142px;height:142px}}
+.tc-my-stickers-title{margin-top:14px;padding-top:12px;border-top:1px solid #303030}
+.tc-user-sticker-choice{min-width:0;display:grid;place-items:center;padding:4px;border:1px solid #292929;border-radius:12px;background:#101010}
+.tc-user-sticker-choice img{display:block;width:100%;aspect-ratio:1/1;object-fit:contain;background:transparent}
+.tc-sticker-empty{grid-column:1/-1;padding:14px 4px;color:#777;text-align:center;font-size:11px}
+.tc-sticker-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:11px;padding:11px;border:1px dashed #555;border-radius:12px;background:#ffffff08;color:#eee;font-size:12px;font-weight:600}
+.tc-sticker-add span{font-size:18px;line-height:1}
+.tc-user-sticker-image{display:block;width:164px;height:164px;max-width:54vw;object-fit:contain;background:transparent;border-radius:0}
+@media(max-width:650px){.tc-sticker-picker{left:10px;right:10px;bottom:calc(100px + env(safe-area-inset-bottom));width:auto}.tc-ennie-sticker-image,.tc-user-sticker-image{width:142px;height:142px}}
 
 </style>
 
