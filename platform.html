@@ -66,6 +66,7 @@
 @media(max-width:900px){.layout{grid-template-columns:205px minmax(0,1fr)}.service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.feed-layout{grid-template-columns:1fr}.feed-aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
 @media(max-width:650px){.layout{display:block}.sidebar{display:none}.main{padding:19px 14px calc(90px + env(safe-area-inset-bottom))}.topbar{margin-bottom:25px}.top-actions .top-btn:first-child{display:none}.page-title{font-size:28px}.welcome{padding:19px;margin-bottom:20px}.welcome:after{right:3px;font-size:110px}.service-grid{gap:8px}.service{min-height:140px;padding:13px}.community-grid{grid-template-columns:1fr}.feed-aside{grid-template-columns:1fr}.mobile-nav{position:fixed;z-index:30;display:grid;grid-template-columns:repeat(6,1fr);left:9px;right:9px;bottom:calc(8px + env(safe-area-inset-bottom));padding:6px;background:rgba(20,20,20,.97);border:1px solid #333;border-radius:16px;backdrop-filter:blur(18px);box-shadow:0 8px 35px #0009}.mobile-nav a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 2px;color:#888;font-size:8px}.mobile-nav a.active{color:#fff}.mobile-nav b{font-size:16px;font-weight:500}.toolbar{gap:7px}.search{flex-basis:100%}.topbar{align-items:center}.crumb{font-size:9px}}
 
+.tc-message-pending{opacity:.68;transition:opacity .18s}.tc-message-pending .chat-message-status:after{content:" · отправляется";color:#888}
 /* Мягкая анимация лайка без перезагрузки ленты */
 .post-action[data-like]{position:relative;transition:color .18s,background .18s,transform .18s}
 .post-action[data-like].active{color:#fff;background:#292929}
@@ -2573,19 +2574,47 @@ $("chatThread").addEventListener("click",async e=>{
 });
 $("chatSend").addEventListener("pointerdown",e=>e.preventDefault());
 $("chatForm").addEventListener("submit",async e=>{
- e.preventDefault();const input=$("chatInput"),body=input.value.trim();if(!body||!activeChatId)return;const target=activeChatId,reply=chatReplyingTo,button=$("chatSend");button.disabled=true;
+ e.preventDefault();
+ const input=$("chatInput"),body=input.value.trim(),target=activeChatId;
+ if(!body||!target)return;
+ const reply=chatReplyingTo,button=$("chatSend"),now=new Date().toISOString();
+ // Optimistic UI: сообщение появляется сразу, не дожидаясь ответа Supabase.
+ const pending={id:"pending-"+crypto.randomUUID(),sender_id:currentUser.id,receiver_id:target,body,created_at:now,read_at:null,delivered_at:null,edited_at:null,deleted_at:null,reply_to_id:reply||null,message_type:"text",attachment_path:null,attachment_name:null,attachment_mime:null,attachment_size:null};
+ const quoted=reply?chatMessagesCache.find(x=>x.id===reply):null;
+ const replyMap=new Map();if(quoted)replyMap.set(quoted.id,quoted);
+ const box=$("chatThread"),wrap=document.createElement("div");
+ wrap.innerHTML=renderChatMessage(pending,[],replyMap,new Map(),new Map());
+ const pendingRow=wrap.firstElementChild;
+ if(pendingRow){pendingRow.classList.add("tc-message-pending");box.appendChild(pendingRow);rebuildChatDayDividers(box);box.scrollTop=box.scrollHeight;}
+ chatMessagesCache.push(pending);
+ updateChatContactPreview(pending);
+ input.value="";input.style.height="auto";clearChatReply();
+ if(target===activeChatId)input.focus({preventScroll:true});
  const payload={sender_id:currentUser.id,receiver_id:target,body};if(reply)payload.reply_to_id=reply;
- const {data:sent,error}=await db.from("tc_direct_messages").insert(payload).select("id,sender_id,receiver_id,body,created_at,read_at,delivered_at,edited_at,deleted_at,reply_to_id,message_type,attachment_path,attachment_name,attachment_mime,attachment_size").single();button.disabled=false;
- if(error){input.focus({preventScroll:true});showNotice("Не удалось отправить сообщение: "+error.message);return;}
- input.value="";input.style.height="auto";chatReplyingTo=null;$("chatReplyPreview").hidden=true;
- if(sent){
-  chatMessagesCache.push(sent);
-  let replyMap=new Map();if(sent.reply_to_id){const quoted=chatMessagesCache.find(x=>x.id===sent.reply_to_id);if(quoted)replyMap.set(quoted.id,quoted);}
-  const wrap=document.createElement("div");wrap.innerHTML=renderChatMessage(sent,[],replyMap,new Map(),new Map());if(wrap.firstElementChild){wrap.firstElementChild.classList.add("tc-message-arrive");$("chatThread").appendChild(wrap.firstElementChild);tcInitVideoNotePlayers(wrap);}
-  rebuildChatDayDividers($("chatThread"));
-  $("chatThread").scrollTop=$("chatThread").scrollHeight;updateChatContactPreview(sent);
+ // Не блокируем поле ввода и кнопку на время сети — можно отправлять следующие сообщения.
+ const {data:sent,error}=await db.from("tc_direct_messages").insert(payload).select("id,sender_id,receiver_id,body,created_at,read_at,delivered_at,edited_at,deleted_at,reply_to_id,message_type,attachment_path,attachment_name,attachment_mime,attachment_size").single();
+ const index=chatMessagesCache.findIndex(x=>x.id===pending.id);
+ if(error||!sent){
+  if(index>=0)chatMessagesCache.splice(index,1);
+  const row=box.querySelector('[data-message-row="'+pending.id+'"]');row?.remove();
+  if(activeChatId===target){input.value=body;input.style.height="auto";input.style.height=Math.min(input.scrollHeight,120)+"px";input.focus({preventScroll:true});}
+  updateChatContactPreview(chatMessagesCache.filter(x=>x.sender_id===currentUser.id&&x.receiver_id===target).at(-1)||{sender_id:currentUser.id,receiver_id:target,body:""});
+  showNotice("Не удалось отправить сообщение: "+(error?.message||"нет ответа сервера"));
+  return;
  }
- input.focus({preventScroll:true});
+ if(index>=0)chatMessagesCache[index]=sent;else chatMessagesCache.push(sent);
+ if(activeChatId===target){
+  const oldRow=box.querySelector('[data-message-row="'+pending.id+'"]');
+  const finalWrap=document.createElement("div");
+  finalWrap.innerHTML=renderChatMessage(sent,[],replyMap,new Map(),new Map());
+  const finalRow=finalWrap.firstElementChild;
+  if(oldRow&&finalRow){finalRow.classList.add("tc-message-arrive");oldRow.replaceWith(finalRow);}
+  else if(finalRow)box.appendChild(finalRow);
+  if(finalRow)tcInitVideoNotePlayers(finalRow);
+  rebuildChatDayDividers(box);
+  chatThreadCache.set(target,box.innerHTML);
+ }
+ updateChatContactPreview(sent);
 });
 
 async function sendChatAttachment(file,forcedType=null){
