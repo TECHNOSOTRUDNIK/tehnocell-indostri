@@ -2259,18 +2259,26 @@ $("chatThread").addEventListener("ended",e=>{if(e.target.matches("[data-voice-pl
 
 function tcChatScrollToBottom(box){
  if(!box)return;
- const isNearBottom=()=>box.scrollHeight-box.clientHeight-box.scrollTop<150;
- const stick=()=>{if(box.isConnected)box.scrollTop=box.scrollHeight;};
- // Media loading may change message heights. Only keep the bottom pinned when the reader is already almost there.
- const stickIfNearBottom=()=>{if(box.isConnected&&box.scrollHeight-box.clientHeight-box.scrollTop<48)stick();};
- box.querySelectorAll("img").forEach(img=>{if(!img.complete)img.addEventListener("load",stickIfNearBottom,{once:true});});
+ const nearBottom=()=>box.scrollHeight-box.clientHeight-box.scrollTop<150;
+ let keepPinned=nearBottom();
+ const stick=()=>{if(box.isConnected&&keepPinned)box.scrollTop=box.scrollHeight;};
+ const updatePinState=()=>{keepPinned=nearBottom();};
+ box.addEventListener("scroll",updatePinState,{passive:true});
+ const mediaReady=()=>stick();
+ box.querySelectorAll("img").forEach(img=>{if(!img.complete)img.addEventListener("load",mediaReady,{once:true});});
  box.querySelectorAll("video").forEach(video=>{
-  if(video.readyState<1)video.addEventListener("loadedmetadata",stickIfNearBottom,{once:true});
-  if(video.readyState<2)video.addEventListener("loadeddata",stickIfNearBottom,{once:true});
+  if(video.readyState<1)video.addEventListener("loadedmetadata",mediaReady,{once:true});
+  if(video.readyState<2)video.addEventListener("loadeddata",mediaReady,{once:true});
  });
  if(typeof ResizeObserver!=="undefined"){
-  const observer=new ResizeObserver(()=>{if(box.scrollHeight-box.clientHeight-box.scrollTop<48)stick();});
-  observer.observe(box);setTimeout(()=>observer.disconnect(),3000);
+  const observer=new ResizeObserver(()=>stick());
+  const observeRows=()=>[...box.children].forEach(node=>observer.observe(node));
+  observeRows();
+  const mutations=new MutationObserver(observeRows);
+  mutations.observe(box,{childList:true});
+  setTimeout(()=>{observer.disconnect();mutations.disconnect();box.removeEventListener("scroll",updatePinState);},8000);
+ }else{
+  setTimeout(()=>box.removeEventListener("scroll",updatePinState),8000);
  }
 }
 async function loadChatThread(options={}){
@@ -2331,7 +2339,9 @@ async function loadChatThread(options={}){
   // После замены сообщений дождаться раскладки карточек, кружков и разделителей,
   // затем закрепить именно последний элемент переписки внизу.
   const pinLatest=()=>{if(activeChatId===other&&requestToken===chatThreadLoadToken)box.scrollTop=box.scrollHeight;};
-  pinLatest();requestAnimationFrame(()=>{pinLatest();requestAnimationFrame(pinLatest);});
+  pinLatest();
+  tcChatScrollToBottom(box);
+  requestAnimationFrame(()=>{pinLatest();requestAnimationFrame(pinLatest);});
  }else if(options.preserveScroll&&!wasNearBottom)box.scrollTop=oldScrollTop;
  else if(enrichmentWasNearBottom)tcChatScrollToBottom(box);
  else box.scrollTop=enrichmentScrollTop;
@@ -4006,6 +4016,10 @@ html body #page-person #publicProfileContent[data-theme]{
 .tc-sticker-load-error{display:flex;align-items:center;gap:8px;min-width:130px;padding:12px;color:#aaa;background:#171717;border:1px dashed #444;border-radius:12px}.tc-sticker-load-error span{font-size:20px}.tc-sticker-load-error small{font-size:10px}
 @media(max-width:650px){.tc-sticker-picker{left:10px;right:10px;bottom:calc(100px + env(safe-area-inset-bottom));width:auto}.tc-ennie-sticker-image,.tc-user-sticker-image{width:142px;height:142px}}
 
+
+/* Keep chat message geometry stable while media finishes loading. */
+#chatThread{overflow-anchor:none!important;scroll-behavior:auto!important}
+#chatThread>.chat-message-row,#chatThread>.chat-day-divider{flex-shrink:0!important}
 </style>
 
 <div class="modal-backdrop" id="tcChatWallpaperModal" role="dialog" aria-modal="true" aria-labelledby="tcChatWallpaperTitle"><div class="modal"><div class="modal-head"><h2 id="tcChatWallpaperTitle">Обои переписки</h2><button type="button" class="close-btn" id="tcChatWallpaperClose" aria-label="Закрыть">×</button></div><p style="margin:0 0 14px;color:#888;font-size:10px;line-height:1.6">Обои сохраняются только на этом устройстве и видны только вам.</p><div class="tc-wallpaper-grid" id="tcChatWallpaperGrid"><button type="button" class="tc-wallpaper-choice" data-wallpaper="default" style="background:radial-gradient(ellipse at 50% 100%,#252525,#0d0d0d)"><span>Стандартные</span></button><button type="button" class="tc-wallpaper-choice" data-wallpaper="night" style="background:linear-gradient(145deg,#171d2b,#080b12 70%)"><span>Ночная</span></button><button type="button" class="tc-wallpaper-choice" data-wallpaper="graphite" style="background:linear-gradient(135deg,#383838,#111 70%)"><span>Графит</span></button><button type="button" class="tc-wallpaper-choice" data-wallpaper="violet" style="background:radial-gradient(ellipse at 20% 10%,#392746,#100d16 75%)"><span>Фиолетовая</span></button><button type="button" class="tc-wallpaper-choice" data-wallpaper="ocean" style="background:linear-gradient(145deg,#17313a,#080f13 75%)"><span>Глубина</span></button><button type="button" class="tc-wallpaper-choice" data-wallpaper="sunset" style="background:linear-gradient(145deg,#482a29,#181014 75%)"><span>Закат</span></button></div><input type="file" id="tcChatWallpaperFile" accept="image/*" hidden><button type="button" class="tc-wallpaper-upload" id="tcChatWallpaperUpload">＋ Установить своё изображение</button><button type="button" class="secondary-btn tc-wallpaper-clear" id="tcChatWallpaperReset">Сбросить обои</button><div class="modal-status" id="tcChatWallpaperStatus" aria-live="polite"></div></div></div>
