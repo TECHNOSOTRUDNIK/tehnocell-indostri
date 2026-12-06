@@ -2158,6 +2158,13 @@ async function removeFriend(id,profileId){
 
 
 let messengerRealtimeChannel=null,chatMessagesCache=[],chatThreadCache=new Map(),chatReplyingTo=null,chatSearchValue="",chatRefreshTimer=null;
+function tcCacheChatThread(id,box){
+ if(!id||!box)return;
+ // Keep only a small visual snapshot. The full history remains in Supabase and is reloaded on open.
+ const rows=[...box.querySelectorAll("[data-message-row]")].slice(-80);
+ chatThreadCache.set(id,rows.map(row=>row.outerHTML).join(""));
+ while(chatThreadCache.size>2)chatThreadCache.delete(chatThreadCache.keys().next().value);
+}
 async function loadConversations(options={}){
  const box=$("chatContacts");if(!box.querySelector("[data-chat]"))box.innerHTML='<div class="chat-empty">Загружаем переписки…</div>';
  const [messageResult,friendResult]=await Promise.all([
@@ -2345,8 +2352,7 @@ async function loadChatThread(options={}){
  }else if(options.preserveScroll&&!wasNearBottom)box.scrollTop=oldScrollTop;
  else if(enrichmentWasNearBottom)tcChatScrollToBottom(box);
  else box.scrollTop=enrichmentScrollTop;
- chatThreadCache.set(other,box.innerHTML);
- if(chatThreadCache.size>12)chatThreadCache.delete(chatThreadCache.keys().next().value);
+ tcCacheChatThread(other,box);
  const unread=all.filter(m=>m.receiver_id===currentUser.id&&!m.read_at&&!m.deleted_at);
  if(unread.length){
   db.from("tc_direct_messages").update({read_at:new Date().toISOString()}).in("id",unread.map(m=>m.id)).then(({error})=>{
@@ -2642,7 +2648,7 @@ $("chatForm").addEventListener("submit",async e=>{
   else if(finalRow)box.appendChild(finalRow);
   if(finalRow)tcInitVideoNotePlayers(finalRow);
   rebuildChatDayDividers(box);
-  chatThreadCache.set(target,box.innerHTML);
+  tcCacheChatThread(target,box);
  }
  updateChatContactPreview(sent);
 });
