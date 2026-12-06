@@ -3027,13 +3027,16 @@ db.auth.onAuthStateChange((event,session)=>{
 });
 window.addEventListener("error",event=>{
  const message=event.message||"Неизвестная ошибка JavaScript";
- console.error("TEHNOCELL platform error:",event.error||message);
- showNotice("Ошибка запуска платформы: "+message);
+ const where=event.filename?(event.filename.split("/").pop()+":"+event.lineno+":"+event.colno):"";
+ console.error("TEHNOCELL platform error:",event.error||message,where);
+ showNotice("Ошибка запуска платформы: "+message+(where?" ("+where+")":""));
 });
 window.addEventListener("unhandledrejection",event=>{
  const reason=event.reason?.message||String(event.reason||"Неизвестная ошибка");
+ const stack=String(event.reason?.stack||"").split("\n").slice(1,3).join(" ").trim();
+ const where=stack.match(/(?:platform\.html|<anonymous>):\d+:\d+/)?.[0]||"";
  console.error("TEHNOCELL platform promise error:",event.reason);
- showNotice("Ошибка загрузки данных: "+reason);
+ showNotice("Ошибка загрузки данных: "+reason+(where?" ("+where+")":""));
 });
 boot().then(()=>{window.__tcPlatformBootPhase="boot-finished";}).catch(error=>{
  window.__tcPlatformBootPhase="boot-failed";
