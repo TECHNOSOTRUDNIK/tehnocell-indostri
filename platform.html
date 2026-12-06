@@ -2228,7 +2228,7 @@ function renderChatMessage(m,reactions,replyMap,attachmentUrls,momentMap=new Map
  if(momentId){const moment=momentMap.get(momentId);if(moment){const author=moment.profile?.display_name||"Участник",avatar=moment.profile?.avatar_path?db.storage.from("profile-avatars").getPublicUrl(moment.profile.avatar_path).data.publicUrl:null,preview=moment.url||"",captionText=moment.caption||"Момент, которым хочется поделиться.";attachment='<button type="button" class="chat-moment-card" data-open-moment="'+momentId+'"><span class="chat-moment-visual">'+(preview?(moment.media_type==="video"?'<video muted playsinline preload="metadata" src="'+escapeHtml(preview)+'#t=0.1"></video>':'<img loading="lazy" src="'+escapeHtml(preview)+'" alt="">'):'')+'<span class="chat-moment-brand">TEHNOCELL / MOMENTS</span><span class="chat-moment-type">'+(moment.media_type==="video"?"ВИДЕО":"ФОТО")+'</span>'+(moment.media_type==="video"?'<span class="chat-moment-play">▶</span>':'')+'</span><span class="chat-moment-info"><span class="chat-moment-author"><span class="chat-moment-avatar">'+(avatar?'<img src="'+escapeHtml(avatar)+'" alt="">':escapeHtml(author.charAt(0).toUpperCase()))+'</span><strong>'+escapeHtml(author)+verifiedBadge(moment.user_id)+'</strong></span><span class="chat-moment-caption">'+escapeHtml(captionText)+'</span><span class="chat-moment-footer"><span>ИСТОРИЯ · 24 ЧАСА</span><span class="chat-moment-open">ОТКРЫТЬ ↗</span></span></span></button>';}else{attachment='<div class="chat-moment-expired">История больше недоступна</div>';}}
  if(!deleted&&m.message_type==="game_invite"){try{const invite=JSON.parse(m.body||"{}");attachment='<div class="tc-chat-game-invite"><div class="tc-chat-game-invite-kicker">TEHNOCELL · GAME INVITE</div><strong>Приглашение сыграть</strong><span>'+escapeHtml(invite.game||"Игра")+'</span><small>'+(invite.session?"Игрок сейчас в игре":"Игрок предлагает совместную игру")+(invite.activity?" · "+escapeHtml(invite.activity):"")+'</small>'+(invite.player_tag?'<em>Игровой ID: '+escapeHtml(invite.player_tag)+'</em>':"")+'</div>';}catch(_){attachment='<div class="tc-chat-game-invite"><strong>Игровое приглашение</strong><span>Откройте сообщение, чтобы уточнить детали.</span></div>';}}
   if(!momentId&&!deleted&&url){
-  if(m.message_type==="video_note")attachment='<div class="tc-chat-video-note" data-video-note role="button" tabindex="0" aria-label="Просмотреть видеокружок со звуком"><div class="tc-vn-circle"><video muted autoplay loop playsinline webkit-playsinline preload="auto" controlslist="nodownload noplaybackrate noremoteplayback" disablepictureinpicture src="'+escapeHtml(url)+'"></video></div><svg class="tc-vn-ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="tc-vn-ring-track" cx="50" cy="50" r="47"></circle><circle class="tc-vn-ring-progress" cx="50" cy="50" r="47"></circle></svg></div>';
+  if(m.message_type==="video_note")attachment='<div class="tc-chat-video-note" data-video-note role="button" tabindex="0" aria-label="Просмотреть видеокружок со звуком"><div class="tc-vn-circle"><video muted autoplay loop playsinline webkit-playsinline preload="none" data-src="'+escapeHtml(url)+'"></video></div><svg class="tc-vn-ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="tc-vn-ring-track" cx="50" cy="50" r="47"></circle><circle class="tc-vn-ring-progress" cx="50" cy="50" r="47"></circle></svg></div>';
    else if(m.message_type==="image")attachment='<a class="chat-attachment" href="'+escapeHtml(url)+'" target="_blank" rel="noopener"><img loading="lazy" src="'+escapeHtml(url)+'" alt="Изображение"></a>';
   else if(m.message_type==="video")attachment='<div class="tc-chat-video" data-chat-video><video playsinline preload="metadata" src="'+escapeHtml(url)+'"></video><div class="tc-chat-video-controls"><button type="button" data-video-toggle aria-label="Воспроизвести">▶</button><input type="range" min="0" max="1000" value="0" data-video-seek aria-label="Перемотка видео"><span class="tc-chat-video-time" data-video-time>0:00 / 0:00</span><button type="button" data-video-fullscreen aria-label="На весь экран">⛶</button></div></div>';
   else if(m.message_type==="sticker")attachment='<img class="tc-user-sticker-image" loading="lazy" src="'+escapeHtml(url)+'" alt="Стикер">';
@@ -2490,38 +2490,38 @@ function tcVideoNoteProbeDuration(video){
  try{video.currentTime=1e101;}catch(_){video.removeEventListener('durationchange',finish);video.dataset.vnDurationProbe='0';return;}
  setTimeout(()=>{if(!finished){video.removeEventListener('durationchange',finish);video.dataset.vnDurationProbe='0';if(wasPlaying&&!wasAudio)tcVideoNoteTryPreview(video);}},5000);
 }
+function tcVideoNoteLoad(video){
+ if(!video||video.dataset.vnSourceLoaded==="1")return;
+ const source=video.dataset.src;if(!source)return;
+ video.dataset.vnSourceLoaded="1";video.src=source;video.preload="auto";video.load();
+}
 function tcVideoNoteTryPreview(video){
  if(!video||video.dataset.audioPlaying==="1")return;
- video.muted=true;video.loop=true;
- const result=video.play();
- if(result&&typeof result.catch==="function")result.catch(()=>{});
+ tcVideoNoteLoad(video);video.muted=true;video.loop=true;
+ const result=video.play();if(result&&typeof result.catch==="function")result.catch(()=>{});
 }
 function tcInitVideoNotePlayers(root=document){
- const videos=[...root.querySelectorAll("[data-video-note] video")];
- if(!videos.length)return;
+ const videos=[...root.querySelectorAll("[data-video-note] video")];if(!videos.length)return;
  if(!tcVideoNoteObserver&&"IntersectionObserver" in window){
   tcVideoNoteObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{
    const video=entry.target;
-   if(video.dataset.audioPlaying==="1")return;
-   if(entry.isIntersecting)tcVideoNoteTryPreview(video);else video.pause();
-  }),{root:null,threshold:.05});
+   if(entry.isIntersecting){tcVideoNoteLoad(video);if(video.dataset.audioPlaying!=="1")tcVideoNoteTryPreview(video);}
+   else if(video.dataset.audioPlaying!=="1")video.pause();
+  }),{root:null,rootMargin:"180px 0px",threshold:.05});
  }
  videos.forEach(video=>{
-  if(video.dataset.vnInitialized==="1")return;
-  video.dataset.vnInitialized="1";
-  video.removeAttribute("controls");video.controls=false;
-  video.removeAttribute("autoplay");video.autoplay=true;
+  if(video.dataset.vnInitialized==="1")return;video.dataset.vnInitialized="1";
+  video.removeAttribute("controls");video.controls=false;video.removeAttribute("autoplay");video.autoplay=false;
   video.muted=true;video.defaultMuted=true;video.loop=true;video.playsInline=true;
   video.setAttribute("muted","");video.setAttribute("playsinline","");video.setAttribute("webkit-playsinline","");
   video.setAttribute("disablepictureinpicture","");video.setAttribute("controlslist","nodownload noplaybackrate noremoteplayback");
-  video.disablePictureInPicture=true;video.disableRemotePlayback=true;video.preload="auto";
+  video.disablePictureInPicture=true;video.disableRemotePlayback=true;video.preload="none";
   const refresh=()=>tcVideoNoteRefresh(video.closest("[data-video-note]"),video);
   video.addEventListener("loadedmetadata",()=>{refresh();if(!Number.isFinite(video.duration))tcVideoNoteProbeDuration(video);},{passive:true});
   ["durationchange","loadeddata","timeupdate","progress"].forEach(name=>video.addEventListener(name,refresh,{passive:true}));
   video.addEventListener("canplay",()=>{const rect=video.getBoundingClientRect();if(rect.width&&rect.height)tcVideoNoteTryPreview(video);},{passive:true});
   if(tcVideoNoteObserver)tcVideoNoteObserver.observe(video);
-  else tcVideoNoteTryPreview(video);
-  requestAnimationFrame(()=>{const rect=video.getBoundingClientRect();if(rect.width&&rect.height)tcVideoNoteTryPreview(video);});
+  else requestAnimationFrame(()=>{const rect=video.getBoundingClientRect();if(rect.width&&rect.height)tcVideoNoteTryPreview(video);});
  });
 }
 $("chatThread").addEventListener("click",async e=>{
