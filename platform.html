@@ -66,7 +66,7 @@
 @media(max-width:900px){.layout{grid-template-columns:205px minmax(0,1fr)}.service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.feed-layout{grid-template-columns:1fr}.feed-aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
 @media(max-width:650px){.layout{display:block}.sidebar{display:none}.main{padding:19px 14px calc(90px + env(safe-area-inset-bottom))}.topbar{margin-bottom:25px}.top-actions .top-btn:first-child{display:none}.page-title{font-size:28px}.welcome{padding:19px;margin-bottom:20px}.welcome:after{right:3px;font-size:110px}.service-grid{gap:8px}.service{min-height:140px;padding:13px}.community-grid{grid-template-columns:1fr}.feed-aside{grid-template-columns:1fr}.mobile-nav{position:fixed;z-index:30;display:grid;grid-template-columns:repeat(6,1fr);left:9px;right:9px;bottom:calc(8px + env(safe-area-inset-bottom));padding:6px;background:rgba(20,20,20,.97);border:1px solid #333;border-radius:16px;backdrop-filter:blur(18px);box-shadow:0 8px 35px #0009}.mobile-nav a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 2px;color:#888;font-size:8px}.mobile-nav a.active{color:#fff}.mobile-nav b{font-size:16px;font-weight:500}.toolbar{gap:7px}.search{flex-basis:100%}.topbar{align-items:center}.crumb{font-size:9px}}
 
-.tc-message-pending{opacity:.68;transition:opacity .18s}.tc-message-pending .chat-message-status:after{content:" · отправляется";color:#888}
+.tc-message-pending{opacity:1!important;filter:none!important}.tc-message-pending .chat-message-status:after{content:" · отправляется";color:#888}
 /* Мягкая анимация лайка без перезагрузки ленты */
 .post-action[data-like]{position:relative;transition:color .18s,background .18s,transform .18s}
 .post-action[data-like].active{color:#fff;background:#292929}
@@ -2652,17 +2652,49 @@ function closeEnnieStickerPicker(){const panel=$("tcStickerPicker"),button=$("ch
 $("chatStickerButton").addEventListener("click",()=>{if(!activeChatId)return;const panel=$("tcStickerPicker"),button=$("chatStickerButton");panel.hidden=!panel.hidden;button.setAttribute("aria-expanded",String(!panel.hidden));if(!panel.hidden)loadMyUserStickers();});
 $("tcStickerClose").addEventListener("click",closeEnnieStickerPicker);
 document.addEventListener("click",e=>{const panel=$("tcStickerPicker");if(!panel||panel.hidden)return;if(!panel.contains(e.target)&&!$("chatStickerButton").contains(e.target))closeEnnieStickerPicker();});
+async function sendChatStickerOptimistic(payload,target,attachmentUrl=null){
+ const reply=payload.reply_to_id||null,now=new Date().toISOString();
+ const pending={id:"pending-"+crypto.randomUUID(),...payload,created_at:now,read_at:null,delivered_at:null,edited_at:null,deleted_at:null};
+ const quoted=reply?chatMessagesCache.find(x=>x.id===reply):null,replyMap=new Map();if(quoted)replyMap.set(quoted.id,quoted);
+ const box=$("chatThread"),wrap=document.createElement("div"),urls=new Map();
+ if(attachmentUrl)urls.set(pending.id,attachmentUrl);
+ wrap.innerHTML=renderChatMessage(pending,[],replyMap,urls,new Map());
+ const row=wrap.firstElementChild;
+ if(target===activeChatId&&row){row.classList.add("tc-message-pending");box.appendChild(row);rebuildChatDayDividers(box);box.scrollTop=box.scrollHeight;}
+ chatMessagesCache.push(pending);updateChatContactPreview(pending);
+ const {data:sent,error}=await db.from("tc_direct_messages").insert(payload).select("id,sender_id,receiver_id,body,created_at,read_at,delivered_at,edited_at,deleted_at,reply_to_id,message_type,attachment_path,attachment_name,attachment_mime,attachment_size").single();
+ const index=chatMessagesCache.findIndex(x=>x.id===pending.id);
+ if(error||!sent){
+  if(index>=0)chatMessagesCache.splice(index,1);
+  if(activeChatId===target){box.querySelector('[data-message-row="'+pending.id+'"]')?.remove();rebuildChatDayDividers(box);}
+  showNotice("Не удалось отправить стикер: "+(error?.message||"нет ответа сервера"));return false;
+ }
+ if(index>=0)chatMessagesCache[index]=sent;else chatMessagesCache.push(sent);
+ if(activeChatId===target){
+  const oldRow=box.querySelector('[data-message-row="'+pending.id+'"]'),finalWrap=document.createElement("div"),finalUrls=new Map();
+  if(attachmentUrl)finalUrls.set(sent.id,attachmentUrl);
+  finalWrap.innerHTML=renderChatMessage(sent,[],replyMap,finalUrls,new Map());
+  const finalRow=finalWrap.firstElementChild;
+  if(oldRow&&finalRow)oldRow.replaceWith(finalRow);else if(finalRow)box.appendChild(finalRow);
+  rebuildChatDayDividers(box);chatThreadCache.set(target,box.innerHTML);
+ }
+ updateChatContactPreview(sent);return true;
+}
 $("tcStickerPicker").addEventListener("click",async e=>{
- const custom=e.target.closest("[data-user-sticker]");if(custom){await sendSavedUserSticker(custom.dataset.userSticker);return;}
+ const custom=e.target.closest("[data-user-sticker]");
+ if(custom){
+  const item=tcUserStickerCache.find(x=>x.id===custom.dataset.userSticker);
+  if(!item?.url||!activeChatId)return;
+  const target=activeChatId,payload={sender_id:currentUser.id,receiver_id:target,body:"USER_STICKER",message_type:"sticker",attachment_path:item.storage_path,attachment_name:item.display_name,attachment_mime:item.mime_type,attachment_size:item.file_size};
+  if(chatReplyingTo)payload.reply_to_id=chatReplyingTo;
+  if(await sendChatStickerOptimistic(payload,target,item.url)){closeEnnieStickerPicker();chatReplyingTo=null;$("chatReplyPreview").hidden=true;}
+  return;
+ }
  const choice=e.target.closest("[data-ennie-sticker]");if(!choice||!activeChatId)return;
  const index=Number(choice.dataset.ennieSticker);if(!Number.isInteger(index)||index<0||index>8)return;
- const target=activeChatId,reply=chatReplyingTo,button=$("chatStickerButton");button.disabled=true;
- const payload={sender_id:currentUser.id,receiver_id:target,body:"ENNIE_STICKER:"+index,message_type:"sticker"};if(reply)payload.reply_to_id=reply;
- const {data:sent,error}=await db.from("tc_direct_messages").insert(payload).select("id,sender_id,receiver_id,body,created_at,read_at,delivered_at,edited_at,deleted_at,reply_to_id,message_type,attachment_path,attachment_name,attachment_mime,attachment_size").single();
- button.disabled=false;
- if(error){showNotice("Не удалось отправить стикер: "+error.message);return;}
- closeEnnieStickerPicker();chatReplyingTo=null;$("chatReplyPreview").hidden=true;
- if(sent&&activeChatId===target)await appendRealtimeChatMessage(sent);else if(sent)await loadConversations({skipActiveThread:true});
+ const target=activeChatId,payload={sender_id:currentUser.id,receiver_id:target,body:"ENNIE_STICKER:"+index,message_type:"sticker"};
+ if(chatReplyingTo)payload.reply_to_id=chatReplyingTo;
+ if(await sendChatStickerOptimistic(payload,target)){closeEnnieStickerPicker();chatReplyingTo=null;$("chatReplyPreview").hidden=true;}
 });
 
 
@@ -2803,69 +2835,62 @@ async function tcVideoNoteSwitchCamera(){
  if(button.disabled||!tcVideoNoteRawStream)return;
  button.disabled=true;
  const oldStream=tcVideoNoteRawStream,oldTrack=oldStream.getVideoTracks()[0],oldSettings=oldTrack?.getSettings?.()||{},oldId=oldSettings.deviceId||"";
- const classify=label=>{const v=(label||"").toLowerCase();if(/front|user|facing.?front|передн|фронт/.test(v))return"user";if(/back|rear|environment|facing.?back|задн|основн/.test(v))return"environment";return"";};
- let candidate=null,lastError=null,releasedOld=false;
- const validOther=stream=>{
+ const classify=value=>{const v=(value||"").toLowerCase();if(/front|user|facing.?front|передн|фронт/.test(v))return"user";if(/back|rear|environment|facing.?back|задн|основн|wide.?angle/.test(v))return"environment";return"";};
+ let candidate=null,lastError=null,released=false;
+ const verify=stream=>{
   const track=stream?.getVideoTracks?.()[0],settings=track?.getSettings?.()||{};
   if(!track||track.readyState!=="live")return false;
   if(oldId&&settings.deviceId&&settings.deviceId===oldId)return false;
-  if(settings.facingMode&&settings.facingMode!==nextFacing)return false;
+  const reported=classify(settings.facingMode)||classify(track.label);
+  if(reported&&reported!==nextFacing)return false;
+  // If Android reports neither facingMode nor a label, don't silently claim a switch succeeded.
+  if(!reported&&!settings.deviceId)return false;
   return true;
- };
- const openDevice=async deviceId=>{
-  const stream=await tcVideoNoteAcquireCamera(deviceId,nextFacing);
-  if(validOther(stream))return stream;
-  stream.getTracks().forEach(track=>track.stop());
-  throw new Error("Телефон открыл прежнюю камеру вместо другой");
  };
  try{
   if(tcVideoNoteTorchOn)await tcVideoNoteSetTorch(false,true);
-  // На Android часто нельзя открыть вторую камеру, пока первая занята.
-  // Сначала выбираем устройство, затем освобождаем старую камеру; canvas/MediaRecorder остаются активны.
   let devices=[];
   try{devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput"&&d.deviceId&&d.deviceId!==oldId);}catch(error){lastError=error;}
   const preferred=devices.filter(d=>classify(d.label)===nextFacing);
   const ordered=[...preferred,...devices.filter(d=>!preferred.some(p=>p.deviceId===d.deviceId))];
+  // Освобождаем камеру: Android/Chrome часто не разрешает открыть второй объектив одновременно.
   tcVideoNoteVideo.pause();tcVideoNoteVideo.srcObject=null;
-  oldStream.getTracks().forEach(track=>track.stop());
-  tcVideoNoteRawStream=null;releasedOld=true;
-  await new Promise(resolve=>setTimeout(resolve,350));
+  oldStream.getTracks().forEach(track=>track.stop());tcVideoNoteRawStream=null;released=true;
+  await new Promise(resolve=>setTimeout(resolve,450));
   for(const device of ordered){
-   try{candidate=await openDevice(device.deviceId);break;}catch(error){lastError=error;}
+   try{const stream=await tcVideoNoteAcquireCamera(device.deviceId,nextFacing);if(verify(stream)){candidate=stream;break;}stream.getTracks().forEach(t=>t.stop());lastError=new Error("Открылась не та камера");}catch(error){lastError=error;}
   }
   if(!candidate){
    try{
-    const stream=await tcVideoNoteAcquireCamera(null,nextFacing);
-    if(validOther(stream))candidate=stream;
-    else{stream.getTracks().forEach(track=>track.stop());lastError=new Error("Браузер не переключил объектив");}
+    const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{width:{ideal:640},height:{ideal:640},frameRate:{ideal:15,max:18},facingMode:{exact:nextFacing}}});
+    if(verify(stream))candidate=stream;else{stream.getTracks().forEach(t=>t.stop());lastError=new Error("Android не подтвердил переключение на другой объектив");}
    }catch(error){lastError=error;}
   }
-  if(!candidate)throw lastError||new Error("Не удалось открыть другую камеру");
+  if(!candidate)throw lastError||new Error("Другая камера не найдена");
   tcVideoNoteRawStream=candidate;
-  const settings=candidate.getVideoTracks()[0]?.getSettings?.()||{};
-  tcVideoNoteFacing=settings.facingMode==="user"?"user":settings.facingMode==="environment"?"environment":nextFacing;
+  const settings=candidate.getVideoTracks()[0].getSettings?.()||{};
+  tcVideoNoteFacing=classify(settings.facingMode)||classify(candidate.getVideoTracks()[0].label)||nextFacing;
   tcVideoNoteVideo.srcObject=candidate;tcVideoNoteVideo.muted=true;tcVideoNoteVideo.defaultMuted=true;tcVideoNoteVideo.controls=false;
   tcVideoNoteVideo.classList.toggle("tc-vn-mirrored",tcVideoNoteFacing==="user");
   tcVideoNoteVideo.style.setProperty("transform",tcVideoNoteFacing==="user"?"scaleX(-1)":"none","important");
   await tcVideoNoteVideo.play();
-  tcVideoNoteTorchOn=false;
-  $("tcVideoNoteTorch").setAttribute("aria-pressed","false");$("tcVideoNoteTorch").classList.remove("is-on");
+  tcVideoNoteTorchOn=false;$("tcVideoNoteTorch").setAttribute("aria-pressed","false");$("tcVideoNoteTorch").classList.remove("is-on");
   tcVideoNoteUpdateTorchControl();
   button.setAttribute("aria-label",tcVideoNoteFacing==="user"?"Переключить на основную камеру":"Переключить на фронтальную камеру");
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
  }catch(error){
   if(candidate)candidate.getTracks().forEach(track=>track.stop());
   tcVideoNoteFacing=previous;
-  if(releasedOld){
+  if(released){
    try{
     const restored=await tcVideoNoteAcquireCamera(oldId||null,previous);
     tcVideoNoteRawStream=restored;tcVideoNoteVideo.srcObject=restored;tcVideoNoteVideo.muted=true;tcVideoNoteVideo.defaultMuted=true;
     tcVideoNoteVideo.classList.toggle("tc-vn-mirrored",previous==="user");
     tcVideoNoteVideo.style.setProperty("transform",previous==="user"?"scaleX(-1)":"none","important");
     await tcVideoNoteVideo.play();tcVideoNoteUpdateTorchControl();
-   }catch(restoreError){showNotice("Не удалось вернуть камеру. Закройте и снова откройте кружок.");}
+   }catch(restoreError){showNotice("Камера не переключилась и прежнюю не удалось восстановить. Закройте и снова откройте кружок.");}
   }
-  if(!tcVideoNoteRawStream)showNotice("Не удалось переключить камеру: "+(error?.message||"ошибка"));
+  showNotice("Не удалось переключить камеру: "+(error?.message||"ошибка Android"));
  }finally{button.disabled=false;}
 }
 async function tcOpenVideoNote(){if(!activeChatId)return;tcVideoNoteTarget=activeChatId;tcVideoNoteBlob=null;tcVideoNoteClearPreview();tcVideoNoteMode("capture");tcVideoNoteModal.hidden=false;tcVideoNoteModal.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";try{await tcVideoNoteStartCamera();}catch(error){tcCloseVideoNote();showNotice(error?.name==="NotAllowedError"?"Разрешите доступ к камере и микрофону для записи кружков.":error?.message||"Не удалось открыть камеру.");}}
