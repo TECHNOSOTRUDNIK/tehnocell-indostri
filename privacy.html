@@ -74,13 +74,14 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:#777;font-size:10px
   const status=document.getElementById('ackStatus');
   const homes=[...document.querySelectorAll('.home-nav')];
   let confirmed=false;
+  let attemptedHome=false;
   try{confirmed=localStorage.getItem(key)==='yes'}catch(e){}
   function paint(){
     button.classList.toggle('is-confirmed',confirmed);
     button.setAttribute('aria-pressed',String(confirmed));
     button.textContent=confirmed?'Ознакомление подтверждено':'Я ознакомился с политикой';
     status.textContent=confirmed?'Спасибо. Вы подтвердили ознакомление с текстом страницы.':'Чтобы перейти на главную, сначала подтвердите ознакомление.';
-    homes.forEach(a=>a.classList.toggle('needs-ack',!confirmed));
+    homes.forEach(a=>a.classList.toggle('needs-ack',!confirmed&&attemptedHome));
   }
   button.addEventListener('click',function(){
     confirmed=true;
@@ -90,6 +91,7 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:#777;font-size:10px
   homes.forEach(a=>a.addEventListener('click',function(event){
     if(confirmed)return;
     event.preventDefault();
+    attemptedHome=true;
     homes.forEach(x=>x.classList.add('needs-ack'));
     status.textContent='Сначала нажмите «Я ознакомился с политикой», затем сможете перейти на главную.';
     document.getElementById('acknowledgement').scrollIntoView({behavior:'smooth',block:'center'});
