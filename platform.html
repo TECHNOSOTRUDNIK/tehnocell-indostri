@@ -2260,11 +2260,11 @@ $("chatThread").addEventListener("ended",e=>{if(e.target.matches("[data-voice-pl
 function tcChatScrollToBottom(box){
  if(!box)return;
  const nearBottom=()=>box.scrollHeight-box.clientHeight-box.scrollTop<150;
- let keepPinned=nearBottom();
- const stick=()=>{if(box.isConnected&&keepPinned)box.scrollTop=box.scrollHeight;};
+ let keepPinned=nearBottom(),active=true;
+ const stick=()=>{if(active&&box.isConnected&&keepPinned)box.scrollTop=box.scrollHeight;};
  const updatePinState=()=>{keepPinned=nearBottom();};
  box.addEventListener("scroll",updatePinState,{passive:true});
- const mediaReady=()=>stick();
+ const mediaReady=()=>{if(active)stick();};
  box.querySelectorAll("img").forEach(img=>{if(!img.complete)img.addEventListener("load",mediaReady,{once:true});});
  box.querySelectorAll("video").forEach(video=>{
   if(video.readyState<1)video.addEventListener("loadedmetadata",mediaReady,{once:true});
@@ -2276,9 +2276,9 @@ function tcChatScrollToBottom(box){
   observeRows();
   const mutations=new MutationObserver(observeRows);
   mutations.observe(box,{childList:true});
-  setTimeout(()=>{observer.disconnect();mutations.disconnect();box.removeEventListener("scroll",updatePinState);},8000);
+  setTimeout(()=>{active=false;observer.disconnect();mutations.disconnect();box.removeEventListener("scroll",updatePinState);},8000);
  }else{
-  setTimeout(()=>box.removeEventListener("scroll",updatePinState),8000);
+  setTimeout(()=>{active=false;box.removeEventListener("scroll",updatePinState);},8000);
  }
 }
 async function loadChatThread(options={}){
