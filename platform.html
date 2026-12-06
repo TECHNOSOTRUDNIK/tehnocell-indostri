@@ -2178,14 +2178,14 @@ async function loadConversations(options={}){
 }
 function filterChatContacts(){const term=String(chatSearchValue||"").trim().toLocaleLowerCase("ru");$("chatContacts").querySelectorAll("[data-chat]").forEach(b=>{b.hidden=!!term&&!b.textContent.toLocaleLowerCase("ru").includes(term);});}
 async function openChat(id,name,avatarPath=null){
- activeChatId=id;const openToken=++chatThreadLoadToken;activeChatName=name;$("chatTitle").textContent=name;$("chatHeaderAvatar").innerHTML=avatarPath?avatarMarkup(name,avatarPath):escapeHtml((name||"T").charAt(0).toUpperCase());
+ activeChatId=id;++chatThreadLoadToken;activeChatName=name;$("chatTitle").textContent=name;$("chatHeaderAvatar").innerHTML=avatarPath?avatarMarkup(name,avatarPath):escapeHtml((name||"T").charAt(0).toUpperCase());
  $("chatPresence").textContent=isOnline(id)?"В сети":"Личная переписка";$("chatInput").disabled=false;$("chatSend").disabled=false;$("chatAttachButton").disabled=false;$("chatStickerButton").disabled=false;$("chatRecordButton").disabled=false;$("chatReplyPreview").hidden=true;chatReplyingTo=null;
  // Сначала показываем окно: до этого chatThread скрыт, и его scrollHeight равен нулю.
  $("page-messages").classList.add("chat-open");
  const threadBox=$("chatThread");threadBox.scrollTop=0;threadBox.innerHTML='<div class="chat-empty">Открываем переписку…</div>';
  tcApplyChatWallpaper();
  document.querySelectorAll("[data-chat]").forEach(b=>b.classList.toggle("active",b.dataset.chat===id));
- await loadChatThread();if(chatThreadLoadToken!==openToken)return;tcApplyChatWallpaper();
+ await loadChatThread();if(activeChatId!==id)return;tcApplyChatWallpaper();
 }
 function tcMomentMessageId(value){const body=String(value||"");if(!body.startsWith("[[TC_MOMENT:")||!body.endsWith("]]"))return null;const id=body.slice(12,-2);return /^[0-9a-f-]{36}$/i.test(id)?id:null;}
 function chatDayKey(value){const d=new Date(value);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
