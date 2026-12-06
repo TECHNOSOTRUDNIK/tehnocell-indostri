@@ -2155,7 +2155,7 @@ async function removeFriend(id,profileId){
 
 let messengerRealtimeChannel=null,chatMessagesCache=[],chatThreadCache=new Map(),chatReplyingTo=null,chatSearchValue="",chatRefreshTimer=null;
 async function loadConversations(options={}){
- const box=$("chatContacts");box.innerHTML='<div class="chat-empty">Загружаем переписки…</div>';
+ const box=$("chatContacts");if(!box.querySelector("[data-chat]"))box.innerHTML='<div class="chat-empty">Загружаем переписки…</div>';
  const [messageResult,friendResult]=await Promise.all([
   db.from("tc_direct_messages").select("id,sender_id,receiver_id,body,created_at,read_at,delivered_at,edited_at,deleted_at,reply_to_id,message_type,attachment_path,attachment_name,attachment_mime,attachment_size").or("sender_id.eq."+currentUser.id+",receiver_id.eq."+currentUser.id).order("created_at",{ascending:false}).limit(500),
   db.from("tc_friend_requests").select("sender_id,receiver_id").eq("status","accepted").or("sender_id.eq."+currentUser.id+",receiver_id.eq."+currentUser.id)
@@ -2174,7 +2174,7 @@ async function loadConversations(options={}){
  box.querySelectorAll("[data-chat]").forEach(btn=>btn.addEventListener("click",()=>openChat(btn.dataset.chat,pm.get(btn.dataset.chat)?.display_name||"Участник",pm.get(btn.dataset.chat)?.avatar_path)));
  filterChatContacts();
  const notDelivered=messages.filter(m=>m.receiver_id===currentUser.id&&!m.delivered_at&&!m.read_at);
- if(notDelivered.length)await db.from("tc_direct_messages").update({delivered_at:new Date().toISOString()}).in("id",notDelivered.map(m=>m.id));
+ if(notDelivered.length)db.from("tc_direct_messages").update({delivered_at:new Date().toISOString()}).in("id",notDelivered.map(m=>m.id)).then(({error})=>{if(error)console.warn("Chat delivery update:",error.message);});
 
 }
 function filterChatContacts(){const term=String(chatSearchValue||"").trim().toLocaleLowerCase("ru");$("chatContacts").querySelectorAll("[data-chat]").forEach(b=>{b.hidden=!!term&&!b.textContent.toLocaleLowerCase("ru").includes(term);});}
@@ -2257,16 +2257,15 @@ function tcChatScrollToBottom(box){
  if(!box)return;
  const isNearBottom=()=>box.scrollHeight-box.clientHeight-box.scrollTop<150;
  const stick=()=>{if(box.isConnected)box.scrollTop=box.scrollHeight;};
- // Initial positioning happens once; later media loads must never pull the reader away from older messages.
- requestAnimationFrame(()=>requestAnimationFrame(stick));
- const stickIfNearBottom=()=>{if(box.isConnected&&isNearBottom())stick();};
+ // Media loading may change message heights. Only keep the bottom pinned when the reader is already almost there.
+ const stickIfNearBottom=()=>{if(box.isConnected&&box.scrollHeight-box.clientHeight-box.scrollTop<48)stick();};
  box.querySelectorAll("img").forEach(img=>{if(!img.complete)img.addEventListener("load",stickIfNearBottom,{once:true});});
  box.querySelectorAll("video").forEach(video=>{
   if(video.readyState<1)video.addEventListener("loadedmetadata",stickIfNearBottom,{once:true});
   if(video.readyState<2)video.addEventListener("loadeddata",stickIfNearBottom,{once:true});
  });
  if(typeof ResizeObserver!=="undefined"){
-  const observer=new ResizeObserver(()=>{if(isNearBottom())stick();});
+  const observer=new ResizeObserver(()=>{if(box.scrollHeight-box.clientHeight-box.scrollTop<48)stick();});
   observer.observe(box);setTimeout(()=>observer.disconnect(),3000);
  }
 }
@@ -2317,9 +2316,14 @@ async function loadChatThread(options={}){
   }));
  }
  if(activeChatId!==other||requestToken!==chatThreadLoadToken)return;
+ // Пользователь мог начать читать старые сообщения, пока подгружались реакции и медиа.
+ const enrichmentScrollTop=box.scrollTop;
+ const enrichmentWasNearBottom=box.scrollHeight-box.clientHeight-box.scrollTop<100;
  box.innerHTML=all.map(m=>renderChatMessage(m,reactions,replyMap,attachmentUrls,momentMap)).join("")||'<div class="chat-empty">Это начало вашей переписки. Поздоровайтесь!</div>';
  tcInitVideoNotePlayers(box);rebuildChatDayDividers(box);
- if(options.preserveScroll&&!wasNearBottom)box.scrollTop=oldScrollTop;else tcChatScrollToBottom(box);
+ if(options.preserveScroll&&!wasNearBottom)box.scrollTop=oldScrollTop;
+ else if(enrichmentWasNearBottom)tcChatScrollToBottom(box);
+ else box.scrollTop=enrichmentScrollTop;
  chatThreadCache.set(other,box.innerHTML);
  if(chatThreadCache.size>12)chatThreadCache.delete(chatThreadCache.keys().next().value);
  const unread=all.filter(m=>m.receiver_id===currentUser.id&&!m.read_at&&!m.deleted_at);
