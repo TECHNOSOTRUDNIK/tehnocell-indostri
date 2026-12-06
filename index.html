@@ -1495,5 +1495,26 @@ if ("caches" in window) {
   caches.delete("tehnocell-shell-v1");
 }
 </script>
+
+<script id="tcPrivacyGateInit">
+(function(){
+ const key='tc_privacy_ack_v1';
+ const gate=document.getElementById('tcPrivacyGate');
+ const proceed=document.getElementById('tcPrivacyContinue');
+ if(!gate||!proceed)return;
+ let acknowledged=false;
+ try{acknowledged=localStorage.getItem(key)==='yes'}catch(e){}
+ if(!acknowledged){
+  gate.classList.add('is-open');
+  document.body.classList.add('tc-privacy-locked');
+ }
+ proceed.addEventListener('click',function(){
+  try{localStorage.setItem(key,'yes')}catch(e){}
+  gate.classList.remove('is-open');
+  document.body.classList.remove('tc-privacy-locked');
+ });
+})();
+</script>
+
 </body>
 </html>
