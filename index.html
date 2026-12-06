@@ -890,11 +890,51 @@ footer {
  .hero-bottom > div { min-width:calc(50% - 15px); }
 }
 
+
+/* PRIVACY FIRST-VISIT GATE */
+.tc-privacy-gate{position:fixed;inset:0;z-index:5000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.76);backdrop-filter:blur(12px)}
+.tc-privacy-gate.is-open{display:flex}
+.tc-privacy-card{width:min(560px,100%);max-height:min(88vh,760px);overflow:auto;background:#fff;color:#111;border-radius:18px;padding:clamp(22px,5vw,36px);box-shadow:0 28px 90px rgba(0,0,0,.38)}
+.tc-privacy-kicker{font-size:9px;font-weight:900;letter-spacing:2.2px;color:#888;margin-bottom:13px}
+.tc-privacy-card h2{font-size:clamp(25px,6vw,36px);line-height:1.08;letter-spacing:-1.2px;margin:0 0 12px}
+.tc-privacy-card p{font-size:13px;line-height:1.7;color:#666;margin:9px 0}
+.tc-privacy-points{display:grid;gap:9px;margin:18px 0;padding:15px;background:#f5f5f5;border:1px solid #e9e9e9;border-radius:12px}
+.tc-privacy-points div{font-size:12px;color:#333;line-height:1.5}
+.tc-privacy-points b{color:#111}
+.tc-privacy-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.tc-privacy-continue{flex:1;min-width:190px;border:0;border-radius:10px;padding:14px 18px;background:#111;color:#fff;font-weight:800;font-size:12px;cursor:pointer}
+.tc-privacy-read{display:inline-flex;align-items:center;justify-content:center;border:1px solid #ddd;border-radius:10px;padding:13px 16px;color:#111;font-size:12px;font-weight:800}
+.tc-privacy-footnote{font-size:10px!important;color:#888!important;margin-top:14px!important}
+body.tc-privacy-locked{overflow:hidden}
+@media(max-width:480px){.tc-privacy-card{border-radius:15px}.tc-privacy-actions{display:grid}.tc-privacy-continue,.tc-privacy-read{width:100%}}
+@media(prefers-reduced-motion:no-preference){.tc-privacy-card{animation:tcPrivacyIn .22s ease-out}@keyframes tcPrivacyIn{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}}
+
 </style>
 
 </head>
 
 <body>
+
+<div class="tc-privacy-gate" id="tcPrivacyGate" role="dialog" aria-modal="true" aria-labelledby="tcPrivacyTitle" aria-describedby="tcPrivacyDescription">
+ <div class="tc-privacy-card">
+  <div class="tc-privacy-kicker">TEHNOCELL INDOSTRI · КОНФИДЕНЦИАЛЬНОСТЬ</div>
+  <h2 id="tcPrivacyTitle">Перед началом работы</h2>
+  <p id="tcPrivacyDescription">Мы хотим, чтобы вы заранее понимали, какие сведения могут использоваться при работе с нашими сервисами и зачем они нужны.</p>
+  <div class="tc-privacy-points">
+   <div><b>Аккаунт и профиль</b> — данные входа, имя, аватар и настройки.</div>
+   <div><b>Общение и контент</b> — сообщения, публикации, реакции и файлы, которые вы отправляете.</div>
+   <div><b>Работа сервисов</b> — технические сведения, необходимые для безопасности, диагностики и доставки уведомлений.</div>
+   <div><b>ENNIE и персонализация</b> — история диалогов и настройки, если соответствующие функции включены.</div>
+  </div>
+  <p>Полные сведения о целях, инфраструктуре, хранении и ваших возможностях доступны в документе по ссылке ниже.</p>
+  <div class="tc-privacy-actions">
+   <a class="tc-privacy-read" href="privacy.html">Прочитать политику полностью</a>
+   <button class="tc-privacy-continue" id="tcPrivacyContinue" type="button">Я ознакомился — продолжить</button>
+  </div>
+  <p class="tc-privacy-footnote">Эта кнопка подтверждает ознакомление с документом, а не заменяет отдельное согласие на обработку данных, если оно требуется для конкретной функции.</p>
+ </div>
+</div>
+
 <div class="tc-ny-overlay tc-ny-index" aria-hidden="true"></div>
     <!-- HEADER -->
 
