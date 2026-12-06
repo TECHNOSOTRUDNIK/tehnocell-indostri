@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
+<link rel="preconnect" href="https://jvagiuiregvlrfooxdao.supabase.co" crossorigin>
+<link rel="dns-prefetch" href="//jvagiuiregvlrfooxdao.supabase.co">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="manifest" href="platform.webmanifest">
 <meta name="application-name" content="TEHNOCELL INDOSTRI">
 
@@ -1584,7 +1588,23 @@ document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",
 document.querySelectorAll(".modal-backdrop").forEach(b=>b.addEventListener("click",e=>{if(e.target===b)closeModal(b.id)}));
 
 /* TEHNOCELL MOMENTS — stories and MIVO music */
-let storyRows=[],storyGroups=[],storyViewerItems=[],storyViewerIndex=0,selectedStoryMusic=null,storyAutoTimer=null,storyProgressTimer=null;const tcMomentOpenCache=new Map();let storyImageElapsed=0,storyImageStartedAt=0,storyImageDuration=7000,storySharePaused=false;const storyLikedIds=new Set(),storyViewedIds=new Set();
+let storyRows=[],storyGroups=[],storyViewerItems=[],storyViewerIndex=0,selectedStoryMusic=null,storyAutoTimer=null,storyProgressTimer=null;const tcMomentOpenCache=new Map();let storyImageElapsed=0,storyImageStartedAt=0,storyImageDuration=7000,storySharePaused=false;
+function tcSetMomentCache(id,item){
+ const previous=tcMomentOpenCache.get(id);
+ if(previous?.url&&previous.url!==item?.url&&previous.url.startsWith("blob:"))URL.revokeObjectURL(previous.url);
+ tcMomentOpenCache.delete(id);
+ tcSetMomentCache(id,item);
+ let attempts=0;
+ while(tcMomentOpenCache.size>24&&attempts<tcMomentOpenCache.size){
+  const [oldId,oldItem]=tcMomentOpenCache.entries().next().value;
+  if(storyViewerItems.some(active=>active.id===oldId)){
+   tcMomentOpenCache.delete(oldId);tcSetMomentCache(oldId,oldItem);attempts++;continue;
+  }
+  tcMomentOpenCache.delete(oldId);
+  if(oldItem?.url?.startsWith("blob:"))URL.revokeObjectURL(oldItem.url);
+  attempts=0;
+ }
+}const storyLikedIds=new Set(),storyViewedIds=new Set();
 const storyAudio=$("storyMusicAudio");
 function storyMivoTracks(){
  const out=[],add=t=>{if(!t||!t.title||!t.artist)return;const id=String(t.id||t.title+"::"+t.artist);if(out.some(x=>String(x.id||x.title+"::"+x.artist)===id))return;const preview=t.previewUrl||t.url||"";if(!preview)return;out.push({id,title:t.title,artist:t.artist,cover:t.artworkUrl100||t.cover||"",previewUrl:preview,trackViewUrl:t.trackViewUrl||""});};
@@ -1674,7 +1694,7 @@ async function loadStories(){
     }
    })();
   }
-  tcMomentOpenCache.set(first.id,item);
+  tcSetMomentCache(first.id,item);
   if(first.media_type==="video"){const video=document.createElement("video");video.preload="metadata";video.src=first.url;video.load();}
  }));
  strip.innerHTML="";
@@ -1716,7 +1736,7 @@ async function openSharedMoment(storyId){
    await item.ready;
    if(!probe.naturalWidth||!probe.naturalHeight)throw new Error("Фотография загрузилась без изображения.");
   }
-  tcMomentOpenCache.set(storyId,item);
+  tcSetMomentCache(storyId,item);
   storyViewerItems=[item];storyViewerIndex=0;renderStoryViewer();
  }catch(error){
   storyAudio.pause();storyAudio.removeAttribute("src");
@@ -1745,7 +1765,7 @@ async function openStoryGroup(userId,storyId=null){
   if(first.ready)await first.ready;
   if(first.readyFallback)await first.readyFallback;
   storyViewerItems=valid;
-  valid.forEach(item=>{item.profile=item.profile||group.profile;item.cacheUntil=item.cacheUntil||Date.now()+3500000;tcMomentOpenCache.set(item.id,item);});
+  valid.forEach(item=>{item.profile=item.profile||group.profile;item.cacheUntil=item.cacheUntil||Date.now()+3500000;tcSetMomentCache(item.id,item);});
   renderStoryViewer();
  }catch(error){
   $("storyViewerContent").innerHTML='<div class="tc-story-instant-loader"><b>НЕ УДАЛОСЬ ЗАГРУЗИТЬ ФОТО</b><small>'+escapeHtml(error.message||"Проверьте подключение.")+'</small><button type="button" id="tcStoryRetryFeed">ПОВТОРИТЬ</button></div>';
@@ -2154,6 +2174,13 @@ async function removeFriend(id,profileId){
 
 
 let messengerRealtimeChannel=null,chatMessagesCache=[],chatThreadCache=new Map(),chatReplyingTo=null,chatSearchValue="",chatRefreshTimer=null;
+function tcCacheChatThread(id,box){
+ if(!id||!box)return;
+ // Keep only a small visual snapshot. The full history remains in Supabase and is reloaded on open.
+ const rows=[...box.querySelectorAll("[data-message-row]")].slice(-80);
+ chatThreadCache.set(id,rows.map(row=>row.outerHTML).join(""));
+ while(chatThreadCache.size>2)chatThreadCache.delete(chatThreadCache.keys().next().value);
+}
 async function loadConversations(options={}){
  const box=$("chatContacts");if(!box.querySelector("[data-chat]"))box.innerHTML='<div class="chat-empty">Загружаем переписки…</div>';
  const [messageResult,friendResult]=await Promise.all([
@@ -2255,18 +2282,26 @@ $("chatThread").addEventListener("ended",e=>{if(e.target.matches("[data-voice-pl
 
 function tcChatScrollToBottom(box){
  if(!box)return;
- const isNearBottom=()=>box.scrollHeight-box.clientHeight-box.scrollTop<150;
- const stick=()=>{if(box.isConnected)box.scrollTop=box.scrollHeight;};
- // Media loading may change message heights. Only keep the bottom pinned when the reader is already almost there.
- const stickIfNearBottom=()=>{if(box.isConnected&&box.scrollHeight-box.clientHeight-box.scrollTop<48)stick();};
- box.querySelectorAll("img").forEach(img=>{if(!img.complete)img.addEventListener("load",stickIfNearBottom,{once:true});});
+ const nearBottom=()=>box.scrollHeight-box.clientHeight-box.scrollTop<150;
+ let keepPinned=nearBottom(),active=true;
+ const stick=()=>{if(active&&box.isConnected&&keepPinned)box.scrollTop=box.scrollHeight;};
+ const updatePinState=()=>{keepPinned=nearBottom();};
+ box.addEventListener("scroll",updatePinState,{passive:true});
+ const mediaReady=()=>{if(active)stick();};
+ box.querySelectorAll("img").forEach(img=>{if(!img.complete)img.addEventListener("load",mediaReady,{once:true});});
  box.querySelectorAll("video").forEach(video=>{
-  if(video.readyState<1)video.addEventListener("loadedmetadata",stickIfNearBottom,{once:true});
-  if(video.readyState<2)video.addEventListener("loadeddata",stickIfNearBottom,{once:true});
+  if(video.readyState<1)video.addEventListener("loadedmetadata",mediaReady,{once:true});
+  if(video.readyState<2)video.addEventListener("loadeddata",mediaReady,{once:true});
  });
  if(typeof ResizeObserver!=="undefined"){
-  const observer=new ResizeObserver(()=>{if(box.scrollHeight-box.clientHeight-box.scrollTop<48)stick();});
-  observer.observe(box);setTimeout(()=>observer.disconnect(),3000);
+  const observer=new ResizeObserver(()=>stick());
+  const observeRows=()=>[...box.children].forEach(node=>observer.observe(node));
+  observeRows();
+  const mutations=new MutationObserver(observeRows);
+  mutations.observe(box,{childList:true});
+  setTimeout(()=>{active=false;observer.disconnect();mutations.disconnect();box.removeEventListener("scroll",updatePinState);},8000);
+ }else{
+  setTimeout(()=>{active=false;box.removeEventListener("scroll",updatePinState);},8000);
  }
 }
 async function loadChatThread(options={}){
@@ -2313,7 +2348,7 @@ async function loadChatThread(options={}){
     if(error||!data?.signedUrl)return;
     const item={...x,url:data.signedUrl,profile:profileMap.get(x.user_id)||{id:x.user_id,display_name:"Участник"},cacheUntil:Date.now()+3500000};
     if(x.media_type==="image"){const img=new Image();img.decoding="async";img.src=data.signedUrl;item.ready=img.decode?img.decode().catch(()=>{}):Promise.resolve();}
-    tcMomentOpenCache.set(x.id,item);momentMap.set(x.id,item);
+    tcSetMomentCache(x.id,item);momentMap.set(x.id,item);
    }catch(error){console.warn("Moment in chat:",error?.message||error);}
   }));
  }
@@ -2327,12 +2362,13 @@ async function loadChatThread(options={}){
   // После замены сообщений дождаться раскладки карточек, кружков и разделителей,
   // затем закрепить именно последний элемент переписки внизу.
   const pinLatest=()=>{if(activeChatId===other&&requestToken===chatThreadLoadToken)box.scrollTop=box.scrollHeight;};
-  pinLatest();requestAnimationFrame(()=>{pinLatest();requestAnimationFrame(pinLatest);});
+  pinLatest();
+  tcChatScrollToBottom(box);
+  requestAnimationFrame(()=>{pinLatest();requestAnimationFrame(pinLatest);});
  }else if(options.preserveScroll&&!wasNearBottom)box.scrollTop=oldScrollTop;
  else if(enrichmentWasNearBottom)tcChatScrollToBottom(box);
  else box.scrollTop=enrichmentScrollTop;
- chatThreadCache.set(other,box.innerHTML);
- if(chatThreadCache.size>12)chatThreadCache.delete(chatThreadCache.keys().next().value);
+ tcCacheChatThread(other,box);
  const unread=all.filter(m=>m.receiver_id===currentUser.id&&!m.read_at&&!m.deleted_at);
  if(unread.length){
   db.from("tc_direct_messages").update({read_at:new Date().toISOString()}).in("id",unread.map(m=>m.id)).then(({error})=>{
@@ -2628,7 +2664,7 @@ $("chatForm").addEventListener("submit",async e=>{
   else if(finalRow)box.appendChild(finalRow);
   if(finalRow)tcInitVideoNotePlayers(finalRow);
   rebuildChatDayDividers(box);
-  chatThreadCache.set(target,box.innerHTML);
+  tcCacheChatThread(target,box);
  }
  updateChatContactPreview(sent);
 });
@@ -4002,6 +4038,10 @@ html body #page-person #publicProfileContent[data-theme]{
 .tc-sticker-load-error{display:flex;align-items:center;gap:8px;min-width:130px;padding:12px;color:#aaa;background:#171717;border:1px dashed #444;border-radius:12px}.tc-sticker-load-error span{font-size:20px}.tc-sticker-load-error small{font-size:10px}
 @media(max-width:650px){.tc-sticker-picker{left:10px;right:10px;bottom:calc(100px + env(safe-area-inset-bottom));width:auto}.tc-ennie-sticker-image,.tc-user-sticker-image{width:142px;height:142px}}
 
+
+/* Keep chat message geometry stable while media finishes loading. */
+#chatThread{overflow-anchor:none!important;scroll-behavior:auto!important}
+#chatThread>.chat-message-row,#chatThread>.chat-day-divider{flex-shrink:0!important}
 </style>
 
 <div class="modal-backdrop" id="tcChatWallpaperModal" role="dialog" aria-modal="true" aria-labelledby="tcChatWallpaperTitle"><div class="modal"><div class="modal-head"><h2 id="tcChatWallpaperTitle">Обои переписки</h2><button type="button" class="close-btn" id="tcChatWallpaperClose" aria-label="Закрыть">×</button></div><p style="margin:0 0 14px;color:#888;font-size:10px;line-height:1.6">Обои сохраняются только на этом устройстве и видны только вам.</p><div class="tc-wallpaper-grid" id="tcChatWallpaperGrid"><button type="button" class="tc-wallpaper-choice" data-wallpaper="default" style="background:radial-gradient(ellipse at 50% 100%,#252525,#0d0d0d)"><span>Стандартные</span></button><button type="button" class="tc-wallpaper-choice" data-wallpaper="night" style="background:linear-gradient(145deg,#171d2b,#080b12 70%)"><span>Ночная</span></button><button type="button" class="tc-wallpaper-choice" data-wallpaper="graphite" style="background:linear-gradient(135deg,#383838,#111 70%)"><span>Графит</span></button><button type="button" class="tc-wallpaper-choice" data-wallpaper="violet" style="background:radial-gradient(ellipse at 20% 10%,#392746,#100d16 75%)"><span>Фиолетовая</span></button><button type="button" class="tc-wallpaper-choice" data-wallpaper="ocean" style="background:linear-gradient(145deg,#17313a,#080f13 75%)"><span>Глубина</span></button><button type="button" class="tc-wallpaper-choice" data-wallpaper="sunset" style="background:linear-gradient(145deg,#482a29,#181014 75%)"><span>Закат</span></button></div><input type="file" id="tcChatWallpaperFile" accept="image/*" hidden><button type="button" class="tc-wallpaper-upload" id="tcChatWallpaperUpload">＋ Установить своё изображение</button><button type="button" class="secondary-btn tc-wallpaper-clear" id="tcChatWallpaperReset">Сбросить обои</button><div class="modal-status" id="tcChatWallpaperStatus" aria-live="polite"></div></div></div>
