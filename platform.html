@@ -2268,8 +2268,8 @@ function tcChatScrollToBottom(box){
 async function loadChatThread(options={}){
  if(!activeChatId)return;const requestToken=++chatThreadLoadToken,other=activeChatId,box=$("chatThread"),oldScrollTop=box.scrollTop,wasNearBottom=box.scrollHeight-box.clientHeight-box.scrollTop<100;
  const [sent,received]=await Promise.all([
-  db.from("tc_direct_messages").select("id,sender_id,receiver_id,body,created_at,read_at,delivered_at,edited_at,deleted_at,reply_to_id,message_type,attachment_path,attachment_name,attachment_mime,attachment_size").eq("sender_id",currentUser.id).eq("receiver_id",other).order("created_at",{ascending:false}).limit(250),
-  db.from("tc_direct_messages").select("id,sender_id,receiver_id,body,created_at,read_at,delivered_at,edited_at,deleted_at,reply_to_id,message_type,attachment_path,attachment_name,attachment_mime,attachment_size").eq("sender_id",other).eq("receiver_id",currentUser.id).order("created_at",{ascending:false}).limit(250)
+  db.from("tc_direct_messages").select("id,sender_id,receiver_id,body,created_at,read_at,delivered_at,edited_at,deleted_at,reply_to_id,message_type,attachment_path,attachment_name,attachment_mime,attachment_size").eq("sender_id",currentUser.id).eq("receiver_id",other).order("created_at",{ascending:false}).limit(40),
+  db.from("tc_direct_messages").select("id,sender_id,receiver_id,body,created_at,read_at,delivered_at,edited_at,deleted_at,reply_to_id,message_type,attachment_path,attachment_name,attachment_mime,attachment_size").eq("sender_id",other).eq("receiver_id",currentUser.id).order("created_at",{ascending:false}).limit(40)
  ]);
  if(activeChatId!==other||requestToken!==chatThreadLoadToken)return;
  if(sent.error||received.error){box.innerHTML='<div class="chat-empty">Не удалось загрузить переписку. Проверьте подключение.</div>';return;}
@@ -2865,15 +2865,15 @@ async function tcVideoNoteStartRecording(){
  }
 }
 function tcVideoNoteStopRecording(){tcVideoNotePressing=false;tcVideoNotePointerId=null;if(tcVideoNoteRecorder?.state==="recording")tcVideoNoteRecorder.stop();}
-document.addEventListener("pointerup",e=>{if(tcVideoNotePressing&&e.pointerId===tcVideoNotePointerId)tcVideoNoteStopRecording();});
-document.addEventListener("pointercancel",e=>{if(tcVideoNotePressing&&e.pointerId===tcVideoNotePointerId)tcVideoNoteStopRecording();});
 const tcVideoNoteRecordButton=$("tcVideoNoteRecord");
-tcVideoNoteRecordButton.addEventListener("pointerdown",e=>{
- if(tcVideoNoteModal.hidden||tcVideoNoteRecorder||tcVideoNotePressing)return;
- e.preventDefault();tcVideoNotePressing=true;tcVideoNotePointerId=e.pointerId;
- tcVideoNoteStartRecording();
+// Запись переключается коротким нажатием: камера и фонарик остаются доступны,
+// пока MediaRecorder пишет видео, без удержания пальца и конфликтов multitouch.
+tcVideoNoteRecordButton.addEventListener("click",()=>{
+ if(tcVideoNoteModal.hidden)return;
+ if(tcVideoNotePressing||tcVideoNoteRecorder?.state==="recording"){tcVideoNoteStopRecording();return;}
+ if(!tcVideoNoteStream)return;
+ tcVideoNotePressing=true;tcVideoNoteStartRecording();
 });
-["pointerup","pointercancel","lostpointercapture"].forEach(name=>tcVideoNoteRecordButton.addEventListener(name,tcVideoNoteStopRecording));
 $("tcVideoNoteRetake").addEventListener("click",async()=>{tcVideoNoteBlob=null;tcVideoNoteClearPreview();tcVideoNoteMode("capture");try{tcVideoNoteVideo.srcObject=tcVideoNoteRawStream;tcVideoNoteVideo.muted=true;tcVideoNoteVideo.classList.toggle('tc-vn-mirrored',tcVideoNoteFacing==='user');tcVideoNoteVideo.style.setProperty('transform',tcVideoNoteFacing==='user'?'scaleX(-1)':'none','important');await tcVideoNoteVideo.play();$("tcVideoNotePlaceholder").hidden=true;}catch(error){try{await tcVideoNoteStartCamera();}catch(err){showNotice("Камера отключилась. Откройте запись ещё раз.");}}});
 $("tcVideoNoteSend").addEventListener("click",async()=>{if(!tcVideoNoteBlob||!tcVideoNoteTarget)return;const blob=tcVideoNoteBlob,base=(blob.type||"video/webm").split(";")[0].toLowerCase(),ext=base==="video/mp4"?"mp4":"webm",file=new File([blob],"video-note-"+Date.now()+"."+ext,{type:base}),target=tcVideoNoteTarget;tcCloseVideoNote();if(activeChatId!==target)await openChat(target,activeChatName);await sendChatAttachment(file,"video_note");});
 window.addEventListener("pagehide",()=>{if(!tcVideoNoteModal.hidden)tcCloseVideoNote();});
