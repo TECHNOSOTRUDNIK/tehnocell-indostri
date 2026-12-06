@@ -23,7 +23,7 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:#777;font-size:10px
 </style>
 </head>
 <body>
-<header><div class="wrap head"><a class="brand" href="index.html">TEHNOCELL INDOSTRI<span>TRUST & PRIVACY</span></a><a class="back" href="index.html">← На главную</a></div></header>
+<header><div class="wrap head"><a class="brand" href="index.html">TEHNOCELL INDOSTRI<span>TRUST & PRIVACY</span></a><a class="back home-nav" href="index.html">← На главную</a></div></header>
 <main class="wrap">
 <div class="hero">
 <div class="eyebrow">TEHNOCELL / TRUST CENTER</div>
@@ -49,6 +49,54 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:#777;font-size:10px
 </article>
 </div>
 </main>
-<footer><div class="wrap foot"><span>© 2026 TEHNOCELL INDOSTRI</span><span>Предварительный документ · версия 0.1</span><a href="index.html">На главную ↑</a></div></footer>
+<section class="acknowledgement" id="acknowledgement" aria-labelledby="ack-title">
+  <h2 id="ack-title">Подтверждение ознакомления</h2>
+  <p>Нажимая кнопку ниже, вы подтверждаете только то, что ознакомились с текстом этой страницы. Это не является отдельным согласием на обработку персональных данных и не заменяет настройки согласия, если они требуются.</p>
+  <button type="button" id="ackButton" aria-pressed="false">Я ознакомился с политикой</button>
+  <p id="ackStatus" class="ack-status" role="status" aria-live="polite">Чтобы перейти на главную, сначала подтвердите ознакомление.</p>
+</section>
+<footer><div class="wrap foot"><span>© 2026 TEHNOCELL INDOSTRI</span><span>Предварительный документ · версия 0.1</span><a class="home-nav" href="index.html">На главную ↑</a></div></footer>
+<style>
+.acknowledgement{margin:42px 0 0;padding:26px;border:1px solid #333;border-radius:14px;background:#111;text-align:center}
+.acknowledgement h2{margin-bottom:8px}
+.acknowledgement p{max-width:650px;margin:8px auto 18px}
+#ackButton{border:1px solid #eee;border-radius:10px;background:#f4f4f4;color:#090909;padding:13px 20px;font-weight:800;font-size:13px;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+#ackButton:active{transform:scale(.98)}
+#ackButton.is-confirmed{background:#171717;color:#fff;border-color:#777}
+.ack-status{font-size:11px!important;color:#888!important}
+.home-nav.needs-ack{color:#ff4b4b!important;border-color:#ff3434!important;box-shadow:0 0 0 2px rgba(255,52,52,.15),0 0 18px rgba(255,52,52,.35)}
+@media(prefers-reduced-motion:reduce){#ackButton{transition:none}}
+</style>
+<script>
+(function(){
+  const key='tc_privacy_ack_v1';
+  const button=document.getElementById('ackButton');
+  const status=document.getElementById('ackStatus');
+  const homes=[...document.querySelectorAll('.home-nav')];
+  let confirmed=false;
+  try{confirmed=localStorage.getItem(key)==='yes'}catch(e){}
+  function paint(){
+    button.classList.toggle('is-confirmed',confirmed);
+    button.setAttribute('aria-pressed',String(confirmed));
+    button.textContent=confirmed?'Ознакомление подтверждено':'Я ознакомился с политикой';
+    status.textContent=confirmed?'Спасибо. Вы подтвердили ознакомление с текстом страницы.':'Чтобы перейти на главную, сначала подтвердите ознакомление.';
+    homes.forEach(a=>a.classList.toggle('needs-ack',!confirmed));
+  }
+  button.addEventListener('click',function(){
+    confirmed=true;
+    try{localStorage.setItem(key,'yes')}catch(e){}
+    paint();
+  });
+  homes.forEach(a=>a.addEventListener('click',function(event){
+    if(confirmed)return;
+    event.preventDefault();
+    homes.forEach(x=>x.classList.add('needs-ack'));
+    status.textContent='Сначала нажмите «Я ознакомился с политикой», затем сможете перейти на главную.';
+    document.getElementById('acknowledgement').scrollIntoView({behavior:'smooth',block:'center'});
+    button.focus({preventScroll:true});
+  }));
+  paint();
+})();
+</script>
 </body>
 </html>
