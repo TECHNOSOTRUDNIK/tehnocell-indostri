@@ -2255,17 +2255,18 @@ $("chatThread").addEventListener("ended",e=>{if(e.target.matches("[data-voice-pl
 
 function tcChatScrollToBottom(box){
  if(!box)return;
+ const isNearBottom=()=>box.scrollHeight-box.clientHeight-box.scrollTop<150;
  const stick=()=>{if(box.isConnected)box.scrollTop=box.scrollHeight;};
+ // Initial positioning happens once; later media loads must never pull the reader away from older messages.
  requestAnimationFrame(()=>requestAnimationFrame(stick));
- box.querySelectorAll("img").forEach(img=>{if(!img.complete)img.addEventListener("load",stick,{once:true});});
+ const stickIfNearBottom=()=>{if(box.isConnected&&isNearBottom())stick();};
+ box.querySelectorAll("img").forEach(img=>{if(!img.complete)img.addEventListener("load",stickIfNearBottom,{once:true});});
  box.querySelectorAll("video").forEach(video=>{
-  if(video.readyState<1)video.addEventListener("loadedmetadata",stick,{once:true});
-  if(video.readyState<2)video.addEventListener("loadeddata",stick,{once:true});
+  if(video.readyState<1)video.addEventListener("loadedmetadata",stickIfNearBottom,{once:true});
+  if(video.readyState<2)video.addEventListener("loadeddata",stickIfNearBottom,{once:true});
  });
  if(typeof ResizeObserver!=="undefined"){
-  const observer=new ResizeObserver(()=>{
-   if(box.scrollHeight-box.clientHeight-box.scrollTop<150)stick();
-  });
+  const observer=new ResizeObserver(()=>{if(isNearBottom())stick();});
   observer.observe(box);setTimeout(()=>observer.disconnect(),3000);
  }
 }
