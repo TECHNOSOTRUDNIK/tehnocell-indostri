@@ -2769,9 +2769,10 @@ async function tcVideoNoteSwitchCamera(){
   if(!newStream){
    try{devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput"&&d.deviceId&&d.deviceId!==oldId);}catch(error){lastError=error;}
   }
-  const preferred=devices.filter(d=>classify(d.label)===nextFacing);
-  const candidates=[...preferred,...devices.filter(d=>!preferred.some(p=>p.deviceId===d.deviceId))];
-  for(const candidate of candidates){
+  if(!newStream){
+   const preferred=devices.filter(d=>classify(d.label)===nextFacing);
+   const candidates=[...preferred,...devices.filter(d=>!preferred.some(p=>p.deviceId===d.deviceId))];
+   for(const candidate of candidates){
    try{
     const candidateStream=await tcVideoNoteAcquireCamera(candidate.deviceId,nextFacing);
     const settings=candidateStream.getVideoTracks()[0]?.getSettings?.()||{};
@@ -2780,6 +2781,7 @@ async function tcVideoNoteSwitchCamera(){
     newFacing=settings.facingMode==="user"?"user":settings.facingMode==="environment"?"environment":classify(candidate.label)||nextFacing;
     break;
    }catch(error){lastError=error;}
+   }
   }
   if(!newStream){
    try{
