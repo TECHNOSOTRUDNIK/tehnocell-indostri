@@ -2152,7 +2152,7 @@ async function removeFriend(id,profileId){
 }
 
 
-let messengerRealtimeChannel=null,chatMessagesCache=[],chatReplyingTo=null,chatSearchValue="",chatRefreshTimer=null;
+let messengerRealtimeChannel=null,chatMessagesCache=[],chatThreadCache=new Map(),chatReplyingTo=null,chatSearchValue="",chatRefreshTimer=null;
 async function loadConversations(options={}){
  const box=$("chatContacts");box.innerHTML='<div class="chat-empty">Загружаем переписки…</div>';
  const [messageResult,friendResult]=await Promise.all([
@@ -2182,7 +2182,10 @@ async function openChat(id,name,avatarPath=null){
  $("chatPresence").textContent=isOnline(id)?"В сети":"Личная переписка";$("chatInput").disabled=false;$("chatSend").disabled=false;$("chatAttachButton").disabled=false;$("chatStickerButton").disabled=false;$("chatRecordButton").disabled=false;$("chatReplyPreview").hidden=true;chatReplyingTo=null;
  // Сначала показываем окно: до этого chatThread скрыт, и его scrollHeight равен нулю.
  $("page-messages").classList.add("chat-open");
- const threadBox=$("chatThread");threadBox.scrollTop=0;threadBox.innerHTML='<div class="chat-empty">Открываем переписку…</div>';
+ const threadBox=$("chatThread");threadBox.scrollTop=0;
+ const cachedThread=chatThreadCache.get(id);
+ threadBox.innerHTML=cachedThread||'<div class="chat-empty">Открываем переписку…</div>';
+ if(cachedThread){tcInitVideoNotePlayers(threadBox);rebuildChatDayDividers(threadBox);}
  tcApplyChatWallpaper();
  document.querySelectorAll("[data-chat]").forEach(b=>b.classList.toggle("active",b.dataset.chat===id));
  await loadChatThread();if(activeChatId!==id)return;tcApplyChatWallpaper();
@@ -2266,44 +2269,65 @@ function tcChatScrollToBottom(box){
  }
 }
 async function loadChatThread(options={}){
- if(!activeChatId)return;const requestToken=++chatThreadLoadToken,other=activeChatId,box=$("chatThread"),oldScrollTop=box.scrollTop,wasNearBottom=box.scrollHeight-box.clientHeight-box.scrollTop<100;
- const [sent,received]=await Promise.all([
-  db.from("tc_direct_messages").select("id,sender_id,receiver_id,body,created_at,read_at,delivered_at,edited_at,deleted_at,reply_to_id,message_type,attachment_path,attachment_name,attachment_mime,attachment_size").eq("sender_id",currentUser.id).eq("receiver_id",other).order("created_at",{ascending:false}).limit(40),
-  db.from("tc_direct_messages").select("id,sender_id,receiver_id,body,created_at,read_at,delivered_at,edited_at,deleted_at,reply_to_id,message_type,attachment_path,attachment_name,attachment_mime,attachment_size").eq("sender_id",other).eq("receiver_id",currentUser.id).order("created_at",{ascending:false}).limit(40)
+ if(!activeChatId)return;
+ const requestToken=++chatThreadLoadToken,other=activeChatId,box=$("chatThread"),oldScrollTop=box.scrollTop,wasNearBottom=box.scrollHeight-box.clientHeight-box.scrollTop<100;
+ // One bidirectional query; no message limit: the complete conversation is retained.
+ const {data:allRows,error:messagesError}=await db.from("tc_direct_messages")
+  .select("id,sender_id,receiver_id,body,created_at,read_at,delivered_at,edited_at,deleted_at,reply_to_id,message_type,attachment_path,attachment_name,attachment_mime,attachment_size")
+  .or("and(sender_id.eq."+currentUser.id+",receiver_id.eq."+other+"),and(sender_id.eq."+other+",receiver_id.eq."+currentUser.id+")")
+  .order("created_at",{ascending:true});
+ if(activeChatId!==other||requestToken!==chatThreadLoadToken)return;
+ if(messagesError){if(!chatThreadCache.has(other))box.innerHTML='<div class="chat-empty">Не удалось загрузить переписку. Проверьте подключение.</div>';console.warn("Chat history:",messagesError.message);return;}
+ const all=allRows||[];chatMessagesCache=all;
+ // Show the complete text history immediately; media/reactions are enriched in the background.
+ const emptyMap=new Map();
+ box.innerHTML=all.map(m=>renderChatMessage(m,[],emptyMap,emptyMap,emptyMap)).join("")||'<div class="chat-empty">Это начало вашей переписки. Поздоровайтесь!</div>';
+ tcInitVideoNotePlayers(box);rebuildChatDayDividers(box);
+ if(options.preserveScroll&&!wasNearBottom)box.scrollTop=oldScrollTop;else tcChatScrollToBottom(box);
+ const ids=all.map(m=>m.id),replyIds=[...new Set(all.map(m=>m.reply_to_id).filter(Boolean))];
+ const paths=[...new Set(all.filter(m=>m.attachment_path&&!m.deleted_at).map(m=>m.attachment_path))];
+ const momentIds=[...new Set(all.map(m=>tcMomentMessageId(m.body)).filter(Boolean))];
+ const chunks=[];for(let i=0;i<paths.length;i+=100)chunks.push(paths.slice(i,i+100));
+ const [rr,qr,signedChunks,momentResult]=await Promise.all([
+  ids.length?db.from("tc_message_reactions").select("id,message_id,user_id,emoji").in("message_id",ids):Promise.resolve({data:[],error:null}),
+  replyIds.length?db.from("tc_direct_messages").select("id,body,deleted_at").in("id",replyIds):Promise.resolve({data:[],error:null}),
+  Promise.all(chunks.map(part=>db.storage.from("tc-chat-media").createSignedUrls(part,3600).catch(error=>({data:[],error})))),
+  momentIds.length?db.from("tc_stories").select("id,user_id,media_path,media_type,caption,music,created_at,expires_at").in("id",momentIds):Promise.resolve({data:[],error:null})
  ]);
  if(activeChatId!==other||requestToken!==chatThreadLoadToken)return;
- if(sent.error||received.error){box.innerHTML='<div class="chat-empty">Не удалось загрузить переписку. Проверьте подключение.</div>';return;}
- const all=[...(sent.data||[]),...(received.data||[])].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));chatMessagesCache=all;
- const ids=all.map(m=>m.id),replyIds=all.map(m=>m.reply_to_id).filter(Boolean);
- const [rr,qr]=await Promise.all([ids.length?db.from("tc_message_reactions").select("id,message_id,user_id,emoji").in("message_id",ids):Promise.resolve({data:[],error:null}),replyIds.length?db.from("tc_direct_messages").select("id,body,deleted_at").in("id",replyIds):Promise.resolve({data:[],error:null})]);
- const reactions=rr.data||[],replyMap=new Map((qr.data||[]).map(m=>[m.id,m]));const attachmentUrls=new Map();await Promise.all(all.filter(m=>m.attachment_path&&!m.deleted_at).map(async m=>{try{const {data,error}=await db.storage.from("tc-chat-media").createSignedUrl(m.attachment_path,3600);if(!error&&data?.signedUrl)attachmentUrls.set(m.id,data.signedUrl);else console.warn("Chat attachment URL:",m.id,error?.message||"URL unavailable");}catch(error){console.warn("Chat attachment URL:",m.id,error?.message||error);}}));
- const momentIds=[...new Set(all.map(m=>tcMomentMessageId(m.body)).filter(Boolean))],momentMap=new Map();
- if(momentIds.length){
-  const {data:momentRows}=await db.from("tc_stories").select("id,user_id,media_path,media_type,caption,music,created_at,expires_at").in("id",momentIds);
-  const rows=(momentRows||[]).filter(x=>new Date(x.expires_at)>new Date()),userIds=[...new Set(rows.map(x=>x.user_id))];
-  const [profileResult]=await Promise.all([userIds.length?db.from("profiles").select("id,display_name,avatar_path").in("id",userIds):Promise.resolve({data:[]})]);
+ const reactions=rr.data||[],replyMap=new Map((qr.data||[]).map(m=>[m.id,m])),urlByPath=new Map();
+ signedChunks.forEach(result=>(result?.data||[]).forEach(item=>{if(item.signedUrl)urlByPath.set(item.path,item.signedUrl);}));
+ const attachmentUrls=new Map();all.forEach(m=>{const url=urlByPath.get(m.attachment_path);if(url)attachmentUrls.set(m.id,url);});
+ const momentMap=new Map(),rows=(momentResult.data||[]).filter(x=>new Date(x.expires_at)>new Date());
+ if(rows.length){
+  const userIds=[...new Set(rows.map(x=>x.user_id))];
+  const profileResult=userIds.length?await db.from("profiles").select("id,display_name,avatar_path").in("id",userIds):{data:[]};
   const profileMap=new Map((profileResult.data||[]).map(x=>[x.id,x]));
   await Promise.all(rows.map(async x=>{
    const seconds=Math.max(60,Math.floor((new Date(x.expires_at).getTime()-Date.now())/1000));
-   const {data,error}=await db.storage.from("tc-stories").createSignedUrl(x.media_path,seconds);
-   if(error||!data?.signedUrl)return;
-   const item={...x,url:data.signedUrl,profile:profileMap.get(x.user_id)||{id:x.user_id,display_name:"Участник"},cacheUntil:Date.now()+3500000};
-   if(x.media_type==="image"){
-    const img=new Image();img.decoding="async";img.src=data.signedUrl;
-    item.ready=img.decode?img.decode().catch(()=>{}):Promise.resolve();
-   }
-   tcMomentOpenCache.set(x.id,item);momentMap.set(x.id,item);
+   try{
+    const {data,error}=await db.storage.from("tc-stories").createSignedUrl(x.media_path,seconds);
+    if(error||!data?.signedUrl)return;
+    const item={...x,url:data.signedUrl,profile:profileMap.get(x.user_id)||{id:x.user_id,display_name:"Участник"},cacheUntil:Date.now()+3500000};
+    if(x.media_type==="image"){const img=new Image();img.decoding="async";img.src=data.signedUrl;item.ready=img.decode?img.decode().catch(()=>{}):Promise.resolve();}
+    tcMomentOpenCache.set(x.id,item);momentMap.set(x.id,item);
+   }catch(error){console.warn("Moment in chat:",error?.message||error);}
   }));
  }
  if(activeChatId!==other||requestToken!==chatThreadLoadToken)return;
  box.innerHTML=all.map(m=>renderChatMessage(m,reactions,replyMap,attachmentUrls,momentMap)).join("")||'<div class="chat-empty">Это начало вашей переписки. Поздоровайтесь!</div>';
- tcInitVideoNotePlayers(box);
- rebuildChatDayDividers(box);
- if(options.preserveScroll&&!wasNearBottom){box.scrollTop=oldScrollTop;}else{tcChatScrollToBottom(box);}
+ tcInitVideoNotePlayers(box);rebuildChatDayDividers(box);
+ if(options.preserveScroll&&!wasNearBottom)box.scrollTop=oldScrollTop;else tcChatScrollToBottom(box);
+ chatThreadCache.set(other,box.innerHTML);
+ if(chatThreadCache.size>12)chatThreadCache.delete(chatThreadCache.keys().next().value);
  const unread=all.filter(m=>m.receiver_id===currentUser.id&&!m.read_at&&!m.deleted_at);
- if(unread.length){const {error}=await db.from("tc_direct_messages").update({read_at:new Date().toISOString()}).in("id",unread.map(m=>m.id));if(!error){await db.from("tc_notifications").update({read_at:new Date().toISOString()}).eq("user_id",currentUser.id).eq("actor_id",other).eq("kind","message").is("read_at",null);loadHomeCounts();}else console.warn("Не удалось отметить сообщения прочитанными:",error.message);}
+ if(unread.length){
+  db.from("tc_direct_messages").update({read_at:new Date().toISOString()}).in("id",unread.map(m=>m.id)).then(({error})=>{
+   if(!error){db.from("tc_notifications").update({read_at:new Date().toISOString()}).eq("user_id",currentUser.id).eq("actor_id",other).eq("kind","message").is("read_at",null);loadHomeCounts();}
+   else console.warn("Не удалось отметить сообщения прочитанными:",error.message);
+  });
+ }
 }
-
 async function refreshChatMessageReactions(messageId){
  const row=$("chatThread").querySelector('[data-message-row="'+messageId+'"]');if(!row)return;
  const {data,error}=await db.from("tc_message_reactions").select("id,message_id,user_id,emoji").eq("message_id",messageId);
@@ -2866,14 +2890,13 @@ async function tcVideoNoteStartRecording(){
 }
 function tcVideoNoteStopRecording(){tcVideoNotePressing=false;tcVideoNotePointerId=null;if(tcVideoNoteRecorder?.state==="recording")tcVideoNoteRecorder.stop();}
 const tcVideoNoteRecordButton=$("tcVideoNoteRecord");
-// Запись переключается коротким нажатием: камера и фонарик остаются доступны,
-// пока MediaRecorder пишет видео, без удержания пальца и конфликтов multitouch.
-tcVideoNoteRecordButton.addEventListener("click",()=>{
- if(tcVideoNoteModal.hidden)return;
- if(tcVideoNotePressing||tcVideoNoteRecorder?.state==="recording"){tcVideoNoteStopRecording();return;}
- if(!tcVideoNoteStream)return;
- tcVideoNotePressing=true;tcVideoNoteStartRecording();
+tcVideoNoteRecordButton.addEventListener("pointerdown",e=>{
+ if(tcVideoNoteModal.hidden||tcVideoNoteRecorder||tcVideoNotePressing||!tcVideoNoteStream)return;
+ e.preventDefault();tcVideoNotePressing=true;tcVideoNotePointerId=e.pointerId;
+ tcVideoNoteStartRecording();
 });
+document.addEventListener("pointerup",e=>{if(tcVideoNotePressing&&e.pointerId===tcVideoNotePointerId)tcVideoNoteStopRecording();});
+document.addEventListener("pointercancel",e=>{if(tcVideoNotePressing&&e.pointerId===tcVideoNotePointerId)tcVideoNoteStopRecording();});
 $("tcVideoNoteRetake").addEventListener("click",async()=>{tcVideoNoteBlob=null;tcVideoNoteClearPreview();tcVideoNoteMode("capture");try{tcVideoNoteVideo.srcObject=tcVideoNoteRawStream;tcVideoNoteVideo.muted=true;tcVideoNoteVideo.classList.toggle('tc-vn-mirrored',tcVideoNoteFacing==='user');tcVideoNoteVideo.style.setProperty('transform',tcVideoNoteFacing==='user'?'scaleX(-1)':'none','important');await tcVideoNoteVideo.play();$("tcVideoNotePlaceholder").hidden=true;}catch(error){try{await tcVideoNoteStartCamera();}catch(err){showNotice("Камера отключилась. Откройте запись ещё раз.");}}});
 $("tcVideoNoteSend").addEventListener("click",async()=>{if(!tcVideoNoteBlob||!tcVideoNoteTarget)return;const blob=tcVideoNoteBlob,base=(blob.type||"video/webm").split(";")[0].toLowerCase(),ext=base==="video/mp4"?"mp4":"webm",file=new File([blob],"video-note-"+Date.now()+"."+ext,{type:base}),target=tcVideoNoteTarget;tcCloseVideoNote();if(activeChatId!==target)await openChat(target,activeChatName);await sendChatAttachment(file,"video_note");});
 window.addEventListener("pagehide",()=>{if(!tcVideoNoteModal.hidden)tcCloseVideoNote();});
