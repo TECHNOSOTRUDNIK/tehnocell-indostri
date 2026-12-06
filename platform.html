@@ -2323,7 +2323,12 @@ async function loadChatThread(options={}){
  const enrichmentWasNearBottom=box.scrollHeight-box.clientHeight-box.scrollTop<100;
  box.innerHTML=all.map(m=>renderChatMessage(m,reactions,replyMap,attachmentUrls,momentMap)).join("")||'<div class="chat-empty">Это начало вашей переписки. Поздоровайтесь!</div>';
  tcInitVideoNotePlayers(box);rebuildChatDayDividers(box);
- if(options.preserveScroll&&!wasNearBottom)box.scrollTop=oldScrollTop;
+ if(options.initialOpen){
+  // После замены сообщений дождаться раскладки карточек, кружков и разделителей,
+  // затем закрепить именно последний элемент переписки внизу.
+  const pinLatest=()=>{if(activeChatId===other&&requestToken===chatThreadLoadToken)box.scrollTop=box.scrollHeight;};
+  pinLatest();requestAnimationFrame(()=>{pinLatest();requestAnimationFrame(pinLatest);});
+ }else if(options.preserveScroll&&!wasNearBottom)box.scrollTop=oldScrollTop;
  else if(enrichmentWasNearBottom)tcChatScrollToBottom(box);
  else box.scrollTop=enrichmentScrollTop;
  chatThreadCache.set(other,box.innerHTML);
