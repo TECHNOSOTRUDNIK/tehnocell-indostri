@@ -1308,7 +1308,7 @@ button,a,[role="button"],input,select,textarea,label,[tabindex]{-webkit-tap-high
 const SUPABASE_URL="https://jvagiuiregvlrfooxdao.supabase.co";
 const SUPABASE_KEY="sb_publishable_BIv_yX4jprXgeEpauZyjtA_lr0Weo8X";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);window.__tcPlatformDb=db;window.__tcPlatformBootPhase="client-ready";
-let currentUser=null, communities=[], memberships=new Set(), memberCounts=new Map(), currentCommentPost=null, communityFilter="all", activeChatId=null, activeChatName="", currentPage="home", currentProfileId=null;
+let currentUser=null, communities=[], memberships=new Set(), memberCounts=new Map(), currentCommentPost=null, communityFilter="all", activeChatId=null, activeChatName="", chatThreadLoadToken=0, currentPage="home", currentProfileId=null;
 const VERIFIED_TEAM=["1762dd53-22ee-4f97-a9e4-1914e7b7f2d4","b9ae2975-ba4e-402e-b85f-ec8c4b05cf3a","bfac130b-376b-471a-a342-e5839fbefaa0"];
 function isVerified(id){return VERIFIED_TEAM.includes(id);}
 function verifiedBadge(id){return isVerified(id)?'<span class="verified-badge" title="Подтверждённая команда TEHNOCELL" aria-label="Подтверждённая команда TEHNOCELL">✓</span>':"";}
@@ -2174,16 +2174,18 @@ async function loadConversations(options={}){
  filterChatContacts();
  const notDelivered=messages.filter(m=>m.receiver_id===currentUser.id&&!m.delivered_at&&!m.read_at);
  if(notDelivered.length)await db.from("tc_direct_messages").update({delivered_at:new Date().toISOString()}).in("id",notDelivered.map(m=>m.id));
- if(!options.skipActiveThread&&activeChatId&&pm.has(activeChatId))await loadChatThread();
+
 }
 function filterChatContacts(){const term=String(chatSearchValue||"").trim().toLocaleLowerCase("ru");$("chatContacts").querySelectorAll("[data-chat]").forEach(b=>{b.hidden=!!term&&!b.textContent.toLocaleLowerCase("ru").includes(term);});}
 async function openChat(id,name,avatarPath=null){
- activeChatId=id;activeChatName=name;$("chatTitle").textContent=name;$("chatHeaderAvatar").innerHTML=avatarPath?avatarMarkup(name,avatarPath):escapeHtml((name||"T").charAt(0).toUpperCase());
+ activeChatId=id;const openToken=++chatThreadLoadToken;activeChatName=name;$("chatTitle").textContent=name;$("chatHeaderAvatar").innerHTML=avatarPath?avatarMarkup(name,avatarPath):escapeHtml((name||"T").charAt(0).toUpperCase());
  $("chatPresence").textContent=isOnline(id)?"В сети":"Личная переписка";$("chatInput").disabled=false;$("chatSend").disabled=false;$("chatAttachButton").disabled=false;$("chatStickerButton").disabled=false;$("chatRecordButton").disabled=false;$("chatReplyPreview").hidden=true;chatReplyingTo=null;
  // Сначала показываем окно: до этого chatThread скрыт, и его scrollHeight равен нулю.
  $("page-messages").classList.add("chat-open");
+ const threadBox=$("chatThread");threadBox.scrollTop=0;threadBox.innerHTML='<div class="chat-empty">Открываем переписку…</div>';
+ tcApplyChatWallpaper();
  document.querySelectorAll("[data-chat]").forEach(b=>b.classList.toggle("active",b.dataset.chat===id));
- await loadChatThread();tcApplyChatWallpaper();
+ await loadChatThread();if(chatThreadLoadToken!==openToken)return;tcApplyChatWallpaper();
 }
 function tcMomentMessageId(value){const body=String(value||"");if(!body.startsWith("[[TC_MOMENT:")||!body.endsWith("]]"))return null;const id=body.slice(12,-2);return /^[0-9a-f-]{36}$/i.test(id)?id:null;}
 function chatDayKey(value){const d=new Date(value);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
@@ -2264,12 +2266,12 @@ function tcChatScrollToBottom(box){
  }
 }
 async function loadChatThread(options={}){
- if(!activeChatId)return;const other=activeChatId,box=$("chatThread"),oldScrollTop=box.scrollTop,wasNearBottom=box.scrollHeight-box.clientHeight-box.scrollTop<100;
+ if(!activeChatId)return;const requestToken=++chatThreadLoadToken,other=activeChatId,box=$("chatThread"),oldScrollTop=box.scrollTop,wasNearBottom=box.scrollHeight-box.clientHeight-box.scrollTop<100;
  const [sent,received]=await Promise.all([
   db.from("tc_direct_messages").select("id,sender_id,receiver_id,body,created_at,read_at,delivered_at,edited_at,deleted_at,reply_to_id,message_type,attachment_path,attachment_name,attachment_mime,attachment_size").eq("sender_id",currentUser.id).eq("receiver_id",other).order("created_at",{ascending:false}).limit(250),
   db.from("tc_direct_messages").select("id,sender_id,receiver_id,body,created_at,read_at,delivered_at,edited_at,deleted_at,reply_to_id,message_type,attachment_path,attachment_name,attachment_mime,attachment_size").eq("sender_id",other).eq("receiver_id",currentUser.id).order("created_at",{ascending:false}).limit(250)
  ]);
- if(activeChatId!==other)return;
+ if(activeChatId!==other||requestToken!==chatThreadLoadToken)return;
  if(sent.error||received.error){box.innerHTML='<div class="chat-empty">Не удалось загрузить переписку. Проверьте подключение.</div>';return;}
  const all=[...(sent.data||[]),...(received.data||[])].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));chatMessagesCache=all;
  const ids=all.map(m=>m.id),replyIds=all.map(m=>m.reply_to_id).filter(Boolean);
@@ -2293,7 +2295,7 @@ async function loadChatThread(options={}){
    tcMomentOpenCache.set(x.id,item);momentMap.set(x.id,item);
   }));
  }
- if(activeChatId!==other)return;
+ if(activeChatId!==other||requestToken!==chatThreadLoadToken)return;
  box.innerHTML=all.map(m=>renderChatMessage(m,reactions,replyMap,attachmentUrls,momentMap)).join("")||'<div class="chat-empty">Это начало вашей переписки. Поздоровайтесь!</div>';
  tcInitVideoNotePlayers(box);
  rebuildChatDayDividers(box);
@@ -2660,7 +2662,7 @@ $("chatAttachButton").addEventListener("contextmenu",e=>e.preventDefault());
 $("chatAttachButton").addEventListener("click",()=>{if(tcAttachLongPressed){tcAttachLongPressed=false;return;}if(!tcAttachMenu.hidden){tcCloseAttachMenu();return;}$("chatFileInput").click();});
 tcAttachMenu.addEventListener("click",e=>{const action=e.target.closest("[data-attach-action]")?.dataset.attachAction;if(!action)return;tcCloseAttachMenu();if(action==="file")$("chatFileInput").click();else tcOpenVideoNote();});
 document.addEventListener("pointerdown",e=>{if(!e.target.closest("#tcAttachMenu")&&!e.target.closest("#chatAttachButton"))tcCloseAttachMenu();});
-let tcVideoNoteStream=null,tcVideoNoteRawStream=null,tcVideoNoteCanvasStream=null,tcVideoNoteMicStream=null,tcVideoNoteSourceVideo=null,tcVideoNoteCanvas=null,tcVideoNoteDrawFrame=0,tcVideoNoteRecorder=null,tcVideoNoteChunks=[],tcVideoNoteObjectUrl=null,tcVideoNoteFacing="user",tcVideoNoteTimer=null,tcVideoNoteStarted=0,tcVideoNoteDiscard=false,tcVideoNoteTarget=null,tcVideoNoteBlob=null,tcVideoNotePressing=false,tcVideoNoteTorchOn=false;
+let tcVideoNoteStream=null,tcVideoNoteRawStream=null,tcVideoNoteCanvasStream=null,tcVideoNoteMicStream=null,tcVideoNoteSourceVideo=null,tcVideoNoteCanvas=null,tcVideoNoteDrawFrame=0,tcVideoNoteRecorder=null,tcVideoNoteChunks=[],tcVideoNoteObjectUrl=null,tcVideoNoteFacing="user",tcVideoNoteTimer=null,tcVideoNoteStarted=0,tcVideoNoteDiscard=false,tcVideoNoteTarget=null,tcVideoNoteBlob=null,tcVideoNotePressing=false,tcVideoNotePointerId=null,tcVideoNoteTorchOn=false;
 const tcVideoNoteModal=$("tcVideoNoteModal"),tcVideoNoteVideo=$("tcVideoNotePreview");
 function tcVideoNoteTime(seconds){const s=Math.max(0,Math.floor(seconds));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");}
 function tcVideoNoteStopMic(){if(tcVideoNoteMicStream){tcVideoNoteMicStream.getTracks().forEach(track=>{try{tcVideoNoteStream?.removeTrack(track);}catch(_){}track.stop();});tcVideoNoteMicStream=null;}}
@@ -2714,9 +2716,8 @@ function tcVideoNoteUpdateTorchControl(){
  if(!button)return;
  const caps=track?.getCapabilities?.(),settings=track?.getSettings?.()||{};
  const front=tcVideoNoteFacing==="user"||settings.facingMode==="user";
- const unsupported=front||caps?.torch===false;
- button.disabled=!!unsupported;
- button.title=front?"Фонарик доступен только на основной камере":unsupported?"Эта камера не поддерживает фонарик":tcVideoNoteTorchOn?"Выключить фонарик":"Включить фонарик";
+ button.disabled=!!front;
+ button.title=front?"Фонарик доступен только на основной камере":tcVideoNoteTorchOn?"Выключить фонарик":"Включить фонарик";
  button.setAttribute("aria-label",button.title);
 }
 async function tcVideoNoteSetTorch(enabled,quiet=false){
@@ -2725,9 +2726,9 @@ async function tcVideoNoteSetTorch(enabled,quiet=false){
   if(!track||track.readyState!=="live")throw new Error("Камера не активна");
   const capabilities=track.getCapabilities?.(),settings=track.getSettings?.()||{};
   if(enabled&&(tcVideoNoteFacing==="user"||settings.facingMode==="user"))throw new Error("Фонарик работает только с основной камерой. Переключите камеру.");
-  if(enabled&&capabilities?.torch===false)throw new Error("Браузер или камера не поддерживает управление вспышкой.");
   if(typeof track.applyConstraints!=="function")throw new Error("Браузер не поддерживает управление вспышкой.");
-  await track.applyConstraints({advanced:[{torch:!!enabled}]});
+  try{await track.applyConstraints({advanced:[{torch:!!enabled}]});}
+  catch(firstError){await track.applyConstraints({torch:!!enabled});}
   tcVideoNoteTorchOn=!!enabled;
   button?.setAttribute("aria-pressed",String(tcVideoNoteTorchOn));
   button?.classList.toggle("is-on",tcVideoNoteTorchOn);
@@ -2744,73 +2745,77 @@ async function tcVideoNoteSwitchCamera(){
  const button=$("tcVideoNoteFlip"),previous=tcVideoNoteFacing,nextFacing=previous==="user"?"environment":"user";
  if(button.disabled)return;
  button.disabled=true;
- const oldTrack=tcVideoNoteRawStream?.getVideoTracks?.()[0],oldId=oldTrack?.getSettings?.().deviceId||"";
+ const oldStream=tcVideoNoteRawStream,oldTrack=oldStream?.getVideoTracks?.()[0],oldId=oldTrack?.getSettings?.().deviceId||"";
  const classify=label=>{const v=(label||"").toLowerCase();if(/front|user|facing.?front|передн|фронт/.test(v))return"user";if(/back|rear|environment|facing.?back|задн|основн/.test(v))return"environment";return"";};
- let lastError=null,newStream=null,newFacing=nextFacing;
+ let candidate=null,lastError=null,releasedOld=false;
+ const validOther=stream=>{
+  const track=stream?.getVideoTracks?.()[0],settings=track?.getSettings?.()||{};
+  if(!track||track.readyState!=="live")return false;
+  if(oldId&&settings.deviceId===oldId)return false;
+  if(settings.facingMode&&settings.facingMode!==nextFacing)return false;
+  return true;
+ };
+ const releaseOld=async()=>{
+  tcVideoNoteVideo.pause();tcVideoNoteVideo.srcObject=null;
+  oldStream?.getTracks().forEach(track=>track.stop());
+  tcVideoNoteRawStream=null;releasedOld=true;
+  await new Promise(resolve=>setTimeout(resolve,220));
+ };
  try{
   if(tcVideoNoteTorchOn)await tcVideoNoteSetTorch(false,true);
-  // На Android старый video element может удерживать камеру даже после track.stop().
-  tcVideoNoteVideo.pause();tcVideoNoteVideo.srcObject=null;
-  tcVideoNoteRawStream?.getTracks().forEach(track=>track.stop());tcVideoNoteRawStream=null;
-  await new Promise(resolve=>setTimeout(resolve,180));
-  // Сначала просим браузер именно противоположную сторону камеры.
-  // Это надёжнее, чем угадывать её по названиям устройств.
+  // First try a second camera without interrupting the current recording pipeline.
   try{
-   const facingStream=await tcVideoNoteAcquireCamera(null,nextFacing);
-   const facingTrack=facingStream.getVideoTracks()[0],settings=facingTrack?.getSettings?.()||{};
-   if((oldId&&settings.deviceId===oldId)||(settings.facingMode&&settings.facingMode!==nextFacing)){
-    facingStream.getTracks().forEach(t=>t.stop());
-    throw new Error("Браузер не переключил объектив по facingMode");
-   }
-   newStream=facingStream;
-   newFacing=settings.facingMode==="user"?"user":settings.facingMode==="environment"?"environment":nextFacing;
+   const stream=await tcVideoNoteAcquireCamera(null,nextFacing);
+   if(validOther(stream))candidate=stream;
+   else{stream.getTracks().forEach(track=>track.stop());lastError=new Error("Браузер выбрал прежнюю камеру");}
   }catch(error){lastError=error;}
-  let devices=[];
-  if(!newStream){
+  if(!candidate){
+   await releaseOld();
+   let devices=[];
    try{devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput"&&d.deviceId&&d.deviceId!==oldId);}catch(error){lastError=error;}
-  }
-  if(!newStream){
    const preferred=devices.filter(d=>classify(d.label)===nextFacing);
-   const candidates=[...preferred,...devices.filter(d=>!preferred.some(p=>p.deviceId===d.deviceId))];
-   for(const candidate of candidates){
-   try{
-    const candidateStream=await tcVideoNoteAcquireCamera(candidate.deviceId,nextFacing);
-    const settings=candidateStream.getVideoTracks()[0]?.getSettings?.()||{};
-    if(oldId&&settings.deviceId===oldId){candidateStream.getTracks().forEach(t=>t.stop());continue;}
-    newStream=candidateStream;
-    newFacing=settings.facingMode==="user"?"user":settings.facingMode==="environment"?"environment":classify(candidate.label)||nextFacing;
-    break;
-   }catch(error){lastError=error;}
+   const ordered=[...preferred,...devices.filter(d=>!preferred.some(p=>p.deviceId===d.deviceId))];
+   for(const device of ordered){
+    try{
+     const stream=await tcVideoNoteAcquireCamera(device.deviceId,nextFacing);
+     if(validOther(stream)){candidate=stream;break;}
+     stream.getTracks().forEach(track=>track.stop());
+    }catch(error){lastError=error;}
    }
   }
-  if(!newStream){
+  if(!candidate){
    try{
-    const fallback=await tcVideoNoteAcquireCamera(null,nextFacing),settings=fallback.getVideoTracks()[0]?.getSettings?.()||{};
-    if((oldId&&settings.deviceId===oldId)||(settings.facingMode&&settings.facingMode!==nextFacing)){fallback.getTracks().forEach(t=>t.stop());throw new Error("Телефон оставил прежнюю камеру");}
-    newStream=fallback;newFacing=settings.facingMode==="user"?"user":settings.facingMode==="environment"?"environment":nextFacing;
+    const stream=await tcVideoNoteAcquireCamera(null,nextFacing);
+    if(validOther(stream))candidate=stream;
+    else{stream.getTracks().forEach(track=>track.stop());lastError=new Error("Телефон оставил прежнюю камеру");}
    }catch(error){lastError=error;}
   }
-  if(!newStream)throw lastError||new Error("Не удалось открыть другую камеру");
-  tcVideoNoteFacing=newFacing;tcVideoNoteRawStream=newStream;
-  tcVideoNoteVideo.srcObject=newStream;tcVideoNoteVideo.muted=true;tcVideoNoteVideo.defaultMuted=true;tcVideoNoteVideo.controls=false;
-  tcVideoNoteVideo.classList.toggle("tc-vn-mirrored",newFacing==="user");
-  tcVideoNoteVideo.style.setProperty("transform",newFacing==="user"?"scaleX(-1)":"none","important");
+  if(!candidate)throw lastError||new Error("Не удалось открыть другую камеру");
+  tcVideoNoteRawStream=candidate;
+  const settings=candidate.getVideoTracks()[0]?.getSettings?.()||{};
+  tcVideoNoteFacing=settings.facingMode==="user"?"user":settings.facingMode==="environment"?"environment":nextFacing;
+  tcVideoNoteVideo.srcObject=candidate;tcVideoNoteVideo.muted=true;tcVideoNoteVideo.defaultMuted=true;tcVideoNoteVideo.controls=false;
+  tcVideoNoteVideo.classList.toggle("tc-vn-mirrored",tcVideoNoteFacing==="user");
+  tcVideoNoteVideo.style.setProperty("transform",tcVideoNoteFacing==="user"?"scaleX(-1)":"none","important");
   await tcVideoNoteVideo.play();
+  if(!releasedOld)oldStream?.getTracks().forEach(track=>track.stop());
   tcVideoNoteTorchOn=false;
   $("tcVideoNoteTorch").setAttribute("aria-pressed","false");$("tcVideoNoteTorch").classList.remove("is-on");
   tcVideoNoteUpdateTorchControl();
-  button.setAttribute("aria-label",newFacing==="user"?"Переключить на основную камеру":"Переключить на фронтальную камеру");
+  button.setAttribute("aria-label",tcVideoNoteFacing==="user"?"Переключить на основную камеру":"Переключить на фронтальную камеру");
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
  }catch(error){
+  if(candidate)candidate.getTracks().forEach(track=>track.stop());
   tcVideoNoteFacing=previous;
-  try{
-   const restored=await tcVideoNoteAcquireCamera(oldId||null,previous);
-   tcVideoNoteRawStream=restored;tcVideoNoteVideo.srcObject=restored;
-   tcVideoNoteVideo.muted=true;tcVideoNoteVideo.defaultMuted=true;
-   tcVideoNoteVideo.classList.toggle("tc-vn-mirrored",previous==="user");
-   tcVideoNoteVideo.style.setProperty("transform",previous==="user"?"scaleX(-1)":"none","important");
-   await tcVideoNoteVideo.play();tcVideoNoteUpdateTorchControl();
-  }catch(restoreError){showNotice("Не удалось переключить или восстановить камеру. Закройте и снова откройте кружок.");}
+  if(releasedOld){
+   try{
+    const restored=await tcVideoNoteAcquireCamera(oldId||null,previous);
+    tcVideoNoteRawStream=restored;tcVideoNoteVideo.srcObject=restored;tcVideoNoteVideo.muted=true;tcVideoNoteVideo.defaultMuted=true;
+    tcVideoNoteVideo.classList.toggle("tc-vn-mirrored",previous==="user");
+    tcVideoNoteVideo.style.setProperty("transform",previous==="user"?"scaleX(-1)":"none","important");
+    await tcVideoNoteVideo.play();tcVideoNoteUpdateTorchControl();
+   }catch(restoreError){showNotice("Не удалось вернуть камеру. Закройте и снова откройте кружок.");}
+  }
   if(!tcVideoNoteRawStream)showNotice("Не удалось переключить камеру: "+(error?.message||"ошибка"));
  }finally{button.disabled=false;}
 }
@@ -2859,12 +2864,13 @@ async function tcVideoNoteStartRecording(){
   tcVideoNoteMode("capture");
  }
 }
-function tcVideoNoteStopRecording(){tcVideoNotePressing=false;if(tcVideoNoteRecorder?.state==="recording")tcVideoNoteRecorder.stop();}
+function tcVideoNoteStopRecording(){tcVideoNotePressing=false;tcVideoNotePointerId=null;if(tcVideoNoteRecorder?.state==="recording")tcVideoNoteRecorder.stop();}
+document.addEventListener("pointerup",e=>{if(tcVideoNotePressing&&e.pointerId===tcVideoNotePointerId)tcVideoNoteStopRecording();});
+document.addEventListener("pointercancel",e=>{if(tcVideoNotePressing&&e.pointerId===tcVideoNotePointerId)tcVideoNoteStopRecording();});
 const tcVideoNoteRecordButton=$("tcVideoNoteRecord");
 tcVideoNoteRecordButton.addEventListener("pointerdown",e=>{
  if(tcVideoNoteModal.hidden||tcVideoNoteRecorder||tcVideoNotePressing)return;
- e.preventDefault();tcVideoNotePressing=true;
- try{tcVideoNoteRecordButton.setPointerCapture?.(e.pointerId);}catch(_){}
+ e.preventDefault();tcVideoNotePressing=true;tcVideoNotePointerId=e.pointerId;
  tcVideoNoteStartRecording();
 });
 ["pointerup","pointercancel","lostpointercapture"].forEach(name=>tcVideoNoteRecordButton.addEventListener(name,tcVideoNoteStopRecording));
@@ -2944,7 +2950,7 @@ async function appendRealtimeChatMessage(message){
 function startMessengerRealtime(){
  if(messengerRealtimeChannel||!currentUser)return;
  messengerRealtimeChannel=db.channel("tehnocell-messenger-"+currentUser.id)
- .on("postgres_changes",{event:"*",schema:"public",table:"tc_direct_messages"},payload=>{const m=payload.new||payload.old;if(!m||!(m.sender_id===currentUser.id||m.receiver_id===currentUser.id))return;if(m.sender_id===currentUser.id&&payload.eventType==="INSERT")return;if(payload.eventType==="INSERT"){appendRealtimeChatMessage(m);return;}if(payload.eventType==="UPDATE"){const index=chatMessagesCache.findIndex(x=>x.id===m.id);if(index>=0)chatMessagesCache[index]={...chatMessagesCache[index],...m};if(activeChatId&&(m.sender_id===activeChatId||m.receiver_id===activeChatId))loadChatThread({preserveScroll:true});loadConversations({skipActiveThread:true});}})
+ .on("postgres_changes",{event:"*",schema:"public",table:"tc_direct_messages"},payload=>{const m=payload.new||payload.old;if(!m||!(m.sender_id===currentUser.id||m.receiver_id===currentUser.id))return;if(m.sender_id===currentUser.id&&payload.eventType==="INSERT")return;if(payload.eventType==="INSERT"){appendRealtimeChatMessage(m);return;}if(payload.eventType==="UPDATE"){const index=chatMessagesCache.findIndex(x=>x.id===m.id),previous=index>=0?chatMessagesCache[index]:null;const contentFields=["body","edited_at","deleted_at","attachment_path","attachment_name","attachment_mime","attachment_size","message_type","reply_to_id"];const contentChanged=!previous||contentFields.some(key=>Object.prototype.hasOwnProperty.call(m,key)&&m[key]!==previous[key]);if(index>=0)chatMessagesCache[index]={...chatMessagesCache[index],...m};if(contentChanged&&activeChatId&&(m.sender_id===activeChatId||m.receiver_id===activeChatId))loadChatThread({preserveScroll:true});loadConversations({skipActiveThread:true});}})
  .on("postgres_changes",{event:"*",schema:"public",table:"tc_message_reactions"},payload=>{const r=payload.new||payload.old;if(r&&chatMessagesCache.some(m=>m.id===r.message_id))refreshChatMessageReactions(r.message_id);}).subscribe();
 }
 document.getElementById("markAllNotifications").addEventListener("click",async()=>{const {error}=await db.from("tc_notifications").update({read_at:new Date().toISOString()}).eq("user_id",currentUser.id).is("read_at",null);if(error){showNotice("Не удалось отметить уведомления: "+error.message);return;}await loadNotifications();await loadHomeCounts();});
