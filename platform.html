@@ -1588,7 +1588,23 @@ document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",
 document.querySelectorAll(".modal-backdrop").forEach(b=>b.addEventListener("click",e=>{if(e.target===b)closeModal(b.id)}));
 
 /* TEHNOCELL MOMENTS — stories and MIVO music */
-let storyRows=[],storyGroups=[],storyViewerItems=[],storyViewerIndex=0,selectedStoryMusic=null,storyAutoTimer=null,storyProgressTimer=null;const tcMomentOpenCache=new Map();let storyImageElapsed=0,storyImageStartedAt=0,storyImageDuration=7000,storySharePaused=false;const storyLikedIds=new Set(),storyViewedIds=new Set();
+let storyRows=[],storyGroups=[],storyViewerItems=[],storyViewerIndex=0,selectedStoryMusic=null,storyAutoTimer=null,storyProgressTimer=null;const tcMomentOpenCache=new Map();let storyImageElapsed=0,storyImageStartedAt=0,storyImageDuration=7000,storySharePaused=false;
+function tcSetMomentCache(id,item){
+ const previous=tcMomentOpenCache.get(id);
+ if(previous?.url&&previous.url!==item?.url&&previous.url.startsWith("blob:"))URL.revokeObjectURL(previous.url);
+ tcMomentOpenCache.delete(id);
+ tcSetMomentCache(id,item);
+ let attempts=0;
+ while(tcMomentOpenCache.size>24&&attempts<tcMomentOpenCache.size){
+  const [oldId,oldItem]=tcMomentOpenCache.entries().next().value;
+  if(storyViewerItems.some(active=>active.id===oldId)){
+   tcMomentOpenCache.delete(oldId);tcSetMomentCache(oldId,oldItem);attempts++;continue;
+  }
+  tcMomentOpenCache.delete(oldId);
+  if(oldItem?.url?.startsWith("blob:"))URL.revokeObjectURL(oldItem.url);
+  attempts=0;
+ }
+}const storyLikedIds=new Set(),storyViewedIds=new Set();
 const storyAudio=$("storyMusicAudio");
 function storyMivoTracks(){
  const out=[],add=t=>{if(!t||!t.title||!t.artist)return;const id=String(t.id||t.title+"::"+t.artist);if(out.some(x=>String(x.id||x.title+"::"+x.artist)===id))return;const preview=t.previewUrl||t.url||"";if(!preview)return;out.push({id,title:t.title,artist:t.artist,cover:t.artworkUrl100||t.cover||"",previewUrl:preview,trackViewUrl:t.trackViewUrl||""});};
@@ -1678,7 +1694,7 @@ async function loadStories(){
     }
    })();
   }
-  tcMomentOpenCache.set(first.id,item);
+  tcSetMomentCache(first.id,item);
   if(first.media_type==="video"){const video=document.createElement("video");video.preload="metadata";video.src=first.url;video.load();}
  }));
  strip.innerHTML="";
@@ -1720,7 +1736,7 @@ async function openSharedMoment(storyId){
    await item.ready;
    if(!probe.naturalWidth||!probe.naturalHeight)throw new Error("Фотография загрузилась без изображения.");
   }
-  tcMomentOpenCache.set(storyId,item);
+  tcSetMomentCache(storyId,item);
   storyViewerItems=[item];storyViewerIndex=0;renderStoryViewer();
  }catch(error){
   storyAudio.pause();storyAudio.removeAttribute("src");
@@ -1749,7 +1765,7 @@ async function openStoryGroup(userId,storyId=null){
   if(first.ready)await first.ready;
   if(first.readyFallback)await first.readyFallback;
   storyViewerItems=valid;
-  valid.forEach(item=>{item.profile=item.profile||group.profile;item.cacheUntil=item.cacheUntil||Date.now()+3500000;tcMomentOpenCache.set(item.id,item);});
+  valid.forEach(item=>{item.profile=item.profile||group.profile;item.cacheUntil=item.cacheUntil||Date.now()+3500000;tcSetMomentCache(item.id,item);});
   renderStoryViewer();
  }catch(error){
   $("storyViewerContent").innerHTML='<div class="tc-story-instant-loader"><b>НЕ УДАЛОСЬ ЗАГРУЗИТЬ ФОТО</b><small>'+escapeHtml(error.message||"Проверьте подключение.")+'</small><button type="button" id="tcStoryRetryFeed">ПОВТОРИТЬ</button></div>';
@@ -2332,7 +2348,7 @@ async function loadChatThread(options={}){
     if(error||!data?.signedUrl)return;
     const item={...x,url:data.signedUrl,profile:profileMap.get(x.user_id)||{id:x.user_id,display_name:"Участник"},cacheUntil:Date.now()+3500000};
     if(x.media_type==="image"){const img=new Image();img.decoding="async";img.src=data.signedUrl;item.ready=img.decode?img.decode().catch(()=>{}):Promise.resolve();}
-    tcMomentOpenCache.set(x.id,item);momentMap.set(x.id,item);
+    tcSetMomentCache(x.id,item);momentMap.set(x.id,item);
    }catch(error){console.warn("Moment in chat:",error?.message||error);}
   }));
  }
