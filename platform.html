@@ -2189,7 +2189,7 @@ async function openChat(id,name,avatarPath=null){
  if(cachedThread){tcInitVideoNotePlayers(threadBox);rebuildChatDayDividers(threadBox);}
  tcApplyChatWallpaper();
  document.querySelectorAll("[data-chat]").forEach(b=>b.classList.toggle("active",b.dataset.chat===id));
- await loadChatThread();if(activeChatId!==id)return;tcApplyChatWallpaper();
+ await loadChatThread({initialOpen:true});if(activeChatId!==id)return;tcApplyChatWallpaper();
 }
 function tcMomentMessageId(value){const body=String(value||"");if(!body.startsWith("[[TC_MOMENT:")||!body.endsWith("]]"))return null;const id=body.slice(12,-2);return /^[0-9a-f-]{36}$/i.test(id)?id:null;}
 function chatDayKey(value){const d=new Date(value);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
@@ -2284,7 +2284,9 @@ async function loadChatThread(options={}){
  const emptyMap=new Map();
  box.innerHTML=all.map(m=>renderChatMessage(m,[],emptyMap,emptyMap,emptyMap)).join("")||'<div class="chat-empty">Это начало вашей переписки. Поздоровайтесь!</div>';
  tcInitVideoNotePlayers(box);rebuildChatDayDividers(box);
- if(options.preserveScroll&&!wasNearBottom)box.scrollTop=oldScrollTop;else tcChatScrollToBottom(box);
+ if(options.initialOpen)box.scrollTop=box.scrollHeight;
+ else if(options.preserveScroll&&!wasNearBottom)box.scrollTop=oldScrollTop;
+ else if(wasNearBottom)tcChatScrollToBottom(box);
  const ids=all.map(m=>m.id),replyIds=[...new Set(all.map(m=>m.reply_to_id).filter(Boolean))];
  const paths=[...new Set(all.filter(m=>m.attachment_path&&!m.deleted_at).map(m=>m.attachment_path))];
  const momentIds=[...new Set(all.map(m=>tcMomentMessageId(m.body)).filter(Boolean))];
