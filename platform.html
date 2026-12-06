@@ -2753,8 +2753,22 @@ async function tcVideoNoteSwitchCamera(){
   tcVideoNoteVideo.pause();tcVideoNoteVideo.srcObject=null;
   tcVideoNoteRawStream?.getTracks().forEach(track=>track.stop());tcVideoNoteRawStream=null;
   await new Promise(resolve=>setTimeout(resolve,180));
+  // Сначала просим браузер именно противоположную сторону камеры.
+  // Это надёжнее, чем угадывать её по названиям устройств.
+  try{
+   const facingStream=await tcVideoNoteAcquireCamera(null,nextFacing);
+   const facingTrack=facingStream.getVideoTracks()[0],settings=facingTrack?.getSettings?.()||{};
+   if((oldId&&settings.deviceId===oldId)||(settings.facingMode&&settings.facingMode!==nextFacing)){
+    facingStream.getTracks().forEach(t=>t.stop());
+    throw new Error("Браузер не переключил объектив по facingMode");
+   }
+   newStream=facingStream;
+   newFacing=settings.facingMode==="user"?"user":settings.facingMode==="environment"?"environment":nextFacing;
+  }catch(error){lastError=error;}
   let devices=[];
-  try{devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput"&&d.deviceId&&d.deviceId!==oldId);}catch(error){lastError=error;}
+  if(!newStream){
+   try{devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput"&&d.deviceId&&d.deviceId!==oldId);}catch(error){lastError=error;}
+  }
   const preferred=devices.filter(d=>classify(d.label)===nextFacing);
   const candidates=[...preferred,...devices.filter(d=>!preferred.some(p=>p.deviceId===d.deviceId))];
   for(const candidate of candidates){
