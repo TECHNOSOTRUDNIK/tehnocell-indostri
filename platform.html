@@ -2800,51 +2800,44 @@ async function tcVideoNoteSetTorch(enabled,quiet=false){
 }
 async function tcVideoNoteSwitchCamera(){
  const button=$("tcVideoNoteFlip"),previous=tcVideoNoteFacing,nextFacing=previous==="user"?"environment":"user";
- if(button.disabled)return;
+ if(button.disabled||!tcVideoNoteRawStream)return;
  button.disabled=true;
- const oldStream=tcVideoNoteRawStream,oldTrack=oldStream?.getVideoTracks?.()[0],oldId=oldTrack?.getSettings?.().deviceId||"";
+ const oldStream=tcVideoNoteRawStream,oldTrack=oldStream.getVideoTracks()[0],oldSettings=oldTrack?.getSettings?.()||{},oldId=oldSettings.deviceId||"";
  const classify=label=>{const v=(label||"").toLowerCase();if(/front|user|facing.?front|передн|фронт/.test(v))return"user";if(/back|rear|environment|facing.?back|задн|основн/.test(v))return"environment";return"";};
  let candidate=null,lastError=null,releasedOld=false;
  const validOther=stream=>{
   const track=stream?.getVideoTracks?.()[0],settings=track?.getSettings?.()||{};
   if(!track||track.readyState!=="live")return false;
-  if(oldId&&settings.deviceId===oldId)return false;
+  if(oldId&&settings.deviceId&&settings.deviceId===oldId)return false;
   if(settings.facingMode&&settings.facingMode!==nextFacing)return false;
   return true;
  };
- const releaseOld=async()=>{
-  tcVideoNoteVideo.pause();tcVideoNoteVideo.srcObject=null;
-  oldStream?.getTracks().forEach(track=>track.stop());
-  tcVideoNoteRawStream=null;releasedOld=true;
-  await new Promise(resolve=>setTimeout(resolve,220));
+ const openDevice=async deviceId=>{
+  const stream=await tcVideoNoteAcquireCamera(deviceId,nextFacing);
+  if(validOther(stream))return stream;
+  stream.getTracks().forEach(track=>track.stop());
+  throw new Error("Телефон открыл прежнюю камеру вместо другой");
  };
  try{
   if(tcVideoNoteTorchOn)await tcVideoNoteSetTorch(false,true);
-  // First try a second camera without interrupting the current recording pipeline.
-  try{
-   const stream=await tcVideoNoteAcquireCamera(null,nextFacing);
-   if(validOther(stream))candidate=stream;
-   else{stream.getTracks().forEach(track=>track.stop());lastError=new Error("Браузер выбрал прежнюю камеру");}
-  }catch(error){lastError=error;}
-  if(!candidate){
-   await releaseOld();
-   let devices=[];
-   try{devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput"&&d.deviceId&&d.deviceId!==oldId);}catch(error){lastError=error;}
-   const preferred=devices.filter(d=>classify(d.label)===nextFacing);
-   const ordered=[...preferred,...devices.filter(d=>!preferred.some(p=>p.deviceId===d.deviceId))];
-   for(const device of ordered){
-    try{
-     const stream=await tcVideoNoteAcquireCamera(device.deviceId,nextFacing);
-     if(validOther(stream)){candidate=stream;break;}
-     stream.getTracks().forEach(track=>track.stop());
-    }catch(error){lastError=error;}
-   }
+  // На Android часто нельзя открыть вторую камеру, пока первая занята.
+  // Сначала выбираем устройство, затем освобождаем старую камеру; canvas/MediaRecorder остаются активны.
+  let devices=[];
+  try{devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput"&&d.deviceId&&d.deviceId!==oldId);}catch(error){lastError=error;}
+  const preferred=devices.filter(d=>classify(d.label)===nextFacing);
+  const ordered=[...preferred,...devices.filter(d=>!preferred.some(p=>p.deviceId===d.deviceId))];
+  tcVideoNoteVideo.pause();tcVideoNoteVideo.srcObject=null;
+  oldStream.getTracks().forEach(track=>track.stop());
+  tcVideoNoteRawStream=null;releasedOld=true;
+  await new Promise(resolve=>setTimeout(resolve,350));
+  for(const device of ordered){
+   try{candidate=await openDevice(device.deviceId);break;}catch(error){lastError=error;}
   }
   if(!candidate){
    try{
     const stream=await tcVideoNoteAcquireCamera(null,nextFacing);
     if(validOther(stream))candidate=stream;
-    else{stream.getTracks().forEach(track=>track.stop());lastError=new Error("Телефон оставил прежнюю камеру");}
+    else{stream.getTracks().forEach(track=>track.stop());lastError=new Error("Браузер не переключил объектив");}
    }catch(error){lastError=error;}
   }
   if(!candidate)throw lastError||new Error("Не удалось открыть другую камеру");
@@ -2855,7 +2848,6 @@ async function tcVideoNoteSwitchCamera(){
   tcVideoNoteVideo.classList.toggle("tc-vn-mirrored",tcVideoNoteFacing==="user");
   tcVideoNoteVideo.style.setProperty("transform",tcVideoNoteFacing==="user"?"scaleX(-1)":"none","important");
   await tcVideoNoteVideo.play();
-  if(!releasedOld)oldStream?.getTracks().forEach(track=>track.stop());
   tcVideoNoteTorchOn=false;
   $("tcVideoNoteTorch").setAttribute("aria-pressed","false");$("tcVideoNoteTorch").classList.remove("is-on");
   tcVideoNoteUpdateTorchControl();
