@@ -2577,7 +2577,7 @@ $("chatForm").addEventListener("submit",async e=>{
  e.preventDefault();
  const input=$("chatInput"),body=input.value.trim(),target=activeChatId;
  if(!body||!target)return;
- const reply=chatReplyingTo,button=$("chatSend"),now=new Date().toISOString();
+ const reply=chatReplyingTo,now=new Date().toISOString();
  // Optimistic UI: сообщение появляется сразу, не дожидаясь ответа Supabase.
  const pending={id:"pending-"+crypto.randomUUID(),sender_id:currentUser.id,receiver_id:target,body,created_at:now,read_at:null,delivered_at:null,edited_at:null,deleted_at:null,reply_to_id:reply||null,message_type:"text",attachment_path:null,attachment_name:null,attachment_mime:null,attachment_size:null};
  const quoted=reply?chatMessagesCache.find(x=>x.id===reply):null;
@@ -2595,15 +2595,19 @@ $("chatForm").addEventListener("submit",async e=>{
  const {data:sent,error}=await db.from("tc_direct_messages").insert(payload).select("id,sender_id,receiver_id,body,created_at,read_at,delivered_at,edited_at,deleted_at,reply_to_id,message_type,attachment_path,attachment_name,attachment_mime,attachment_size").single();
  const index=chatMessagesCache.findIndex(x=>x.id===pending.id);
  if(error||!sent){
-  if(index>=0)chatMessagesCache.splice(index,1);
-  const row=box.querySelector('[data-message-row="'+pending.id+'"]');row?.remove();
-  if(activeChatId===target){input.value=body;input.style.height="auto";input.style.height=Math.min(input.scrollHeight,120)+"px";input.focus({preventScroll:true});}
-  updateChatContactPreview(chatMessagesCache.filter(x=>x.sender_id===currentUser.id&&x.receiver_id===target).at(-1)||{sender_id:currentUser.id,receiver_id:target,body:""});
+  if(activeChatId===target){
+   if(index>=0)chatMessagesCache.splice(index,1);
+   const row=box.querySelector('[data-message-row="'+pending.id+'"]');row?.remove();
+   const previous=[...chatMessagesCache].filter(x=>x.sender_id===currentUser.id&&x.receiver_id===target).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).at(-1);
+   if(previous)updateChatContactPreview(previous);
+   else{const contact=$("chatContacts").querySelector('[data-chat="'+target+'"]');const preview=contact?.querySelector(".chat-contact-preview"),time=contact?.querySelector(".chat-contact-time");if(preview)preview.textContent="Начните переписку";if(time)time.textContent="";}
+   input.value=body;input.style.height="auto";input.style.height=Math.min(input.scrollHeight,120)+"px";input.focus({preventScroll:true});
+  }
   showNotice("Не удалось отправить сообщение: "+(error?.message||"нет ответа сервера"));
   return;
  }
- if(index>=0)chatMessagesCache[index]=sent;else chatMessagesCache.push(sent);
  if(activeChatId===target){
+  if(index>=0)chatMessagesCache[index]=sent;else chatMessagesCache.push(sent);
   const oldRow=box.querySelector('[data-message-row="'+pending.id+'"]');
   const finalWrap=document.createElement("div");
   finalWrap.innerHTML=renderChatMessage(sent,[],replyMap,new Map(),new Map());
