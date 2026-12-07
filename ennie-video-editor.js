@@ -643,8 +643,7 @@
           return;
         }
       }
-      status("План ENNIE не удалось сопоставить с именами исходников. Проверь названия файлов или создай новый план.");
-      return;
+      console.warn("ENNIE EDITOR: AI-план не совпал с именами файлов; включаю локальный монтаж.",scenePlan.map(x=>x.file||x.fileName||x.name||x.source));
     }
     const brief=String(draft.brief||"").toLowerCase();
     const editMode=/эдит|эффект|референс|под этот трек|под музыку|бертольд|переход/.test(brief);
