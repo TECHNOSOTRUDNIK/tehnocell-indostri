@@ -573,7 +573,7 @@ async function boot(){
  if(error){showNotice("Не удалось проверить авторизацию. Обновите страницу.");return;}
  currentUser=data.session?.user;
  if(!currentUser){location.replace("login.html?next=platform");return;}
- const {data:profile}=await db.from("profiles").select("display_name,avatar_path,profile_sound_path,profile_sound_title,profile_sound_artist,profile_sound_cover_path").eq("id",currentUser.id).maybeSingle();
+ const {data:profile}=await db.from("profiles").select("id,display_name,avatar_path,profile_sound_path,profile_sound_title,profile_sound_artist,profile_sound_cover_path").eq("id",currentUser.id).maybeSingle();
  const name=profile?.display_name||currentUser.user_metadata?.display_name||"Пользователь";
  const path=profile?.avatar_path||currentUser.user_metadata?.avatar_path||null;
  $("greetingName").textContent=name;renderHomeSound(profile);$("homeAccountLink").href=VERIFIED_TEAM.includes(currentUser.id)?"account.html":"account-user.html";$("sideName").innerHTML=escapeHtml(name)+verifiedBadge(currentUser.id);$("profileName").innerHTML=escapeHtml(name)+verifiedBadge(currentUser.id);$("profileEmail").textContent=currentUser.email||"";
