@@ -2194,35 +2194,77 @@ function extractEnnieWebsiteCode(raw){
 }
 function renderEnnieWebsiteArtifact(contentElement,rawText){
   const html=extractEnnieWebsiteCode(rawText);if(!html)return;
-  if(contentElement.childNodes.length===1&&contentElement.firstChild.nodeType===Node.TEXT_NODE)contentElement.firstChild.textContent=contentElement.firstChild.textContent.replace(/```(?:html|htm|xhtml|css|javascript|js)\\s*\\n[\\s\\S]*?```/gi,"").trim();
+  if(contentElement.childNodes.length===1&&contentElement.firstChild.nodeType===Node.TEXT_NODE){
+    contentElement.firstChild.textContent=contentElement.firstChild.textContent.replace(/```(?:html|htm|xhtml|css|javascript|js)\\s*\\n[\\s\\S]*?```/gi,"").trim();
+  }
   if(!document.getElementById("ennieWebsiteArtifactStyles")){
     const style=document.createElement("style");style.id="ennieWebsiteArtifactStyles";
-    style.textContent=".ennie-site-artifact{margin-top:14px;border:1px solid #ffffff20;border-radius:17px;background:#111;overflow:hidden;color:#f4f4f4}.ennie-site-artifact-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid #ffffff14}.ennie-site-artifact-title{font-size:11px;font-weight:800;letter-spacing:.8px}.ennie-site-artifact-sub{font-size:9px;color:#999;margin-top:4px}.ennie-site-artifact-actions{display:flex;flex-wrap:wrap;gap:7px;padding:11px 12px}.ennie-site-artifact button{min-height:34px;padding:0 11px;border:1px solid #ffffff22;border-radius:10px;background:#1b1b1b;color:#fff;font-size:10px;font-weight:700}.ennie-site-artifact button.primary{background:#f4f4f4;color:#080808;border-color:#f4f4f4}.ennie-site-artifact iframe{display:block;width:100%;height:min(64vh,520px);min-height:280px;border:0;background:#fff}.ennie-site-artifact iframe[hidden]{display:none}.ennie-site-artifact-code{max-height:360px;overflow:auto;margin:0 12px 12px;padding:12px;border:1px solid #ffffff16;border-radius:10px;background:#080808;color:#ddd;font:10px/1.55 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}.ennie-site-artifact-code[hidden]{display:none}.ennie-site-artifact-note{padding:0 13px 12px;color:#888;font-size:9px;line-height:1.5}";
+    style.textContent=".ennie-site-artifact{margin-top:14px;border:1px solid #ffffff20;border-radius:17px;background:#111;overflow:hidden;color:#f4f4f4}.ennie-site-artifact-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid #ffffff14}.ennie-site-artifact-title{font-size:11px;font-weight:800;letter-spacing:.8px}.ennie-site-artifact-sub{font-size:9px;color:#999;margin-top:4px}.ennie-site-artifact-actions{display:flex;flex-wrap:wrap;gap:7px;padding:11px 12px}.ennie-site-artifact button{min-height:38px;padding:0 12px;border:1px solid #ffffff22;border-radius:10px;background:#1b1b1b;color:#fff;font-size:11px;font-weight:700}.ennie-site-artifact button.primary{background:#f4f4f4;color:#080808;border-color:#f4f4f4}.ennie-site-artifact-code{max-height:360px;overflow:auto;margin:0 12px 12px;padding:12px;border:1px solid #ffffff16;border-radius:10px;background:#080808;color:#ddd;font:10px/1.55 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}.ennie-site-artifact-code[hidden]{display:none}.ennie-site-artifact-note{padding:0 13px 12px;color:#888;font-size:10px;line-height:1.5}.ennie-site-preview-overlay{position:fixed;inset:0;z-index:2147483000;display:grid;grid-template-rows:56px minmax(0,1fr);background:#080808;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}.ennie-site-preview-overlay[hidden]{display:none}.ennie-site-preview-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;border-bottom:1px solid #ffffff20;background:#101010;color:#fff}.ennie-site-preview-bar strong{font-size:12px;letter-spacing:.5px}.ennie-site-preview-close{min-width:76px}.ennie-site-preview-frame{display:block;width:100%;height:100%;min-height:0;border:0;background:#fff}";
     document.head.appendChild(style);
   }
   const card=document.createElement("section");card.className="ennie-site-artifact";
   const head=document.createElement("div");head.className="ennie-site-artifact-head";
   const label=document.createElement("div");const title=document.createElement("div");title.className="ennie-site-artifact-title";title.textContent="САЙТ ОТ ENNIE";
-  const sub=document.createElement("div");sub.className="ennie-site-artifact-sub";sub.textContent="Готовый HTML · локальный предпросмотр";
+  const sub=document.createElement("div");sub.className="ennie-site-artifact-sub";sub.textContent="Готовый HTML · полноэкранный предпросмотр";
   label.append(title,sub);head.append(label);
   const actions=document.createElement("div");actions.className="ennie-site-artifact-actions";
   const preview=document.createElement("button");preview.className="primary";preview.type="button";preview.textContent="Открыть предпросмотр";
   const download=document.createElement("button");download.type="button";download.textContent="Скачать сайт";
   const share=document.createElement("button");share.type="button";share.textContent="Поделиться";
-  const showCode=document.createElement("button");showCode.type="button";showCode.textContent="Показать код";
+  const copyCode=document.createElement("button");copyCode.type="button";copyCode.textContent="Копировать код";
   const codeView=document.createElement("pre");codeView.className="ennie-site-artifact-code";codeView.hidden=true;codeView.textContent=html;
-  showCode.addEventListener("click",()=>{codeView.hidden=!codeView.hidden;showCode.textContent=codeView.hidden?"Показать код":"Скрыть код"});
-  const frame=document.createElement("iframe");frame.hidden=true;frame.title="Предпросмотр сайта, созданного ENNIE";frame.setAttribute("sandbox","allow-scripts allow-forms allow-modals allow-popups");frame.setAttribute("referrerpolicy","no-referrer");frame.loading="lazy";
-  let previewReady=false;
-  const blob=()=>new Blob([html],{type:"text/html;charset=utf-8"});
-  preview.addEventListener("click",()=>{if(!previewReady){frame.srcdoc=html;previewReady=true}frame.hidden=!frame.hidden;preview.textContent=frame.hidden?"Открыть предпросмотр":"Скрыть предпросмотр";});
-  download.addEventListener("click",()=>{const url=URL.createObjectURL(blob()),a=document.createElement("a");a.href=url;a.download="ennie-site.html";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);});
-  share.addEventListener("click",async()=>{const file=new File([html],"ennie-site.html",{type:"text/html"});try{if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]})))await navigator.share({title:"Сайт от ENNIE",files:[file]});else{const url=URL.createObjectURL(blob());const a=document.createElement("a");a.href=url;a.download="ennie-site.html";a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);share.textContent="Файл подготовлен";}}catch(error){if(error?.name!=="AbortError")console.warn("ENNIE SITE SHARE:",error);}});
-  actions.append(preview,download,share,showCode);
-  const note=document.createElement("div");note.className="ennie-site-artifact-note";note.textContent="Предпросмотр работает прямо в ENNIE. Скачанный HTML можно открыть в браузере или отправить как файл.";
-  card.append(head,actions,frame,codeView,note);contentElement.append(card);
+  const note=document.createElement("div");note.className="ennie-site-artifact-note";note.setAttribute("role","status");note.textContent="Копируется только HTML-код сайта, без текста ответа ENNIE.";
+  const overlay=document.createElement("div");overlay.className="ennie-site-preview-overlay";overlay.hidden=true;
+  const bar=document.createElement("div");bar.className="ennie-site-preview-bar";
+  const barTitle=document.createElement("strong");barTitle.textContent="ПРЕДПРОСМОТР САЙТА";
+  const close=document.createElement("button");close.className="ennie-site-preview-close";close.type="button";close.textContent="Закрыть";
+  const frame=document.createElement("iframe");frame.className="ennie-site-preview-frame";frame.title="Полноэкранный предпросмотр сайта от ENNIE";frame.setAttribute("sandbox","allow-scripts allow-forms allow-modals");frame.setAttribute("referrerpolicy","no-referrer");
+  bar.append(barTitle,close);overlay.append(bar,frame);document.body.append(overlay);
+  const closePreview=()=>{overlay.hidden=true;document.body.style.overflow="";};
+  close.addEventListener("click",closePreview);
+  preview.addEventListener("click",()=>{frame.srcdoc=html;overlay.hidden=false;document.body.style.overflow="hidden";});
+  overlay.addEventListener("keydown",event=>{if(event.key==="Escape")closePreview();});
+  async function copyHtml(){
+    try{
+      if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(html);
+      else{
+        const area=document.createElement("textarea");area.value=html;area.setAttribute("readonly","");area.style.cssText="position:fixed;left:-9999px;top:0;opacity:0";
+        document.body.appendChild(area);area.select();area.setSelectionRange(0,area.value.length);
+        const ok=document.execCommand("copy");area.remove();if(!ok)throw new Error("Clipboard unavailable");
+      }
+      note.textContent="HTML-код сайта скопирован. Можно вставить его в редактор или файл .html.";
+      copyCode.textContent="Скопировано";
+      setTimeout(()=>{if(copyCode.isConnected)copyCode.textContent="Копировать код";},1800);
+      return true;
+    }catch(error){console.warn("ENNIE SITE COPY:",error);note.textContent="Не удалось обратиться к буферу обмена. Разреши копирование в браузере и попробуй ещё раз.";return false;}
+  }
+  copyCode.addEventListener("click",copyHtml);
+  download.addEventListener("click",()=>{
+    try{
+      const fileBlob=new Blob(["\\uFEFF",html],{type:"text/html;charset=utf-8"});
+      const url=URL.createObjectURL(fileBlob);const a=document.createElement("a");
+      a.href=url;a.download="ennie-site.html";a.style.display="none";document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+      note.textContent="Файл ennie-site.html подготовлен. Если загрузка не началась во встроенном окне, используй «Поделиться» или «Копировать код».";
+    }catch(error){
+      console.error("ENNIE SITE DOWNLOAD:",error);
+      note.textContent="Браузер не разрешил загрузку. Сейчас скопируем HTML-код вместо файла.";
+      copyHtml();
+    }
+  });
+  share.addEventListener("click",async()=>{
+    try{
+      if(typeof File!=="undefined"&&navigator.share){
+        const file=new File([html],"ennie-site.html",{type:"text/html"});
+        if(!navigator.canShare||navigator.canShare({files:[file]})){await navigator.share({title:"Сайт от ENNIE",files:[file]});note.textContent="Меню отправки файла открыто." ;return;}
+      }
+      await copyHtml();
+      note.textContent="На этом устройстве отправка HTML-файла не поддерживается. Код сайта скопирован — его можно отправить сообщением.";
+    }catch(error){if(error?.name!=="AbortError"){console.warn("ENNIE SITE SHARE:",error);note.textContent="Не удалось открыть отправку файла. Нажми «Копировать код».";}}
+  });
+  actions.append(preview,download,share,copyCode);
+  card.append(head,actions,codeView,note);contentElement.append(card);
 }
-
 function addMessage(role, text, imageUrl = null) {
   const wrapper = document.createElement("div");
   wrapper.className = "message message-" + role;
