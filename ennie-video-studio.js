@@ -332,11 +332,11 @@
     }
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.78));if(!blob)throw new Error("Не удалось собрать контактный лист.");return {blob,observations};
   }
-  async function askDirector(){
+  async function askDirector(skipReference=false){
     if(!window.supabase||typeof supabaseClient==="undefined"||!currentUser)throw new Error("Для работы видеорежиссёра войди в TEHNOCELL ID.");
     const sheet=await makeDirectorContactSheet();
     if(!sheet)return {summary:"В проекте нет визуальных файлов для анализа.",scenes:[]};
-    const refBlob=refs.length?await makeReferenceContactSheet():null;
+    const refBlob=refs.length&&!skipReference?await makeReferenceContactSheet():null;
     const stamp=Date.now(),paths=[];
     const uploadOne=async(blob,name)=>{
       const path=currentUser.id+"/evs-autoedit-"+stamp+"-"+name+".jpg";
@@ -369,10 +369,11 @@
     button.disabled=true;button.textContent="ЭННИ ДУМАЕТ…";
     try{
       const userBrief=$id("evsBrief").value.trim();
+      let skipReference=false;
       if(refs.length&&!referenceSheetCache){
         $id("evsStatus").textContent="Энни подготавливает референс…";
         const ready=await analyzeReference();
-        if(!ready)throw new Error("Не удалось подготовить видео-референс. Проверь файл и попробуй другой ролик.");
+        if(!ready){skipReference=true;console.warn("ENNIE STUDIO: reference extraction failed; continue without reference.");}
       }
       const asksForStock=/найди|подбери|добавь.{0,18}(кадр|нарезк|футаж)|нарезк|b-roll|сток|футаж|дополн.{0,18}материал/i.test(userBrief);
       if(userBrief&&(!media.length||asksForStock))await searchStock();
@@ -380,7 +381,7 @@
       $id("evsStatus").textContent="Энни изучает материалы и решает, как лучше построить ролик…";
       let aiDirectorPlan;
       try{
-        aiDirectorPlan=await askDirector();
+        aiDirectorPlan=await askDirector(skipReference);
       }catch(directorError){
         console.error("ENNIE AI DIRECTOR FAILED — LOCAL FALLBACK:",directorError);
         aiDirectorPlan={scenes:[],referenceAnalysis:"",referenceEditPlan:"",concept:"Локальный автомонтаж"};
