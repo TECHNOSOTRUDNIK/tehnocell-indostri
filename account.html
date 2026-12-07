@@ -1699,7 +1699,7 @@ async function loadAccount() {
         const { data: createdProfile, error: createProfileError } = await db
             .from("profiles")
             .upsert({ id: currentUser.id, profile_theme: "mono" }, { onConflict: "id", ignoreDuplicates: true })
-            .select("id,display_name,username,bio,status_text,avatar_path,profile_banner_path,profile_theme,profile_music_url,profile_sound_path,profile_sound_title,profile_sound_artist,profile_sound_cover_path,profile_sound_palette,profile_nickname_sticker,profile_nickname_sticker_type,profile_nickname_sticker_position,profile_game,profile_status,selected_avatar_frame_id,created_at")
+            .select("id,display_name,username,bio,status_text,avatar_path,profile_banner_path,profile_theme,profile_music_url,profile_sound_path,profile_sound_title,profile_sound_artist,profile_sound_cover_path,profile_sound_palette,profile_sounds,profile_nickname_sticker,profile_nickname_sticker_type,profile_nickname_sticker_position,profile_game,profile_status,selected_avatar_frame_id,created_at")
             .maybeSingle();
         if (createProfileError) {
             console.error("[TEHNOCELL ID] Не удалось создать профиль:", createProfileError);
@@ -1709,7 +1709,7 @@ async function loadAccount() {
         if (createdProfile) activeProfile = createdProfile;
         else {
             const retry = await db.from("profiles")
-                .select("id,display_name,username,bio,status_text,avatar_path,profile_banner_path,profile_theme,profile_music_url,profile_sound_path,profile_sound_title,profile_sound_artist,profile_sound_cover_path,profile_sound_palette,profile_nickname_sticker,profile_nickname_sticker_type,profile_nickname_sticker_position,profile_game,profile_status,selected_avatar_frame_id,created_at")
+                .select("id,display_name,username,bio,status_text,avatar_path,profile_banner_path,profile_theme,profile_music_url,profile_sound_path,profile_sound_title,profile_sound_artist,profile_sound_cover_path,profile_sound_palette,profile_sounds,profile_nickname_sticker,profile_nickname_sticker_type,profile_nickname_sticker_position,profile_game,profile_status,selected_avatar_frame_id,created_at")
                 .eq("id", currentUser.id).maybeSingle();
             if (retry.error || !retry.data) {
                 showMessage("Профиль не найден после создания. " + (retry.error?.message || ""));
