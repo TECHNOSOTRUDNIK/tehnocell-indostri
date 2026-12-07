@@ -1502,7 +1502,7 @@ async function openPersonProfile(id){
       }
       const ctx=storyAudio._tcAudioContext,analyser=storyAudio._tcAnalyser;
       if(ctx.state==="suspended")await ctx.resume();
-      const data=new Uint8Array(analyser.frequencyBinCount),ranges=bars.map((_,i)=>{const a=Math.floor(Math.pow(i/bars.length,1.55)*data.length);return [a,Math.max(a+2,Math.floor(Math.pow((i+1)/bars.length,1.55)*data.length))];});
+      const data=new Uint8Array(analyser.frequencyBinCount),usableBins=Math.max(8,Math.floor(data.length*.58)),ranges=bars.map((_,i)=>{const a=Math.floor(Math.pow(i/bars.length,1.25)*usableBins);const b=Math.floor(Math.pow((i+1)/bars.length,1.25)*usableBins);return [Math.min(usableBins-2,a),Math.min(usableBins,Math.max(a+2,b))];});
       let lastDraw=0,pulse=0;
       const draw=now=>{
        if(storyAudio.paused||new URL(storyAudio.currentSrc||storyAudio.src,location.href).href!==new URL(soundUrl,location.href).href){visualizerFrame=0;identitySound.style.setProperty("--sound-pulse","0");return;}
