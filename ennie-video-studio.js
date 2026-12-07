@@ -364,39 +364,53 @@
   }
   $id("evsCreate").addEventListener("click",async e=>{
     e.preventDefault();e.stopImmediatePropagation();
-    const userBrief=$id("evsBrief").value.trim();
-    if(refs.length&&!referenceSheetCache){ $id("evsStatus").textContent="Энни подготавливает референс…"; const ready=await analyzeReference(); if(!ready)return; }
-    const asksForStock=/найди|подбери|добавь.{0,18}(кадр|нарезк|футаж)|нарезк|b-roll|сток|футаж|дополн.{0,18}материал/i.test(userBrief);
-    if(userBrief&&(!media.length||asksForStock)){await searchStock();}
-    if(!media.length){$id("evsStatus").textContent="Добавь исходники или опиши тему, чтобы Энни могла найти 4K-кадры.";return}
-    const button=$id("evsCreate");button.disabled=true;button.textContent="ЭННИ ДУМАЕТ…";
+    const button=$id("evsCreate");
+    if(button.disabled)return;
+    button.disabled=true;button.textContent="ЭННИ ДУМАЕТ…";
     try{
+      const userBrief=$id("evsBrief").value.trim();
+      if(refs.length&&!referenceSheetCache){
+        $id("evsStatus").textContent="Энни подготавливает референс…";
+        const ready=await analyzeReference();
+        if(!ready)throw new Error("Не удалось подготовить видео-референс. Проверь файл и попробуй другой ролик.");
+      }
+      const asksForStock=/найди|подбери|добавь.{0,18}(кадр|нарезк|футаж)|нарезк|b-roll|сток|футаж|дополн.{0,18}материал/i.test(userBrief);
+      if(userBrief&&(!media.length||asksForStock))await searchStock();
+      if(!media.length)throw new Error("Добавь исходники или опиши тему, чтобы Энни могла найти 4K-кадры.");
       $id("evsStatus").textContent="Энни изучает материалы и решает, как лучше построить ролик…";
-      const aiDirectorPlan=await askDirector();
+      let aiDirectorPlan;
+      try{
+        aiDirectorPlan=await askDirector();
+      }catch(directorError){
+        console.error("ENNIE AI DIRECTOR FAILED — LOCAL FALLBACK:",directorError);
+        aiDirectorPlan={scenes:[],referenceAnalysis:"",referenceEditPlan:"",concept:"Локальный автомонтаж"};
+        $id("evsStatus").textContent="AI-режиссёр временно недоступен. Собираю рабочий черновой монтаж прямо на устройстве…";
+      }
       const project={createdAt:new Date().toISOString(),format:selectedFormat,style:selectedStyle,brief:$id("evsBrief").value.trim(),aspectRatio:detectAspectRatio($id("evsBrief").value),media:media.map(x=>({name:x.name,size:x.size,type:x.type,role:x.role||"visual_source"})),reference:refs[0]?{name:refs[0].name,size:refs[0].size}:null,referenceAnalysis:aiDirectorPlan.referenceAnalysis||"",referenceEditPlan:aiDirectorPlan.referenceEditPlan||"",aiDirectorPlan};
-      try{sessionStorage.setItem("ennie_video_studio_draft",JSON.stringify(project))}catch(e){}
-      $id("evsStatus").textContent=aiDirectorPlan.scenes?.length?"Энни подготовила режиссёрский план. Открываю монтажную мастерскую…":"Открываю монтажную мастерскую с базовым автомонтажом…";
+      try{sessionStorage.setItem("ennie_video_studio_draft",JSON.stringify(project))}catch(storageError){console.warn("ENNIE VIDEO DRAFT SAVE:",storageError)}
+      $id("evsStatus").textContent=aiDirectorPlan.scenes?.length?"Энни подготовила режиссёрский план. Открываю монтажную мастерскую…":"Открываю монтажную мастерскую с локальным автомонтажом…";
       let editorReady=!!window.ennieVideoEditor?.open;
       if(!editorReady){
         $id("evsStatus").textContent="Подключаю монтажную мастерскую…";
-        for(let i=0;i<20&&!editorReady;i++){
-          await new Promise(resolve=>setTimeout(resolve,150));
-          editorReady=!!window.ennieVideoEditor?.open;
-        }
+        for(let i=0;i<20&&!editorReady;i++){await new Promise(resolve=>setTimeout(resolve,150));editorReady=!!window.ennieVideoEditor?.open;}
       }
       if(!editorReady){
         await new Promise((resolve,reject)=>{
           const script=document.createElement("script");
-          script.src="ennie-video-editor.js?v=28&retry="+Date.now();
+          script.src="ennie-video-editor.js?v=29&retry="+Date.now();
           script.onload=()=>resolve();script.onerror=()=>reject(new Error("Не удалось загрузить файл монтажной мастерской."));
           document.body.appendChild(script);
-        }).catch(error=>{window.__ennieVideoEditorLoadError=error.message});
+        });
         editorReady=!!window.ennieVideoEditor?.open;
       }
       if(editorReady)window.ennieVideoEditor.open();
-      else $id("evsStatus").textContent="План сохранён, но мастерская не запустилась. "+(window.__ennieVideoEditorLastError||window.__ennieVideoEditorLoadError||"Проверь подключение и обнови страницу.");
-    }catch(err){$id("evsStatus").textContent=err?.message||"Не удалось подготовить проект."}
-    finally{button.disabled=false;button.textContent="СОЗДАТЬ ВИДЕО"}
+      else throw new Error(window.__ennieVideoEditorLastError||"Монтажная мастерская не запустилась. Обнови страницу и повтори попытку.");
+    }catch(err){
+      console.error("ENNIE VIDEO STUDIO CREATE FAILED:",err);
+      $id("evsStatus").textContent=err?.message||"Не удалось подготовить проект. Исходные файлы не удалены.";
+    }finally{
+      button.disabled=false;button.textContent="СОЗДАТЬ ВИДЕО";
+    }
   },true);
 
   window.ennieVideoStudio={open,close,getAssets:()=>({media:media.map(x=>({...x})),refs:refs.map(x=>({...x}))}),getDraft:()=>{try{return JSON.parse(sessionStorage.getItem("ennie_video_studio_draft")||"null")}catch(e){return null}}};
