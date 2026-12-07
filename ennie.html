@@ -2182,14 +2182,14 @@ function renderEnnieVision(contentElement, rawText) {
 
 function extractEnnieWebsiteCode(raw){
   const source=String(raw||"");
-  const htmlMatch=source.match(/```(?:html|htm|xhtml)\\s*\\n([\\s\\S]*?)```/i);
+  const htmlMatch=source.match(/```(?:html|htm|xhtml)\s*\n([\s\S]*?)```/i);
   if(!htmlMatch)return null;
   let html=htmlMatch[1].trim();
-  const cssMatch=source.match(/```css\\s*\\n([\\s\\S]*?)```/i);
-  const jsMatch=source.match(/```(?:javascript|js)\\s*\\n([\\s\\S]*?)```/i);
-  if(cssMatch&&!/<style[\\s>]/i.test(html))html=html.replace(/<\\/head>/i,"<style>\\n"+cssMatch[1]+"\\n</style>\\n</head>");
-  if(jsMatch&&!/<script[\\s>]/i.test(html))html=html.replace(/<\\/body>/i,"<script>\\n"+jsMatch[1]+"\\n</script>\\n</body>");
-  if(!/<html[\\s>]/i.test(html))html="<!doctype html><html lang=\"ru\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head><body>"+html+"</body></html>";
+  const cssMatch=source.match(/```css\s*\n([\s\S]*?)```/i);
+  const jsMatch=source.match(/```(?:javascript|js)\s*\n([\s\S]*?)```/i);
+  if(cssMatch&&!/<style[\s>]/i.test(html))html=html.replace(/<\/head>/i,"<style>\n"+cssMatch[1]+"\n</style>\n</head>");
+  if(jsMatch&&!/<script[\s>]/i.test(html))html=html.replace(/<\/body>/i,"<script>\n"+jsMatch[1]+"\n</script>\n</body>");
+  if(!/<html[\s>]/i.test(html))html="<!doctype html><html lang=\"ru\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head><body>"+html+"</body></html>";
   return html;
 }
 function renderEnnieWebsiteArtifact(contentElement,rawText){
