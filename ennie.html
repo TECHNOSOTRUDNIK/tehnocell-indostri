@@ -2179,6 +2179,46 @@ function renderEnnieVision(contentElement, rawText) {
   if(data.disclaimer){const note=document.createElement("div");note.className="vision-note";note.textContent=safe(data.disclaimer,350);root.append(note)}
   contentElement.replaceChildren(root);
 }
+
+function extractEnnieWebsiteCode(raw){
+  const source=String(raw||"");
+  const htmlMatch=source.match(/```(?:html|htm|xhtml)\\s*\\n([\\s\\S]*?)```/i);
+  if(!htmlMatch)return null;
+  let html=htmlMatch[1].trim();
+  const cssMatch=source.match(/```css\\s*\\n([\\s\\S]*?)```/i);
+  const jsMatch=source.match(/```(?:javascript|js)\\s*\\n([\\s\\S]*?)```/i);
+  if(cssMatch&&!/<style[\\s>]/i.test(html))html=html.replace(/<\\/head>/i,"<style>\\n"+cssMatch[1]+"\\n</style>\\n</head>");
+  if(jsMatch&&!/<script[\\s>]/i.test(html))html=html.replace(/<\\/body>/i,"<script>\\n"+jsMatch[1]+"\\n</script>\\n</body>");
+  if(!/<html[\\s>]/i.test(html))html="<!doctype html><html lang=\"ru\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head><body>"+html+"</body></html>";
+  return html;
+}
+function renderEnnieWebsiteArtifact(contentElement,rawText){
+  const html=extractEnnieWebsiteCode(rawText);if(!html)return;
+  if(!document.getElementById("ennieWebsiteArtifactStyles")){
+    const style=document.createElement("style");style.id="ennieWebsiteArtifactStyles";
+    style.textContent=".ennie-site-artifact{margin-top:14px;border:1px solid #ffffff20;border-radius:17px;background:#111;overflow:hidden;color:#f4f4f4}.ennie-site-artifact-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid #ffffff14}.ennie-site-artifact-title{font-size:11px;font-weight:800;letter-spacing:.8px}.ennie-site-artifact-sub{font-size:9px;color:#999;margin-top:4px}.ennie-site-artifact-actions{display:flex;flex-wrap:wrap;gap:7px;padding:11px 12px}.ennie-site-artifact button{min-height:34px;padding:0 11px;border:1px solid #ffffff22;border-radius:10px;background:#1b1b1b;color:#fff;font-size:10px;font-weight:700}.ennie-site-artifact button.primary{background:#f4f4f4;color:#080808;border-color:#f4f4f4}.ennie-site-artifact iframe{display:block;width:100%;height:min(64vh,520px);min-height:280px;border:0;background:#fff}.ennie-site-artifact iframe[hidden]{display:none}.ennie-site-artifact-note{padding:0 13px 12px;color:#888;font-size:9px;line-height:1.5}";
+    document.head.appendChild(style);
+  }
+  const card=document.createElement("section");card.className="ennie-site-artifact";
+  const head=document.createElement("div");head.className="ennie-site-artifact-head";
+  const label=document.createElement("div");const title=document.createElement("div");title.className="ennie-site-artifact-title";title.textContent="САЙТ ОТ ENNIE";
+  const sub=document.createElement("div");sub.className="ennie-site-artifact-sub";sub.textContent="Готовый HTML · локальный предпросмотр";
+  label.append(title,sub);head.append(label);
+  const actions=document.createElement("div");actions.className="ennie-site-artifact-actions";
+  const preview=document.createElement("button");preview.className="primary";preview.type="button";preview.textContent="Открыть предпросмотр";
+  const download=document.createElement("button");download.type="button";download.textContent="Скачать сайт";
+  const share=document.createElement("button");share.type="button";share.textContent="Поделиться";
+  const frame=document.createElement("iframe");frame.hidden=true;frame.title="Предпросмотр сайта, созданного ENNIE";frame.setAttribute("sandbox","allow-scripts allow-forms allow-modals allow-popups");frame.setAttribute("referrerpolicy","no-referrer");frame.loading="lazy";
+  let previewReady=false;
+  const blob=()=>new Blob([html],{type:"text/html;charset=utf-8"});
+  preview.addEventListener("click",()=>{if(!previewReady){frame.srcdoc=html;previewReady=true}frame.hidden=!frame.hidden;preview.textContent=frame.hidden?"Открыть предпросмотр":"Скрыть предпросмотр";});
+  download.addEventListener("click",()=>{const url=URL.createObjectURL(blob()),a=document.createElement("a");a.href=url;a.download="ennie-site.html";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);});
+  share.addEventListener("click",async()=>{const file=new File([html],"ennie-site.html",{type:"text/html"});try{if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]})))await navigator.share({title:"Сайт от ENNIE",files:[file]});else{const url=URL.createObjectURL(blob());const a=document.createElement("a");a.href=url;a.download="ennie-site.html";a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);share.textContent="Файл подготовлен";}}catch(error){if(error?.name!=="AbortError")console.warn("ENNIE SITE SHARE:",error);}});
+  actions.append(preview,download,share);
+  const note=document.createElement("div");note.className="ennie-site-artifact-note";note.textContent="Предпросмотр работает прямо в ENNIE. Скачанный HTML можно открыть в браузере или отправить как файл.";
+  card.append(head,actions,frame,note);contentElement.append(card);
+}
+
 function addMessage(role, text, imageUrl = null) {
   const wrapper = document.createElement("div");
   wrapper.className = "message message-" + role;
@@ -2213,7 +2253,7 @@ function addMessage(role, text, imageUrl = null) {
   const visibleText = role === "assistant"
     ? getEnnieVisibleText(rawText)
     : rawText.split("[ENNIE_IMAGE_CONTEXT]")[0].replace(imageMatch?.[0] || "", "").trim();
-  if (role === "assistant") renderEnnieVision(content, text); else content.textContent = visibleText;
+  if (role === "assistant") { renderEnnieVision(content, text); renderEnnieWebsiteArtifact(content, text); } else content.textContent = visibleText;
 
   if (role === "assistant") body.append(author);
 
@@ -6322,8 +6362,8 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
 @media(max-width:370px){.ennie-vision .vision-compare{gap:6px!important}.ennie-vision .vision-device-body{padding:7px!important}.ennie-vision .vision-device-photo{height:100px}.ennie-vision .vision-spec{font-size:8px!important}}
 </style>
 <script src="account-access.js?v=3"></script>
-<script src="ennie-video-studio.js?v=27"></script>
-<script src="ennie-video-editor.js?v=28"></script>
+<script src="ennie-video-studio.js?v=28"></script>
+<script src="ennie-video-editor.js?v=29"></script>
 
 <style id="ennie-mobile-keyboard-fix">
 @media (max-width:700px){
