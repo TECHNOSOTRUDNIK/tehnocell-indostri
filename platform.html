@@ -60,7 +60,7 @@
 .post-card{margin-bottom:11px}.post-head{display:flex;align-items:center;gap:10px}.post-person{display:flex;align-items:center;gap:10px;min-width:0;border:0;padding:0;background:transparent;color:inherit;text-align:left}.post-person:hover .post-author{text-decoration:underline}.post-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0;border-radius:12px;overflow:hidden}.post-gallery.one{grid-template-columns:1fr}.post-gallery img{display:block;width:100%;max-height:340px;aspect-ratio:4/3;object-fit:cover;background:#191919;border-radius:9px}.profile-posts{margin-top:20px;padding-top:16px;border-top:1px solid #292929}.profile-posts-title{font-size:12px;font-weight:800;margin-bottom:12px}.profile-posts .post-card{padding:12px;border:1px solid #292929;border-radius:12px;background:#111}.profile-posts .post-body{margin:12px 0}.post-author{font-size:11px;font-weight:750}.post-detail{font-size:9px;color:#777;margin-top:4px}.post-community{color:#bbb}.post-body{font-size:12px;line-height:1.75;color:#e5e5e5;white-space:pre-wrap;overflow-wrap:anywhere;margin:15px 0}.post-actions{display:flex;align-items:center;gap:8px;border-top:1px solid #282828;padding-top:11px}.post-action{border:0;background:transparent;color:#888;font-size:10px;padding:6px 8px;border-radius:7px}.post-action.active{color:#fff;background:#282828}.post-action:last-child{margin-left:auto}.comments-box{display:none;border-top:1px solid #282828;margin-top:12px;padding-top:12px}.comments-box.open{display:block}.comment-row{font-size:10px;line-height:1.6;color:#bbb;padding:7px 0;border-bottom:1px solid #242424}.comment-row strong{color:#eee;margin-right:5px}.comment-form{display:flex;gap:7px;margin-top:10px}.comment-form input{flex:1;min-width:0}
 .panel h3{font-size:12px;margin:0 0 8px}.panel p{font-size:10px;color:#888;line-height:1.65;margin:0}.panel-link{display:block;margin-top:12px;color:#ddd;font-size:10px}
 .empty{border:1px dashed #333;border-radius:11px;padding:20px;color:#777;font-size:11px;line-height:1.7;text-align:center}.loading{color:#888;font-size:12px;padding:25px 0}.profile-panel{display:flex;align-items:center;gap:13px}.profile-panel .avatar{width:50px;height:50px;flex-basis:50px}.profile-panel strong{font-size:13px}.profile-panel small{display:block;color:#777;font-size:10px;margin-top:5px;overflow-wrap:anywhere}
-.notification{display:flex;align-items:flex-start;gap:11px;padding:14px 0;border-bottom:1px solid #252525}.notification.unread{background:#151515;margin:0 -10px;padding:14px 10px;border-radius:8px}.notification-mark{width:30px;height:30px;border-radius:9px;background:#252525;display:grid;place-items:center;font-size:12px;flex:0 0 30px}.notification-copy{font-size:11px;line-height:1.6;color:#bbb;flex:1}.notification-copy strong{color:#fff}.notification-copy small{display:block;color:#777;font-size:9px;margin-top:4px}
+.notification{display:flex;align-items:flex-start;gap:11px;padding:14px 0;border-bottom:1px solid #252525}.notification.unread{background:#151515;margin:0 -10px;padding:14px 10px;border-radius:8px}.notification-mark{width:30px;height:30px;border-radius:9px;background:#252525;display:grid;place-items:center;font-size:12px;flex:0 0 30px}.notification-copy{font-size:11px;line-height:1.6;color:#bbb;flex:1}.notification-copy strong{color:#fff}.notification-copy small{display:block;color:#777;font-size:9px;margin-top:4px}.notification-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}.notification-actions .secondary-btn{padding:7px 9px;font-size:9px}.notification-seen{font-size:9px;color:#666}.notification.unread{border-left:2px solid #eee;padding-left:10px}@media(max-width:560px){.notification{flex-wrap:wrap}.notification-actions{width:100%;padding-left:41px;justify-content:flex-start}}
 .modal-backdrop{position:fixed;inset:0;z-index:1000;background:#000b;display:none;align-items:center;justify-content:center;padding:16px}.modal-backdrop.open{display:flex}.modal{width:min(100%,480px);max-height:min(88dvh,720px);overflow:auto;border:1px solid #3b3b3b;border-radius:18px;background:#121212;padding:21px;box-shadow:0 20px 80px #000b}.modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px}.modal-head h2{font-size:17px;margin:0}.close-btn{border:1px solid #333;border-radius:9px;background:#1c1c1c;color:#aaa;width:33px;height:33px}.field-label{display:block;font-size:10px;color:#999;margin:13px 0 7px}.field,.textarea,.select{display:block;width:100%;border:1px solid #333;border-radius:10px;background:#090909;color:#f4f4f4;padding:12px;font-size:12px;outline:none}.textarea{min-height:120px;resize:vertical;line-height:1.6}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:17px}.modal-status{font-size:10px;color:#999;line-height:1.6;margin-top:10px;min-height:14px}
 .mobile-nav{display:none}
 @media(max-width:900px){.layout{grid-template-columns:205px minmax(0,1fr)}.service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.feed-layout{grid-template-columns:1fr}.feed-aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
@@ -1996,7 +1996,7 @@ async function boot(){
   await Promise.race([fn(),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Тайм-аут загрузки: "+label)),12000))]);
  }));
  results.forEach((result,i)=>{if(result.status==="rejected")showNotice("Не удалось загрузить раздел «"+jobs[i][0]+"». Проверьте соединение.");});
- startPresence(profile);startMessengerRealtime();
+ startPresence(profile);startMessengerRealtime();startNotificationsRealtime();
  if(tcPendingPushOpen)tcOpenChatFromPush();
  const directProfileId=new URLSearchParams(location.search).get("profile");
  const momentId=new URLSearchParams(location.search).get("moment");
@@ -3056,17 +3056,48 @@ function startMessengerRealtime(){
  .on("postgres_changes",{event:"*",schema:"public",table:"tc_direct_messages"},payload=>{const m=payload.new||payload.old;if(!m||!(m.sender_id===currentUser.id||m.receiver_id===currentUser.id))return;if(m.sender_id===currentUser.id&&payload.eventType==="INSERT")return;if(payload.eventType==="INSERT"){appendRealtimeChatMessage(m);return;}if(payload.eventType==="UPDATE"){const index=chatMessagesCache.findIndex(x=>x.id===m.id),previous=index>=0?chatMessagesCache[index]:null;const contentFields=["body","edited_at","deleted_at","attachment_path","attachment_name","attachment_mime","attachment_size","message_type","reply_to_id"];const contentChanged=!previous||contentFields.some(key=>Object.prototype.hasOwnProperty.call(m,key)&&m[key]!==previous[key]);if(index>=0)chatMessagesCache[index]={...chatMessagesCache[index],...m};if(contentChanged&&activeChatId&&(m.sender_id===activeChatId||m.receiver_id===activeChatId))loadChatThread({preserveScroll:true});loadConversations({skipActiveThread:true});}})
  .on("postgres_changes",{event:"*",schema:"public",table:"tc_message_reactions"},payload=>{const r=payload.new||payload.old;if(r&&chatMessagesCache.some(m=>m.id===r.message_id))refreshChatMessageReactions(r.message_id);}).subscribe();
 }
-document.getElementById("markAllNotifications").addEventListener("click",async()=>{const {error}=await db.from("tc_notifications").update({read_at:new Date().toISOString()}).eq("user_id",currentUser.id).is("read_at",null);if(error){showNotice("Не удалось отметить уведомления: "+error.message);return;}await loadNotifications();await loadHomeCounts();});
+let notificationRealtimeChannel=null,notificationRefreshTimer=null;
+function startNotificationsRealtime(){
+ if(notificationRealtimeChannel||!currentUser)return;
+ notificationRealtimeChannel=db.channel("tehnocell-notifications-"+currentUser.id)
+  .on("postgres_changes",{event:"*",schema:"public",table:"tc_notifications",filter:"user_id=eq."+currentUser.id},()=>{
+   clearTimeout(notificationRefreshTimer);
+   notificationRefreshTimer=setTimeout(()=>{loadHomeCounts();if(currentPage==="notifications")loadNotifications();},180);
+  }).subscribe();
+}
+document.getElementById("markAllNotifications").addEventListener("click",async()=>{
+ const button=document.getElementById("markAllNotifications");button.disabled=true;
+ const {error}=await db.from("tc_notifications").update({read_at:new Date().toISOString()}).eq("user_id",currentUser.id).is("read_at",null);
+ button.disabled=false;
+ if(error){showNotice("Не удалось отметить уведомления: "+error.message);return;}
+ await loadNotifications();await loadHomeCounts();
+});
 async function loadNotifications(){
  $("notificationList").innerHTML='<div class="loading">Загружаем уведомления…</div>';
- const {data:rows,error}=await db.from("tc_notifications").select("*").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(50);
+ const {data:rows,error}=await db.from("tc_notifications").select("id,user_id,actor_id,kind,post_id,comment_id,created_at,read_at").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(50);
  if(error){$("notificationList").innerHTML='<div class="empty">Не удалось загрузить уведомления: '+escapeHtml(error.message)+'</div>';return;}
- if(!rows?.length){$("notificationList").innerHTML='<div class="empty">Пока нет новых событий. Здесь появятся уведомления о реакциях и комментариях.</div>';return;}
- const ids=[...new Set(rows.map(x=>x.actor_id).filter(Boolean))];const {data:profiles}=ids.length?await db.from("profiles").select("id,display_name").in("id",ids):{data:[]};const names=new Map((profiles||[]).map(x=>[x.id,x.display_name]));
- const noticeText=n=>n.kind==="like"?"оценил(а) вашу публикацию":n.kind==="comment"?"оставил(а) комментарий к вашей публикации":n.kind==="friend_request"?"отправил(а) вам заявку в друзья":n.kind==="friend_accepted"?"принял(а) вашу заявку в друзья":"написал(а) вам сообщение";
- const noticeIcon=n=>n.kind==="like"?"♡":n.kind==="comment"?"↳":n.kind==="friend_request"?"＋":n.kind==="friend_accepted"?"✓":"✉";
- $("notificationList").innerHTML='<div class="panel">'+rows.map(n=>'<div class="notification '+(!n.read_at?"unread":"")+'"><div class="notification-mark">'+noticeIcon(n)+'</div><div class="notification-copy"><strong>'+escapeHtml(names.get(n.actor_id)||"Участник")+'</strong> '+noticeText(n)+'<small>'+new Date(n.created_at).toLocaleString("ru-RU")+'</small></div><button class="secondary-btn" data-read="'+n.id+'" '+(n.read_at?"disabled":"")+'> '+(n.read_at?"Просмотрено":"Отметить")+' </button></div>').join("")+'</div>';
- document.querySelectorAll("[data-read]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;const {error}=await db.from("tc_notifications").update({read_at:new Date().toISOString()}).eq("id",b.dataset.read).eq("user_id",currentUser.id);if(error){b.disabled=false;showNotice("Не удалось отметить уведомление.");return;}loadNotifications();loadHomeCounts();}));
+ if(!rows?.length){$("notificationList").innerHTML='<div class="empty">Пока событий нет. Здесь появятся новые сообщения, реакции, комментарии и заявки в друзья.</div>';return;}
+ const ids=[...new Set(rows.map(x=>x.actor_id).filter(Boolean))];
+ const {data:profiles}=ids.length?await db.from("profiles").select("id,display_name,avatar_path").in("id",ids):{data:[]};
+ const people=new Map((profiles||[]).map(x=>[x.id,x]));
+ const noticeText=n=>({like:"оценил(а) вашу публикацию",comment:"оставил(а) комментарий к вашей публикации",friend_request:"отправил(а) вам заявку в друзья",friend_accepted:"принял(а) вашу заявку в друзья",message:"отправил(а) вам сообщение"})[n.kind]||"взаимодействовал(а) с вами";
+ const noticeIcon=n=>({like:"♡",comment:"↳",friend_request:"＋",friend_accepted:"✓",message:"✉"})[n.kind]||"•";
+ $("notificationList").innerHTML='<div class="panel">'+rows.map(n=>{
+  const person=people.get(n.actor_id),name=escapeHtml(person?.display_name||"Участник"),time=new Date(n.created_at).toLocaleString("ru-RU",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
+  const action=n.kind==="message"?'<button class="secondary-btn" data-open-chat="'+escapeHtml(n.actor_id||"")+'">Открыть чат</button>':n.actor_id?'<button class="secondary-btn" data-open-profile="'+escapeHtml(n.actor_id)+'">Профиль</button>':"";
+  return '<article class="notification '+(!n.read_at?"unread":"")+'"><div class="notification-mark">'+noticeIcon(n)+'</div><div class="notification-copy"><strong>'+name+'</strong> '+noticeText(n)+'<small>'+time+'</small></div><div class="notification-actions">'+action+(!n.read_at?'<button class="secondary-btn" data-read="'+n.id+'">Просмотрено</button>':'<span class="notification-seen">Просмотрено</span>')+'</div></article>';
+ }).join("")+'</div>';
+ document.querySelectorAll("[data-read]").forEach(b=>b.addEventListener("click",async()=>{
+  b.disabled=true;const {error}=await db.from("tc_notifications").update({read_at:new Date().toISOString()}).eq("id",b.dataset.read).eq("user_id",currentUser.id);
+  if(error){b.disabled=false;showNotice("Не удалось отметить уведомление.");return;}
+  await loadNotifications();await loadHomeCounts();
+ }));
+ document.querySelectorAll("[data-open-chat]").forEach(b=>b.addEventListener("click",async()=>{
+  const actor=b.dataset.openChat;if(!actor)return;
+  await db.from("tc_notifications").update({read_at:new Date().toISOString()}).eq("user_id",currentUser.id).eq("actor_id",actor).eq("kind","message").is("read_at",null);
+  await loadHomeCounts();switchPage("messages");await openChat(actor);
+ }));
+ document.querySelectorAll("[data-open-profile]").forEach(b=>b.addEventListener("click",()=>openPersonProfile(b.dataset.openProfile)));
 }
 async function loadHomeCounts(){
  const [{count:communityCount},{count:notificationCount}]=await Promise.all([
