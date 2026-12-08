@@ -1,6 +1,11 @@
 package com.tehnocell.platform
 
 import android.annotation.SuppressLint
+import android.app.AlertDialog
+import android.os.Build
+import com.google.firebase.FirebaseApp
+import com.google.firebase.messaging.FirebaseMessaging
+import org.json.JSONObject
 import android.Manifest
 import android.content.pm.PackageManager
 import android.webkit.PermissionRequest
@@ -42,6 +47,10 @@ class MainActivity : ComponentActivity() {
     private lateinit var webView: WebView
     private var uploadCallback: ValueCallback<Array<Uri>>? = null
     private var pendingWebPermissionRequest: PermissionRequest? = null
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { }
 
     private var previousAudioMode = AudioManager.MODE_NORMAL
     private var callAudioFocusRequest: AudioFocusRequest? = null
@@ -192,6 +201,8 @@ class MainActivity : ComponentActivity() {
                         })();
                     """.trimIndent()
                     view.evaluateJavascript(appOnlyCss, null)
+                    prepareNativePush(view)
+                    dispatchPendingPushNavigation(view)
                 }
 
                 override fun shouldOverrideUrlLoading(
@@ -357,6 +368,61 @@ class MainActivity : ComponentActivity() {
                 if (webView.canGoBack()) webView.goBack() else finish()
             }
         })
+    }
+
+    private fun prepareNativePush(view: WebView) {
+        if (FirebaseApp.getApps(this).isEmpty()) return
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            val prefs = getSharedPreferences("tc_push", MODE_PRIVATE)
+            if (!prefs.getBoolean("permission_prompted", false)) {
+                prefs.edit().putBoolean("permission_prompted", true).apply()
+                AlertDialog.Builder(this)
+                    .setTitle("Уведомления TEHNOCELL")
+                    .setMessage("Разрешить уведомления о новых сообщениях и важных событиях?")
+                    .setNegativeButton("Не сейчас", null)
+                    .setPositiveButton("Разрешить") { _, _ ->
+                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                    .show()
+            }
+        }
+
+        FirebaseMessaging.getInstance().token
+            .addOnSuccessListener { token ->
+                val safeToken = JSONObject.quote(token)
+                view.evaluateJavascript(
+                    "window.dispatchEvent(new CustomEvent('tc-native-push-token',{detail:$safeToken}));",
+                    null
+                )
+            }
+    }
+
+    private fun dispatchPendingPushNavigation(view: WebView) {
+        val messageId = intent?.getStringExtra("tc_message_id") ?: return
+        val payload = JSONObject().apply {
+            put("message_id", messageId)
+            put("sender_id", intent?.getStringExtra("tc_sender_id") ?: "")
+            put("conversation_id", intent?.getStringExtra("tc_conversation_id") ?: "")
+        }
+        intent?.removeExtra("tc_message_id")
+        intent?.removeExtra("tc_sender_id")
+        intent?.removeExtra("tc_conversation_id")
+        val safePayload = JSONObject.quote(payload.toString())
+        view.evaluateJavascript(
+            "window.dispatchEvent(new CustomEvent('tc-open-chat-from-push',{detail:JSON.parse($safePayload)}));",
+            null
+        )
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (::webView.isInitialized) {
+            webView.post { dispatchPendingPushNavigation(webView) }
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
