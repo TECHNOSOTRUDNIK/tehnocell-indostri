@@ -1311,7 +1311,7 @@ const SUPABASE_KEY="sb_publishable_BIv_yX4jprXgeEpauZyjtA_lr0Weo8X";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);window.__tcPlatformDb=db;window.__tcPlatformBootPhase="client-ready";
 let currentUser=null, communities=[], memberships=new Set(), memberCounts=new Map(), currentCommentPost=null, communityFilter="all", activeChatId=null, activeChatName="", chatThreadLoadToken=0, currentPage="home", currentProfileId=null;
 
-let tcNativePushToken="",tcPendingPushOpen=null,tcPushRegisterBusy=false;
+let tcNativePushToken="",tcPendingPushOpen=null,tcPushRegisterBusy=false,tcCurrentAccessToken="";
 async function tcRegisterNativePushToken(){
  if(!tcNativePushToken||!currentUser||tcPushRegisterBusy)return;
  tcPushRegisterBusy=true;
@@ -1963,6 +1963,7 @@ async function boot(){
  ]);
  if(authResult.timedOut||authResult.error){showNotice("Не удалось связаться с авторизацией. Проверьте подключение и обновите страницу.");return;}
  currentUser=authResult.data.session?.user;
+ tcCurrentAccessToken=authResult.data.session?.access_token||"";
  if(currentUser)tcRegisterNativePushToken();
  if(currentUser){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initTcCalls,{once:true});else initTcCalls();}
  if(!currentUser){location.replace("login.html?next=platform");return;}
@@ -3077,7 +3078,18 @@ async function loadHomeCounts(){
  $("unreadBadge").textContent=notificationCount?String(notificationCount):"";
 }
 db.auth.onAuthStateChange((event,session)=>{
- if(event==="SIGNED_OUT") location.replace("login.html?next=platform");
+ if(session?.access_token)tcCurrentAccessToken=session.access_token;
+ if(event==="SIGNED_OUT"){
+  if(tcNativePushToken&&tcCurrentAccessToken){
+   fetch(SUPABASE_URL+"/functions/v1/tc-push-register",{
+    method:"POST",
+    headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+tcCurrentAccessToken,"Content-Type":"application/json"},
+    body:JSON.stringify({action:"unregister",token:tcNativePushToken})
+   }).catch(()=>{});
+  }
+  tcCurrentAccessToken="";
+  location.replace("login.html?next=platform");
+ }
 });
 window.addEventListener("error",event=>{
  const message=event.message||"Неизвестная ошибка JavaScript";
