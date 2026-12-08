@@ -2074,13 +2074,14 @@ function renderEnnieRecipe(contentElement,rawText){
   const d=parsed.data,safe=(v,max=500)=>String(v??"").slice(0,max);
   const root=document.createElement("section");root.className="ennie-recipe";
   const hero=document.createElement("div");hero.className="ennie-recipe-hero";
-  const query=safe(d.image_query||d.name,100).replace(/[<>]/g,"");
-  const imageUrl=typeof d.image_url==="string"&&/^https:\/\/(images\.unsplash\.com|images\.pexels\.com|images\.wikimedia\.org|upload\.wikimedia\.org)\//i.test(d.image_url)
-    ?d.image_url:"https://loremflickr.com/1200/750/"+encodeURIComponent(query.replace(/\s+/g,","));
-  const img=document.createElement("img");img.src=imageUrl;img.alt=safe(d.image_alt||d.name,120);img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.onerror=()=>{img.remove();hero.classList.add("ennie-recipe-no-photo");};
+  const imageCandidates=[...new Set([...(Array.isArray(d.image_urls)?d.image_urls:[]),d.image_url].filter(v=>typeof v==="string").map(v=>v.trim()).filter(v=>/^https:\/\//i.test(v)&&v.length<1800))].slice(0,4);
+  const img=document.createElement("img");img.alt=safe(d.image_alt||d.name,120);img.loading="eager";img.decoding="async";img.referrerPolicy="no-referrer";
+  let imageIndex=0;
+  img.onerror=()=>{imageIndex++;if(imageIndex<imageCandidates.length){img.src=imageCandidates[imageIndex];return;}img.remove();hero.classList.add("ennie-recipe-no-photo");caption.textContent="Фотография блюда временно недоступна";};
   const badge=document.createElement("div");badge.className="ennie-recipe-hero-label";badge.textContent="ENNIE KITCHEN";
-  const caption=document.createElement("div");caption.className="ennie-recipe-hero-caption";caption.textContent="Визуальная иллюстрация блюда";
-  hero.append(img,badge,caption);
+  const caption=document.createElement("div");caption.className="ennie-recipe-hero-caption";caption.textContent="Фотография готового блюда";
+  if(imageCandidates.length){img.src=imageCandidates[0];hero.append(img);}else{hero.classList.add("ennie-recipe-no-photo");caption.textContent="Для этого рецепта фото пока не найдено";}
+  hero.append(badge,caption);
   const main=document.createElement("div");main.className="ennie-recipe-main";
   const kicker=document.createElement("div");kicker.className="ennie-recipe-kicker";kicker.textContent="РЕЦЕПТ ОТ ENNIE";
   const title=document.createElement("h2");title.className="ennie-recipe-title";title.textContent=safe(d.name,100);
