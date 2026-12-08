@@ -3095,7 +3095,7 @@ async function loadNotifications(){
  document.querySelectorAll("[data-open-chat]").forEach(b=>b.addEventListener("click",async()=>{
   const actor=b.dataset.openChat;if(!actor)return;
   await db.from("tc_notifications").update({read_at:new Date().toISOString()}).eq("user_id",currentUser.id).eq("actor_id",actor).eq("kind","message").is("read_at",null);
-  await loadHomeCounts();switchPage("messages");await openChat(actor);
+  await loadHomeCounts();switchPage("messages");await openChat(actor,people.get(actor)?.display_name||"Участник",people.get(actor)?.avatar_path||null);
  }));
  document.querySelectorAll("[data-open-profile]").forEach(b=>b.addEventListener("click",()=>openPersonProfile(b.dataset.openProfile)));
 }
