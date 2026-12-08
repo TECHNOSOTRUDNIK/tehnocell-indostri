@@ -1310,6 +1310,41 @@ const SUPABASE_URL="https://jvagiuiregvlrfooxdao.supabase.co";
 const SUPABASE_KEY="sb_publishable_BIv_yX4jprXgeEpauZyjtA_lr0Weo8X";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);window.__tcPlatformDb=db;window.__tcPlatformBootPhase="client-ready";
 let currentUser=null, communities=[], memberships=new Set(), memberCounts=new Map(), currentCommentPost=null, communityFilter="all", activeChatId=null, activeChatName="", chatThreadLoadToken=0, currentPage="home", currentProfileId=null;
+
+let tcNativePushToken="",tcPendingPushOpen=null,tcPushRegisterBusy=false;
+async function tcRegisterNativePushToken(){
+ if(!tcNativePushToken||!currentUser||tcPushRegisterBusy)return;
+ tcPushRegisterBusy=true;
+ try{
+  const {error}=await db.functions.invoke("tc-push-register",{body:{action:"register",token:tcNativePushToken,device_label:"Android · TEHNOCELL Platform"}});
+  if(error)console.warn("TEHNOCELL push token registration:",error.message||error);
+ }catch(error){console.warn("TEHNOCELL push token registration failed:",error);}
+ finally{tcPushRegisterBusy=false;}
+}
+window.addEventListener("tc-native-push-token",event=>{
+ tcNativePushToken=String(event.detail||"").trim();
+ tcRegisterNativePushToken();
+});
+async function tcOpenChatFromPush(){
+ if(!currentUser||!tcPendingPushOpen)return;
+ const target=String(tcPendingPushOpen.conversation_id||tcPendingPushOpen.sender_id||"");
+ if(!/^[0-9a-f-]{36}$/i.test(target))return;
+ tcPendingPushOpen=null;
+ switchPage("messages");
+ await loadConversations();
+ const {data:profile}=await db.from("profiles").select("display_name,avatar_path").eq("id",target).maybeSingle();
+ await openChat(target,profile?.display_name||"Переписка",profile?.avatar_path||null);
+}
+window.addEventListener("tc-open-chat-from-push",event=>{
+ tcPendingPushOpen=event.detail||null;
+ tcOpenChatFromPush();
+});
+function tcNotifyMessagePush(message){
+ if(!message?.id||!currentUser||message.sender_id!==currentUser.id)return;
+ db.functions.invoke("tc-push-send",{body:{message_id:message.id}})
+  .then(({error})=>{if(error)console.warn("TEHNOCELL push dispatch:",error.message||error);})
+  .catch(error=>console.warn("TEHNOCELL push dispatch failed:",error));
+}
 const VERIFIED_TEAM=["1762dd53-22ee-4f97-a9e4-1914e7b7f2d4","b9ae2975-ba4e-402e-b85f-ec8c4b05cf3a","bfac130b-376b-471a-a342-e5839fbefaa0"];
 function isVerified(id){return VERIFIED_TEAM.includes(id);}
 function verifiedBadge(id){return isVerified(id)?'<span class="verified-badge" title="Подтверждённая команда TEHNOCELL" aria-label="Подтверждённая команда TEHNOCELL">✓</span>':"";}
@@ -1927,6 +1962,7 @@ async function boot(){
  ]);
  if(authResult.timedOut||authResult.error){showNotice("Не удалось связаться с авторизацией. Проверьте подключение и обновите страницу.");return;}
  currentUser=authResult.data.session?.user;
+ if(currentUser)tcRegisterNativePushToken();
  if(currentUser){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initTcCalls,{once:true});else initTcCalls();}
  if(!currentUser){location.replace("login.html?next=platform");return;}
  const account=VERIFIED_TEAM.includes(currentUser.id)?"account.html":"account-user.html";
@@ -1959,6 +1995,7 @@ async function boot(){
  }));
  results.forEach((result,i)=>{if(result.status==="rejected")showNotice("Не удалось загрузить раздел «"+jobs[i][0]+"». Проверьте соединение.");});
  startPresence(profile);startMessengerRealtime();
+ if(tcPendingPushOpen)tcOpenChatFromPush();
  const directProfileId=new URLSearchParams(location.search).get("profile");
  const momentId=new URLSearchParams(location.search).get("moment");
  if(directProfileId){await openPersonProfile(directProfileId);}
@@ -2618,6 +2655,7 @@ $("chatForm").addEventListener("submit",async e=>{
   showNotice("Не удалось отправить сообщение: "+(error?.message||"нет ответа сервера"));
   return;
  }
+ tcNotifyMessagePush(sent);
  if(activeChatId===target){
   if(index>=0)chatMessagesCache[index]=sent;else chatMessagesCache.push(sent);
   const oldRow=box.querySelector('[data-message-row="'+pending.id+'"]');
@@ -2650,6 +2688,7 @@ async function sendChatAttachment(file,forcedType=null){
   const body=type==="audio"?"Голосовое сообщение":type==="image"?"Фотография":type==="video_note"?"Видеокружок":type==="video"?"Видео":"Файл";
   const {data:sent,error}=await db.from("tc_direct_messages").insert({sender_id:currentUser.id,receiver_id:target,body,message_type:type,attachment_path:path,attachment_name:file.name||"Файл",attachment_mime:mime,attachment_size:file.size}).select("id,sender_id,receiver_id,body,created_at,read_at,delivered_at,edited_at,deleted_at,reply_to_id,message_type,attachment_path,attachment_name,attachment_mime,attachment_size").single();
   if(error)throw new Error("Файл загружен, но сообщение не отправлено: "+error.message);
+  if(sent)tcNotifyMessagePush(sent);
   if(sent&&activeChatId===target)await appendRealtimeChatMessage(sent);
   else if(sent)await loadConversations({skipActiveThread:true});
  }catch(error){
@@ -2674,6 +2713,7 @@ $("tcStickerPicker").addEventListener("click",async e=>{
  const {data:sent,error}=await db.from("tc_direct_messages").insert(payload).select("id,sender_id,receiver_id,body,created_at,read_at,delivered_at,edited_at,deleted_at,reply_to_id,message_type,attachment_path,attachment_name,attachment_mime,attachment_size").single();
  button.disabled=false;
  if(error){showNotice("Не удалось отправить стикер: "+error.message);return;}
+ tcNotifyMessagePush(sent);
  closeEnnieStickerPicker();chatReplyingTo=null;$("chatReplyPreview").hidden=true;
  if(sent&&activeChatId===target)await appendRealtimeChatMessage(sent);else if(sent)await loadConversations({skipActiveThread:true});
 });
