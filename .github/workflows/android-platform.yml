@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - android-platform-app
+      - feature/platform-fcm-push-prep
     paths:
       - "android-app/**"
       - ".github/workflows/android-platform.yml"
