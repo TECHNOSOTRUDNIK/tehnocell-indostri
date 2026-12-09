@@ -1169,6 +1169,13 @@ input, textarea, [contenteditable="true"], [role="textbox"] {
  .typing-label{transition:none}
 }
 </style>
+<style id="ennie-message-emphasis">
+.message-text .ennie-formatted-heading{margin:13px 0 7px;font-size:14px;font-weight:800;line-height:1.45;color:#fff;letter-spacing:-.15px}
+.message-text .ennie-formatted-point{display:flex;align-items:flex-start;gap:8px;margin:9px 0;padding:10px 12px;border:1px solid #ffffff18;border-left:2px solid #f2f2f2;border-radius:10px;background:linear-gradient(100deg,#ffffff0b,#ffffff03);font-size:13px;line-height:1.65;color:#e8e8e8}
+.message-text .ennie-formatted-point>strong{flex:0 0 auto;color:#fff;font-weight:800}
+.message-text .ennie-formatted-line{min-height:1.4em;line-height:1.75}
+.message-text strong{color:#fff;font-weight:800}
+</style>
 </head>
 <body>
 
@@ -2120,10 +2127,52 @@ function renderEnnieRecipe(contentElement,rawText){
   if(parsed.visibleText){const intro=document.createElement("p");intro.className="ennie-recipe-subtitle";intro.textContent=parsed.visibleText.slice(0,500);root.append(intro);}
   root.append(hero,main);contentElement.replaceChildren(root);return true;
 }
+function renderEnnieFormattedText(container, rawText) {
+  const lines = String(rawText || "").replace(/\r/g, "").split("\n");
+  const addInline = (parent, value) => {
+    const parts = String(value).split(/(\*\*[^*]+\*\*)/g);
+    for (const part of parts) {
+      if (!part) continue;
+      if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+        const strong = document.createElement("strong");
+        strong.textContent = part.slice(2, -2);
+        parent.append(strong);
+      } else {
+        parent.append(document.createTextNode(part));
+      }
+    }
+  };
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) { container.append(document.createElement("br")); continue; }
+    const heading = line.match(/^#{1,3}\s+(.+)$/);
+    const point = line.match(/^(Пункт\s+\d+[.:]?|\d+[.)])\s*(.*)$/i);
+    if (heading || point) {
+      const row = document.createElement("div");
+      row.className = heading ? "ennie-formatted-heading" : "ennie-formatted-point";
+      const label = heading ? heading[1] : point[1];
+      const strong = document.createElement("strong");
+      strong.textContent = label;
+      row.append(strong);
+      if (point && point[2]) {
+        const rest = document.createElement("span");
+        rest.textContent = " " + point[2];
+        row.append(rest);
+      }
+      container.append(row);
+      continue;
+    }
+    const paragraph = document.createElement("div");
+    paragraph.className = "ennie-formatted-line";
+    addInline(paragraph, rawLine);
+    container.append(paragraph);
+  }
+}
+
 function renderEnnieVision(contentElement, rawText) {
   if(renderEnnieRecipe(contentElement,rawText))return;
   const parsed=extractEnnieVision(rawText);
-  if(!parsed.hasVision){contentElement.textContent=parsed.visibleText;return}
+  if(!parsed.hasVision){renderEnnieFormattedText(contentElement,parsed.visibleText);return}
   const data=parsed.data;
   if(!data){contentElement.textContent=parsed.visibleText||"Не удалось отобразить визуальный ответ. Попробуй повторить запрос.";return}
   const safe=(v,max=140)=>typeof v==="string"?v.slice(0,max):"";
@@ -2503,7 +2552,8 @@ console.log("ENNIE V11 interface initialized.");
 const SUPABASE_URL = "https://jvagiuiregvlrfooxdao.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_BIv_yX4jprXgeEpauZyjtA_lr0Weo8X";
 
-const CHAT_FUNCTION = "ennie-core-v10";
+const ENNIE_OWNER_ID = "1762dd53-22ee-4f97-a9e4-1914e7b7f2d4";
+const CHAT_FUNCTION = "ennie-core-owner";
 const IMAGE_BUCKET = "ennie-attachments";
 
 const supabaseClient = window.supabase.createClient(
@@ -2538,6 +2588,20 @@ async function initializeEnnie() {
     }
 
     currentUser = data.session.user;
+
+    if (currentUser.id !== ENNIE_OWNER_ID) {
+      currentUser = null;
+      $("#profileName").textContent = "ENNIE";
+      $("#profileStatus").textContent = "Доступ ограничен";
+      $("#settingsProfileName").textContent = "ENNIE";
+      $("#settingsProfileStatus").textContent = "Доступ только владельцу TEHNOCELL";
+      $("#settingsProfileId").textContent = "Доступ закрыт";
+      messageInput.disabled = true;
+      messageInput.placeholder = "ENNIE сейчас доступна только владельцу";
+      sendBtn.disabled = true;
+      showError("Сейчас ENNIE доступна только владельцу TEHNOCELL.");
+      return;
+    }
 
     const displayName =
       currentUser.user_metadata?.display_name ||
@@ -3087,6 +3151,11 @@ function renderEnnieWeatherCard(messageElement,data){
 
 async function sendMessage() {
   if (isSending) return;
+
+  if (currentUser && currentUser.id !== ENNIE_OWNER_ID) {
+    showError("Сейчас ENNIE доступна только владельцу TEHNOCELL.");
+    return;
+  }
 
   if (!currentUser) {
     showError("Войди в TEHNOCELL ID, чтобы общаться с ENNIE.");
