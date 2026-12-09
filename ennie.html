@@ -2554,7 +2554,6 @@ console.log("ENNIE V11 interface initialized.");
 const SUPABASE_URL = "https://jvagiuiregvlrfooxdao.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_BIv_yX4jprXgeEpauZyjtA_lr0Weo8X";
 
-const ENNIE_OWNER_ID = "1762dd53-22ee-4f97-a9e4-1914e7b7f2d4";
 const CHAT_FUNCTION = "ennie-core-owner-games";
 const IMAGE_BUCKET = "ennie-attachments";
 
@@ -2590,20 +2589,6 @@ async function initializeEnnie() {
     }
 
     currentUser = data.session.user;
-
-    if (currentUser.id !== ENNIE_OWNER_ID) {
-      currentUser = null;
-      $("#profileName").textContent = "ENNIE";
-      $("#profileStatus").textContent = "Доступ ограничен";
-      $("#settingsProfileName").textContent = "ENNIE";
-      $("#settingsProfileStatus").textContent = "Доступ только владельцу TEHNOCELL";
-      $("#settingsProfileId").textContent = "Доступ закрыт";
-      messageInput.disabled = true;
-      messageInput.placeholder = "ENNIE сейчас доступна только владельцу";
-      sendBtn.disabled = true;
-      showError("Сейчас ENNIE доступна только владельцу TEHNOCELL.");
-      return;
-    }
 
     const displayName =
       currentUser.user_metadata?.display_name ||
@@ -3153,11 +3138,6 @@ function renderEnnieWeatherCard(messageElement,data){
 
 async function sendMessage() {
   if (isSending) return;
-
-  if (currentUser && currentUser.id !== ENNIE_OWNER_ID) {
-    showError("Сейчас ENNIE доступна только владельцу TEHNOCELL.");
-    return;
-  }
 
   if (!currentUser) {
     showError("Войди в TEHNOCELL ID, чтобы общаться с ENNIE.");
