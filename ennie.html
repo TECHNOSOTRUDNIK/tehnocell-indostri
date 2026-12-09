@@ -3198,7 +3198,7 @@ async function sendMessage() {
   isSending = true;
   document.body.classList.add("ennie-thinking");
   sendBtn.disabled = true;
-  setTyping(true, "Подготавливаю запрос…");
+  setTyping(true);
 
   try {
     const imageData = await getImageForMessage();
@@ -3333,6 +3333,17 @@ async function sendMessage() {
 
     if (!answer) {
       throw new Error("ENNIE получила пустой ответ.");
+    }
+
+    const checkedSources = Array.isArray(result.sources)
+      ? result.sources.filter(source => source && typeof source.domain === "string" && /^https:\/\//i.test(source.url || "")).slice(0, 6)
+      : [];
+    if (checkedSources.length) {
+      const label = typingIndicator.querySelector(".typing-label");
+      const siteLine = typingIndicator.querySelector(".typing-sites");
+      if (label) label.textContent = "Нашла, что проверить — вот источники:";
+      if (siteLine) siteLine.textContent = checkedSources.map(source => source.domain).join("  ·  ");
+      await new Promise(resolve => setTimeout(resolve, 1100));
     }
 
     if (result.contextualized_message && savedUserMessage?.id) {
