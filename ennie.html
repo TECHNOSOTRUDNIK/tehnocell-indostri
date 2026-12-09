@@ -3169,7 +3169,7 @@ function renderEnnieWeatherCard(messageElement,data){
  const foot=document.createElement("div");foot.className="ennie-weather-foot";const source=document.createElement("span");source.className="ennie-weather-source";source.textContent=data.source||"Данные TEHNOCELL WEATHER";
  const link=document.createElement("a");link.className="ennie-weather-open";link.href="https://technosotrudnik.github.io/tehnocell-indostri/weather.html";link.target="_self";link.rel="noopener";link.textContent="Открыть Weather";
  foot.append(source,link);card.append(head,place,main,grid,hours,foot);
- const body=messageElement.querySelector(".message-body"),actions=body?.querySelector(".message-actions");if(actions)body.insertBefore(card,actions);else body?.append(card);
+ const body=messageElement.querySelector(".message-body"),actions=body?.querySelector(".message-actions");if(actions?.parentNode)actions.parentNode.insertBefore(card,actions);else body?.append(card);
 }
 
 function renderEnnieSources(messageElement, sources) {
@@ -3206,7 +3206,7 @@ function renderEnnieSources(messageElement, sources) {
   card.append(heading, list);
   const body = messageElement.querySelector(".message-body");
   const actions = body?.querySelector(".message-actions");
-  if (actions) body.insertBefore(card, actions);
+  if (actions?.parentNode) actions.parentNode.insertBefore(card, actions);
   else body?.append(card);
 }
 
