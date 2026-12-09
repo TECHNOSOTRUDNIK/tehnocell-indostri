@@ -1400,7 +1400,7 @@ input, textarea, [contenteditable="true"], [role="textbox"] {
 
       <div class="typing-indicator" id="typingIndicator" role="status" aria-live="polite" aria-label="ENNIE готовит ответ">
         <div class="typing-keys" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-        <span class="typing-label">ENNIE думает…</span>
+        <div class="typing-status"><span class="typing-label">Секундочку…</span><span class="typing-sites" aria-live="polite"></span></div>
         
       </div>
 
@@ -2247,7 +2247,21 @@ function extractEnnieWebsiteCode(raw){
   const cssMatch=source.match(/```css\s*\n([\s\S]*?)```/i);
   const jsMatch=source.match(/```(?:javascript|js)\s*\n([\s\S]*?)```/i);
   if(cssMatch&&!/<style[\s>]/i.test(html))html=html.replace(/<\/head>/i,"<style>\n"+cssMatch[1]+"\n</style>\n</head>");
-  if(jsMatch&&!/<script[\s>]/i.test(html))html=html.replace(/<\/body>/i,"<script>\n"+jsMatch[1]+"\n</scr"+"ipt>\n</body>");
+  if(jsMatch&&!/<script[\s>]/i.test(html))html=html.replace(/<\/body>/i,"<script>\n"+jsMatch[1]+"\n</scr"+"ipt>\n<style id="ennie-thinking-personality-v4">
+.typing-indicator{gap:13px!important;min-height:58px!important;padding:10px 12px!important;background:transparent!important}
+.typing-keys{width:29px;height:22px;flex-basis:29px}
+.typing-keys:before,.typing-keys:after{display:none!important}
+.typing-keys i{width:3px;height:7px;border-radius:3px;animation:enniePulseBars 1.05s ease-in-out infinite!important}
+.typing-keys i:nth-child(2){animation-delay:.13s!important}.typing-keys i:nth-child(3){animation-delay:.26s!important}.typing-keys i:nth-child(4){animation-delay:.39s!important}
+@keyframes enniePulseBars{0%,100%{height:6px;opacity:.35}50%{height:19px;opacity:1}}
+.typing-status{display:flex;flex-direction:column;gap:5px;min-width:0}
+.typing-label{display:block;color:var(--text,#eee)!important;font-size:12px!important;font-weight:550;letter-spacing:0!important;white-space:normal;animation:ennieStatusIn .28s ease both}
+.typing-sites{display:block;color:var(--muted,#858585);font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+.typing-sites:empty{display:none}
+@keyframes ennieStatusIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.typing-keys i{animation:none!important;height:10px;opacity:.8}.typing-label{animation:none}}
+</style>
+</body>");
   return html;
 }
 function renderEnnieWebsiteArtifact(contentElement,rawText){
@@ -2484,20 +2498,44 @@ function addMessage(role, text, imageUrl = null) {
    ИНДИКАТОР ПЕЧАТИ
 ========================================== */
 
-function setTyping(active, statusText = "ENNIE думает…") {
+const ENNIE_THINKING_LINES = [
+  "Секундочку…",
+  "Ещё немножечко, я разбираюсь.",
+  "Так-так, сейчас всё проверю.",
+  "Не торопи меня… я уже почти.",
+  "Собираю всё по кусочкам.",
+  "Хочу проверить, чтобы не наврать.",
+  "Уже близко. Дай мне ещё миг."
+];
+let ennieThinkingTimer = null;
+let ennieThinkingIndex = 0;
+function setTyping(active, statusText = "") {
   if (!typingIndicator) return;
   typingIndicator.style.display = active ? "flex" : "none";
-
   const label = typingIndicator.querySelector(".typing-label");
-  if (label && active) label.textContent = statusText;
-
-  if (active) {
-    requestAnimationFrame(() => {
-      if (typingIndicator.style.display !== "none") {
-        chatArea.scrollTop = chatArea.scrollHeight;
-      }
-    });
+  const sites = typingIndicator.querySelector(".typing-sites");
+  if (!active) {
+    if (ennieThinkingTimer) clearInterval(ennieThinkingTimer);
+    ennieThinkingTimer = null;
+    return;
   }
+  if (label) {
+    if (ennieThinkingTimer) clearInterval(ennieThinkingTimer);
+    if (statusText) {
+      label.textContent = statusText;
+    } else {
+      ennieThinkingIndex = 0;
+      label.textContent = ENNIE_THINKING_LINES[0];
+      ennieThinkingTimer = setInterval(() => {
+        ennieThinkingIndex = (ennieThinkingIndex + 1) % ENNIE_THINKING_LINES.length;
+        label.textContent = ENNIE_THINKING_LINES[ennieThinkingIndex];
+      }, 2400);
+    }
+  }
+  if (sites) sites.textContent = "";
+  requestAnimationFrame(() => {
+    if (typingIndicator.style.display !== "none") chatArea.scrollTop = chatArea.scrollHeight;
+  });
 }
 
 
