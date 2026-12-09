@@ -2247,21 +2247,7 @@ function extractEnnieWebsiteCode(raw){
   const cssMatch=source.match(/```css\s*\n([\s\S]*?)```/i);
   const jsMatch=source.match(/```(?:javascript|js)\s*\n([\s\S]*?)```/i);
   if(cssMatch&&!/<style[\s>]/i.test(html))html=html.replace(/<\/head>/i,"<style>\n"+cssMatch[1]+"\n</style>\n</head>");
-  if(jsMatch&&!/<script[\s>]/i.test(html))html=html.replace(/<\/body>/i,"<script>\n"+jsMatch[1]+"\n</scr"+"ipt>\n<style id="ennie-thinking-personality-v4">
-.typing-indicator{gap:13px!important;min-height:58px!important;padding:10px 12px!important;background:transparent!important}
-.typing-keys{width:29px;height:22px;flex-basis:29px}
-.typing-keys:before,.typing-keys:after{display:none!important}
-.typing-keys i{width:3px;height:7px;border-radius:3px;animation:enniePulseBars 1.05s ease-in-out infinite!important}
-.typing-keys i:nth-child(2){animation-delay:.13s!important}.typing-keys i:nth-child(3){animation-delay:.26s!important}.typing-keys i:nth-child(4){animation-delay:.39s!important}
-@keyframes enniePulseBars{0%,100%{height:6px;opacity:.35}50%{height:19px;opacity:1}}
-.typing-status{display:flex;flex-direction:column;gap:5px;min-width:0}
-.typing-label{display:block;color:var(--text,#eee)!important;font-size:12px!important;font-weight:550;letter-spacing:0!important;white-space:normal;animation:ennieStatusIn .28s ease both}
-.typing-sites{display:block;color:var(--muted,#858585);font-size:10px;line-height:1.45;overflow-wrap:anywhere}
-.typing-sites:empty{display:none}
-@keyframes ennieStatusIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
-@media(prefers-reduced-motion:reduce){.typing-keys i{animation:none!important;height:10px;opacity:.8}.typing-label{animation:none}}
-</style>
-</body>");
+  if(jsMatch&&!/<script[\s>]/i.test(html))html=html.replace(/<\/body>/i,"<script>\n"+jsMatch[1]+"\n</scr"+"ipt>\n</body>");
   return html;
 }
 function renderEnnieWebsiteArtifact(contentElement,rawText){
@@ -6548,6 +6534,20 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
 })();
 </script>
 
+<style id="ennie-thinking-personality-v4">
+.typing-indicator{gap:13px!important;min-height:58px!important;padding:10px 12px!important;background:transparent!important}
+.typing-keys{width:29px;height:22px;flex-basis:29px}
+.typing-keys:before,.typing-keys:after{display:none!important}
+.typing-keys i{width:3px;height:7px;border-radius:3px;animation:enniePulseBars 1.05s ease-in-out infinite!important}
+.typing-keys i:nth-child(2){animation-delay:.13s!important}.typing-keys i:nth-child(3){animation-delay:.26s!important}.typing-keys i:nth-child(4){animation-delay:.39s!important}
+@keyframes enniePulseBars{0%,100%{height:6px;opacity:.35}50%{height:19px;opacity:1}}
+.typing-status{display:flex;flex-direction:column;gap:5px;min-width:0}
+.typing-label{display:block;color:var(--text,#eee)!important;font-size:12px!important;font-weight:550;letter-spacing:0!important;white-space:normal;animation:ennieStatusIn .28s ease both}
+.typing-sites{display:block;color:var(--muted,#858585);font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+.typing-sites:empty{display:none}
+@keyframes ennieStatusIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.typing-keys i{animation:none!important;height:10px;opacity:.8}.typing-label{animation:none}}
+</style>
 </body>
 </html>
 \n/* ENNIE typing status label — restored */\n.typing-label{display:inline-flex;align-items:center;color:var(--muted,#929292);font-size:12px;font-weight:500;letter-spacing:.15px;line-height:1.3;white-space:nowrap;animation:ennieTypingLabel 1.8s ease-in-out infinite;}\n@keyframes ennieTypingLabel{0%,100%{opacity:.58}50%{opacity:1}}\n@media(prefers-reduced-motion:reduce){.typing-label{animation:none;opacity:1}}\n
