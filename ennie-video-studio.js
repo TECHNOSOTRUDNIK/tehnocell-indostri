@@ -375,7 +375,7 @@
       if(refs.length&&!referenceSheetCache){
         $id("evsStatus").textContent="Энни подготавливает референс…";
         const ready=await analyzeReference();
-        if(!ready){skipReference=true;console.warn("ENNIE STUDIO: reference extraction failed; continue without reference.");}
+        if(!ready)throw new Error("Не удалось прочитать видео-референс. Я не буду создавать монтаж без него — проверь файл и повтори попытку.");
       }
       const asksForStock=/найди|подбери|добавь.{0,18}(кадр|нарезк|футаж)|нарезк|b-roll|сток|футаж|дополн.{0,18}материал/i.test(userBrief);
       if(userBrief&&(!media.length||asksForStock))await searchStock();
