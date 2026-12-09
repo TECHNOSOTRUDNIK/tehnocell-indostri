@@ -2172,7 +2172,7 @@ function renderEnnieFormattedText(container, rawText) {
 function renderEnnieVision(contentElement, rawText) {
   if(renderEnnieRecipe(contentElement,rawText))return;
   const parsed=extractEnnieVision(rawText);
-  if(!parsed.hasVision){renderEnnieFormattedText(contentElement,parsed.visibleText);return}
+  if(!parsed.hasVision){const visibleText=parsed.visibleText.replace(/```(?:html|htm|xhtml)\\s*\\n[\\s\\S]*?```/gi,"").trim();renderEnnieFormattedText(contentElement,visibleText);return}
   const data=parsed.data;
   if(!data){contentElement.textContent=parsed.visibleText||"Не удалось отобразить визуальный ответ. Попробуй повторить запрос.";return}
   const safe=(v,max=140)=>typeof v==="string"?v.slice(0,max):"";
