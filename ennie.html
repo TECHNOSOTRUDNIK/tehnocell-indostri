@@ -2243,7 +2243,9 @@ function extractEnnieWebsiteCode(raw){
   return html;
 }
 function renderEnnieWebsiteArtifact(contentElement,rawText){
-  const html=extractEnnieWebsiteCode(rawText);if(!html)return;
+  const isGame=/<!--\\s*ENNIE_GAME\\s*-->/i.test(String(rawText||""));
+  let html=extractEnnieWebsiteCode(rawText);if(!html)return;
+  html=html.replace(/<!--\\s*ENNIE_GAME\\s*-->/ig,"").trim();
   if(contentElement.childNodes.length===1&&contentElement.firstChild.nodeType===Node.TEXT_NODE){
     contentElement.firstChild.textContent=contentElement.firstChild.textContent.replace(/```(?:html|htm|xhtml|css|javascript|js)\\s*\\n[\\s\\S]*?```/gi,"").trim();
   }
@@ -2254,8 +2256,8 @@ function renderEnnieWebsiteArtifact(contentElement,rawText){
   }
   const card=document.createElement("section");card.className="ennie-site-artifact";
   const head=document.createElement("div");head.className="ennie-site-artifact-head";
-  const label=document.createElement("div");const title=document.createElement("div");title.className="ennie-site-artifact-title";title.textContent="САЙТ ОТ ENNIE";
-  const sub=document.createElement("div");sub.className="ennie-site-artifact-sub";sub.textContent="Готовый HTML · полноэкранный предпросмотр";
+  const label=document.createElement("div");const title=document.createElement("div");title.className="ennie-site-artifact-title";title.textContent=isGame?"ИГРА ОТ ENNIE":"САЙТ ОТ ENNIE";
+  const sub=document.createElement("div");sub.className="ennie-site-artifact-sub";sub.textContent=isGame?"Готовая HTML-игра · запуск прямо здесь":"Готовый HTML · полноэкранный предпросмотр";
   label.append(title,sub);head.append(label);
   const actions=document.createElement("div");actions.className="ennie-site-artifact-actions";
   const preview=document.createElement("button");preview.className="primary";preview.type="button";preview.textContent="Открыть предпросмотр";
@@ -2263,12 +2265,12 @@ function renderEnnieWebsiteArtifact(contentElement,rawText){
   const share=document.createElement("button");share.type="button";share.textContent="Поделиться";
   const copyCode=document.createElement("button");copyCode.type="button";copyCode.textContent="Копировать код";
   const codeView=document.createElement("pre");codeView.className="ennie-site-artifact-code";codeView.hidden=true;codeView.textContent=html;
-  const note=document.createElement("div");note.className="ennie-site-artifact-note";note.setAttribute("role","status");note.textContent="Копируется только HTML-код сайта, без текста ответа ENNIE.";
+  const note=document.createElement("div");note.className="ennie-site-artifact-note";note.setAttribute("role","status");note.textContent="Копируется только HTML-код результата, без текста ответа ENNIE.";
   const overlay=document.createElement("div");overlay.className="ennie-site-preview-overlay";overlay.hidden=true;
   const bar=document.createElement("div");bar.className="ennie-site-preview-bar";
-  const barTitle=document.createElement("strong");barTitle.textContent="ПРЕДПРОСМОТР САЙТА";
+  const barTitle=document.createElement("strong");barTitle.textContent=isGame?"ЗАПУСК ИГРЫ":"ПРЕДПРОСМОТР САЙТА";
   const close=document.createElement("button");close.className="ennie-site-preview-close";close.type="button";close.textContent="Закрыть";
-  const frame=document.createElement("iframe");frame.className="ennie-site-preview-frame";frame.title="Полноэкранный предпросмотр сайта от ENNIE";frame.setAttribute("sandbox","allow-scripts allow-forms allow-modals");frame.setAttribute("referrerpolicy","no-referrer");
+  const frame=document.createElement("iframe");frame.className="ennie-site-preview-frame";frame.title=isGame?"Игровой экран ENNIE":"Полноэкранный предпросмотр сайта от ENNIE";frame.setAttribute("sandbox","allow-scripts allow-forms allow-modals");frame.setAttribute("referrerpolicy","no-referrer");
   bar.append(barTitle,close);overlay.append(bar,frame);document.body.append(overlay);
   const closePreview=()=>{overlay.hidden=true;document.body.style.overflow="";};
   close.addEventListener("click",closePreview);
@@ -2293,7 +2295,7 @@ function renderEnnieWebsiteArtifact(contentElement,rawText){
     try{
       const fileBlob=new Blob(["\\uFEFF",html],{type:"text/html;charset=utf-8"});
       const url=URL.createObjectURL(fileBlob);const a=document.createElement("a");
-      a.href=url;a.download="ennie-site.html";a.style.display="none";document.body.appendChild(a);a.click();a.remove();
+      a.href=url;a.download=isGame?"ennie-game.html":"ennie-site.html";a.style.display="none";document.body.appendChild(a);a.click();a.remove();
       setTimeout(()=>URL.revokeObjectURL(url),30000);
       note.textContent="Файл ennie-site.html подготовлен. Если загрузка не началась во встроенном окне, используй «Поделиться» или «Копировать код».";
     }catch(error){
@@ -2305,8 +2307,8 @@ function renderEnnieWebsiteArtifact(contentElement,rawText){
   share.addEventListener("click",async()=>{
     try{
       if(typeof File!=="undefined"&&navigator.share){
-        const file=new File([html],"ennie-site.html",{type:"text/html"});
-        if(!navigator.canShare||navigator.canShare({files:[file]})){await navigator.share({title:"Сайт от ENNIE",files:[file]});note.textContent="Меню отправки файла открыто." ;return;}
+        const file=new File([html],isGame?"ennie-game.html":"ennie-site.html",{type:"text/html"});
+        if(!navigator.canShare||navigator.canShare({files:[file]})){await navigator.share({title:isGame?"Игра от ENNIE":"Сайт от ENNIE",files:[file]});note.textContent="Меню отправки файла открыто." ;return;}
       }
       await copyHtml();
       note.textContent="На этом устройстве отправка HTML-файла не поддерживается. Код сайта скопирован — его можно отправить сообщением.";
@@ -2553,7 +2555,7 @@ const SUPABASE_URL = "https://jvagiuiregvlrfooxdao.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_BIv_yX4jprXgeEpauZyjtA_lr0Weo8X";
 
 const ENNIE_OWNER_ID = "1762dd53-22ee-4f97-a9e4-1914e7b7f2d4";
-const CHAT_FUNCTION = "ennie-core-owner";
+const CHAT_FUNCTION = "ennie-core-owner-games";
 const IMAGE_BUCKET = "ennie-attachments";
 
 const supabaseClient = window.supabase.createClient(
