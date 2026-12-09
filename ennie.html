@@ -2351,7 +2351,7 @@ function addMessage(role, text, imageUrl = null) {
   const visibleText = role === "assistant"
     ? getEnnieVisibleText(rawText)
     : rawText.split("[ENNIE_IMAGE_CONTEXT]")[0].replace(imageMatch?.[0] || "", "").trim();
-  if (role === "assistant") { renderEnnieVision(content, text); renderEnnieWebsiteArtifact(content, text); } else content.textContent = visibleText;
+  if (role === "assistant") { renderEnnieWebsiteArtifact(content, text); renderEnnieVision(content, text); } else content.textContent = visibleText;
 
   if (role === "assistant") body.append(author);
 
