@@ -138,7 +138,7 @@
       <div class="eve-layout">
         <section class="eve-card">
           <div class="eve-label">ПРЕДПРОСМОТР</div>
-          <div class="eve-preview"><canvas id="eveCanvas" width="1280" height="720"></canvas><div class="eve-preview-empty" id="eveEmpty">Добавь фото или видео — здесь появится предпросмотр</div></div><div class="eve-controls" style="margin-top:8px"><span class="eve-help">ФОРМАТ КАДРА</span><select id="eveRatio" class="eve-btn" style="margin-left:auto"><option value="auto">Авто</option><option value="landscape">16:9</option><option value="portrait">9:16</option><option value="square">1:1</option></select></div>
+          <div class="eve-preview"><canvas id="eveCanvas" width="1280" height="720"></canvas><div class="eve-preview-empty" id="eveEmpty">Добавь фото или видео — здесь появится предпросмотр</div></div><div class="eve-controls" style="margin-top:8px;flex-wrap:wrap"><span class="eve-help">ФОРМАТ</span><select id="eveRatio" class="eve-btn"><option value="auto">Авто</option><option value="landscape">16:9</option><option value="portrait">9:16</option><option value="square">1:1</option></select><span class="eve-help">КАЧЕСТВО</span><select id="eveQuality" class="eve-btn"><option value="1080">1080p</option><option value="720">720p · быстрее</option></select></div>
           <div class="eve-controls"><button class="eve-btn primary" id="evePlay">ВОСПРОИЗВЕСТИ</button><button class="eve-btn" id="eveStop">СТОП</button><span class="eve-time" id="eveClock">00:00 / 00:00</span></div>
           <div class="eve-scrub"><div class="eve-scrub-head"><span>ПОЗИЦИЯ В РОЛИКЕ</span><span id="eveSeekTime">00:00</span></div><input id="eveSeek" type="range" min="0" max="1000" step="1" value="0" aria-label="Позиция воспроизведения"></div>
           <div class="eve-progress" id="eveProgress"><i id="eveProgressBar"></i></div>
@@ -216,10 +216,10 @@
   }
 
   function fitCanvas(){
-    const ratio=$("eveRatio")?.value||"auto";const first=clips.find(c=>c.kind!=="audio");
+    const ratio=$("eveRatio")?.value||"auto",quality=$("eveQuality")?.value||"1080";const first=clips.find(c=>c.kind!=="audio");
     let portrait=false,square=false;
     if(ratio==="portrait")portrait=true;else if(ratio==="square")square=true;else if(ratio==="auto"&&first&&first.element&&first.element.videoWidth)portrait=first.element.videoHeight>first.element.videoWidth;else if(ratio==="auto"&&first&&first.element&&first.element.naturalWidth)portrait=first.element.naturalHeight>first.element.naturalWidth;
-    canvas.width=square?1080:(portrait?720:1280);canvas.height=square?1080:(portrait?1280:720);drawPlaceholder();
+    const dimensions=quality==="720"?{landscape:[1280,720],portrait:[720,1280],square:[720,720]}:{landscape:[1920,1080],portrait:[1080,1920],square:[1080,1080]};const size=square?dimensions.square:portrait?dimensions.portrait:dimensions.landscape;canvas.width=size[0];canvas.height=size[1];drawPlaceholder();
   }
   function drawPlaceholder(){ctx.fillStyle="#050505";ctx.fillRect(0,0,canvas.width,canvas.height)}
   function drawOverlayLayers(c,local,alpha=1){(c.layers||[]).forEach(layer=>{if(local<layer.start||local>layer.end)return;const fade=Math.min(1,(local-layer.start)/.12,(layer.end-local)/.12);ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,alpha*(layer.opacity??1)*Math.max(.12,fade)));ctx.translate(canvas.width/2+(Number(layer.x)||0)/100*canvas.width,canvas.height/2+(Number(layer.y)||0)/100*canvas.height);ctx.rotate((Number(layer.rotation)||0)*Math.PI/180);const sc=Math.max(.1,Math.min(4,Number(layer.scale)||1));ctx.scale(sc,sc);if(layer.type==="image"&&layer.element){const el=layer.element,w=el.naturalWidth||el.videoWidth||0,h=el.naturalHeight||el.videoHeight||0;if(w&&h){const fit=Math.min(canvas.width*.42/w,canvas.height*.42/h);ctx.drawImage(el,-w*fit/2,-h*fit/2,w*fit,h*fit)}}else if(layer.text){const size=Math.max(18,Number(layer.fontSize)||56)*canvas.width/1280;ctx.font="800 "+size+"px Inter,Arial,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineWidth=Math.max(2,size*.09);ctx.strokeStyle="rgba(0,0,0,.72)";ctx.strokeText(layer.text,0,0,canvas.width*.86);ctx.fillStyle=layer.color||"#fff";ctx.fillText(layer.text,0,0,canvas.width*.86)}ctx.restore()})}
@@ -298,6 +298,7 @@
       const item=getAssetElement(a);if(!item)return;
       clips.push({name:a.name,url:a.url,file:a.file,kind:item.kind,element:item.element,ready:item.ready,start:0,end:item.kind==="image"?3:0,stillDuration:3,speedFrom:1,speedTo:1,keyframes:[{time:0,...motionDefaults()}],color:{brightness:100,contrast:100,saturation:100,temperature:0,tint:0},effectIntensity:.65,layers:[],transition:"cut",effect:"none",caption:"",captionPosition:"bottom",source:a});
     });
+    (assets.refs||[]).forEach(ref=>{if(ref.file&&ref.type.startsWith("video/"))audioFiles.push({...ref,name:"Аудио из референса · "+ref.name,referenceAudio:true,role:"reference_audio"})});
     if(!clips.length){status("Добавь хотя бы одно фото или видео. Аудио само по себе не создаёт видеоряд.");return false}
     return true;
   }
@@ -317,7 +318,7 @@
   }
   function renderAudioOptions(){
     const sel=$("eveAudio");sel.innerHTML='<option value="">Без отдельной музыки</option>';
-    audioFiles.forEach((a,i)=>{const op=document.createElement("option");op.value=String(i);op.textContent=a.name;sel.append(op)});
+    audioFiles.forEach((a,i)=>{const op=document.createElement("option");op.value=String(i);op.textContent=a.referenceAudio?a.name+" (если в референсе есть звук)":a.name;sel.append(op)});
     sel.value=audioChoice;
   }
   function renderTrack(){
@@ -455,7 +456,8 @@
         dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
         await audioCtx.resume();
       }
-      recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000});
+      const targetBitrate=Math.max(3500000,Math.min(18000000,Math.round(canvas.width*canvas.height*30*.12)));
+      recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:targetBitrate});
       recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
       const stopped=new Promise((resolve,reject)=>{recorder.onstop=resolve;recorder.onerror=e=>reject(e.error||new Error("Ошибка записи"))});
       recorder.start(1000);
@@ -634,7 +636,7 @@
           if(audioFiles.length){
             const wanted=String(plan.musicFile||"").trim().toLowerCase();
             let chosen=audioFiles.findIndex(a=>a.name.toLowerCase()===wanted);
-            if(chosen<0)chosen=0;
+            if(chosen<0)chosen=audioFiles.findIndex(a=>a.referenceAudio);if(chosen<0)chosen=0;
             audioChoice=String(chosen);$("eveAudio").value=audioChoice;
             audioGain=Math.max(.1,Math.min(1,finite(plan.musicGain,.85)));audioOffset=Math.max(0,finite(plan.musicStart,0));
           }
@@ -663,7 +665,7 @@
       c.effect=fast?["glitch","zoom","flash","shake","rgb","velocity"][i%6]:(cinematic?"cinematic":"none");
       c.effectIntensity=fast?.72:.55;
     });
-    if(audioFiles.length){audioChoice="0";$("eveAudio").value="0"}
+    if(audioFiles.length){let preferred=audioFiles.findIndex(a=>a.referenceAudio);if(preferred<0)preferred=0;audioChoice=String(preferred);$("eveAudio").value=audioChoice}
     selected=0;renderTrack();renderInspector();fitCanvas();drawClip(clips[0],clips[0].start);updateSeek(0);
     const needsCharacter=/бертольд|персонаж|геро(?:й|я)/i.test(brief);
     status("Резервный монтаж выполнен: "+clips.length+" сцен · "+fmt(duration())+". "+(needsCharacter?"Внимание: AI не подтвердил кадры с нужным персонажем, поэтому отбор только Бертольда пока не гарантирован. ":"")+(draft.aspectRatio==="1:1"?"Формат 1:1 применён. ":"")+"AI-план не удалось применить полностью.");
@@ -675,7 +677,7 @@
   $("eveSeek").addEventListener("pointerup",()=>{seekDragging=false});
   $("eveSeek").addEventListener("input",e=>{const t=Number(e.target.value)/1000*duration();if(playing)stopPreview();seekGlobal(t)});
 
-  $("eveAudio").onchange=e=>{audioChoice=e.target.value};$("eveRatio").onchange=()=>{fitCanvas();if(active())drawClip(active(),active().kind==="video"?active().element.currentTime:active().start)};
+  $("eveAudio").onchange=e=>{audioChoice=e.target.value};$("eveRatio").onchange=()=>{fitCanvas();if(active())drawClip(active(),active().kind==="video"?active().element.currentTime:active().start)};$("eveQuality").onchange=()=>{fitCanvas();if(active())drawClip(active(),active().kind==="video"?active().element.currentTime:active().start)};
   window.ennieVideoEditor={open:()=>{if(buildTimeline()){root.classList.add("open");prepare()}},close:()=>{stopPreview();root.classList.remove("open")}};
   window.__ennieVideoEditorLoaded = true;
   } catch(error) {
