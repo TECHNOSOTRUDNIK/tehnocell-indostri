@@ -645,7 +645,7 @@
           return;
         }
       }
-      console.warn("ENNIE EDITOR: AI-план не совпал с именами файлов; включаю локальный монтаж.",scenePlan.map(x=>x.file||x.fileName||x.name||x.source));
+      console.warn("ENNIE EDITOR: AI-план не совпал с именами файлов.",scenePlan.map(x=>x.file||x.fileName||x.name||x.source));\n      if(draft.reference){status("Энни подготовила план, но не смогла сопоставить сцены с исходными файлами. Случайный монтаж не запускаю. Проверь названия файлов и повтори анализ.");return;}
     }
     const brief=String(draft.brief||"").toLowerCase();
     const editMode=/эдит|эффект|референс|под этот трек|под музыку|бертольд|переход/.test(brief);
