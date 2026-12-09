@@ -133,7 +133,7 @@
   document.body.appendChild(overlay);
 
   const $id=id=>document.getElementById(id);
-  const media=[], refs=[]; let selectedStyle="На усмотрение Энни"; let selectedFormat="На усмотрение Энни"; let referenceAnalysis=null; let referenceEditPlan=null; let referenceFramesCache=null; let referenceSheetCache=null;
+  const media=[], refs=[]; let selectedStyle="На усмотрение Энни"; let selectedFormat="На усмотрение Энни"; let referenceAnalysis=null; let referenceEditPlan=null; let referenceFramesCache=null; let referenceSheetCache=null; let referenceDuration=0;
   function detectAspectRatio(text){const s=String(text||"").toLowerCase();if(/(?:\b1\s*[:x×]\s*1\b|квадратн(?:ый|ое|ом)|квадратный формат)/i.test(s))return "1:1";if(/(?:\b9\s*[:x×]\s*16\b|вертикальн(?:ый|ое|ом))/i.test(s))return "9:16";if(/(?:\b16\s*[:x×]\s*9\b|горизонтальн(?:ый|ое|ом))/i.test(s))return "16:9";return "auto";}
   const open=()=>{overlay.classList.add("open");document.body.style.overflow="hidden"};
   const close=()=>{overlay.classList.remove("open");document.body.style.overflow=""};
@@ -183,7 +183,7 @@
     try{
       await waitFor(video,"loadedmetadata");
       if(!Number.isFinite(video.duration)||video.duration<=0)throw new Error("Не удалось определить длительность референса.");
-      const points=[0.08,0.28,0.5,0.72,0.92].map(p=>Math.min(Math.max(video.duration*p,0.1),Math.max(0.1,video.duration-0.1)));
+      referenceDuration=video.duration;\n      const points=Array.from({length:12},(_,i)=>Math.min(Math.max(video.duration*(0.04+i*0.083),0.05),Math.max(0.05,video.duration-0.05)));
       const frames=[];
       for(let i=0;i<points.length;i++){
         await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{cleanup();reject(new Error("Не удалось перейти к кадру референса."))},12000);const cleanup=()=>{clearTimeout(timer);video.removeEventListener("seeked",done);video.removeEventListener("error",fail)};const done=()=>{cleanup();resolve()};const fail=()=>{cleanup();reject(new Error("Ошибка чтения кадра референса."))};video.addEventListener("seeked",done,{once:true});video.addEventListener("error",fail,{once:true});video.currentTime=points[i]});
@@ -206,7 +206,7 @@
     const selected=refs[0];
     if(!selected?.file)throw new Error("Сначала загрузи видео-референс.");
     referenceFramesCache=referenceFramesCache||await extractReferenceFrames(selected.file);
-    const frames=referenceFramesCache,cellW=400,cellH=260,cols=3,rows=Math.ceil(frames.length/cols);
+    const frames=referenceFramesCache,cellW=320,cellH=220,cols=4,rows=Math.ceil(frames.length/cols);
     const canvas=document.createElement("canvas");canvas.width=cellW*cols;canvas.height=cellH*rows;
     const ctx=canvas.getContext("2d");if(!ctx)throw new Error("Не удалось подготовить кадры референса.");
     ctx.fillStyle="#080808";ctx.fillRect(0,0,canvas.width,canvas.height);
@@ -236,7 +236,7 @@
     $id("evsStatus").textContent="Энни подготавливает референс локально…";
     try{
       await makeReferenceContactSheet();
-      panel.textContent="РЕФЕРЕНС ПОДГОТОВЛЕН\n\nПять кадров извлечены локально. При создании эдита Энни за один AI-запрос одновременно изучит стиль референса и составит монтажный план по исходникам.";
+      panel.textContent="РЕФЕРЕНС ПОДГОТОВЛЕН\n\nДвенадцать кадров извлечены локально. При создании эдита Энни изучит последовательность референса и составит монтажный план по исходникам.";
       $id("evsStatus").textContent="Готово. Нажми «Создать видео» — анализ референса и режиссура выполнятся одним запросом.";
       return true;
     }catch(error){
@@ -321,10 +321,10 @@
         const video=document.createElement("video");video.preload="auto";video.muted=true;video.playsInline=true;if(asset.remote)video.crossOrigin="anonymous";video.src=asset.url;
         try{
           await waitFor(video,"loadedmetadata");if(!Number.isFinite(video.duration)||video.duration<=0)throw new Error("Не удалось прочитать видео "+asset.name);
-          const duration=video.duration,times=[.08,.36,.64,.92].map(p=>Math.min(Math.max(duration*p,.05),Math.max(.05,duration-.05))),frameW=(cellW-60)/4,frameH=250;
+          const duration=video.duration,times=[.06,.22,.38,.54,.70,.86].map(p=>Math.min(Math.max(duration*p,.05),Math.max(.05,duration-.05))),frameW=(cellW-48)/3,frameH=132;
           for(let j=0;j<times.length;j++){
             await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{cleanup();reject(new Error("Не удалось извлечь кадр "+asset.name))},10000);const cleanup=()=>{clearTimeout(timer);video.removeEventListener("seeked",done);video.removeEventListener("error",fail)};const done=()=>{cleanup();resolve()};const fail=()=>{cleanup();reject(new Error("Ошибка чтения "+asset.name))};video.addEventListener("seeked",done,{once:true});video.addEventListener("error",fail,{once:true});video.currentTime=times[j]});
-            const fx=x+12+j*(frameW+12);ctx.fillStyle="#111";ctx.fillRect(fx,y+42,frameW,frameH);drawFit(video,fx,y+42,frameW,frameH);ctx.fillStyle="#ddd";ctx.font="12px Arial";ctx.fillText(times[j].toFixed(1)+"с",fx,y+305,frameW);
+            const fx=x+12+(j%3)*(frameW+12),fy=y+42+Math.floor(j/3)*(frameH+18);ctx.fillStyle="#111";ctx.fillRect(fx,fy,frameW,frameH);drawFit(video,fx,fy,frameW,frameH);ctx.fillStyle="#ddd";ctx.font="12px Arial";ctx.fillText(times[j].toFixed(1)+"с",fx,fy+frameH+14,frameW);
           }
           observations.push({index:i+1,name:asset.name,type:"video",duration:Number(duration.toFixed(2)),sampledTimes:times.map(t=>Number(t.toFixed(2))),role:"editable_video_source"});
         }finally{video.removeAttribute("src");video.load()}
@@ -348,8 +348,8 @@
     try{
       if(refBlob)await uploadOne(refBlob,"reference");
       await uploadOne(sheet.blob,"sources");
-      const audioNames=media.filter(x=>x.type.startsWith("audio/")).map(x=>x.name);
-      const prompt="Ты — AI-режиссёр и монтажёр ENNIE. Выполни анализ и режиссуру за один проход. "+(refBlob?"ПЕРВОЕ изображение — контактный лист референса: пять кадров одного видео с временными метками. Изучи общий стиль, визуальную палитру, композицию, крупность планов, темп по последовательности кадров, типографику и повторяющиеся визуальные приёмы. Не утверждай, что слышишь музыку или точно видишь переходы: это стоп-кадры.":"Референс не предоставлен — создай самостоятельную концепцию по пожеланию пользователя.")+" "+(refBlob?"ВТОРОЕ изображение":"Изображение")+" — контактный лист исходников. Каждый блок подписан номером и точным именем файла. Видео представлены четырьмя кадрами из разных частей ролика; фотографии — целиком. Формат: "+selectedFormat+". Соотношение сторон: "+detectAspectRatio($id("evsBrief").value)+". Стиль: "+selectedStyle+". Пожелания пользователя: "+($id("evsBrief").value.trim()||"пользователь доверяет режиссёрское решение тебе")+". Аудиофайлы проекта: "+(audioNames.join(", ")||"нет")+". Исходники: "+JSON.stringify(sheet.observations)+". Файлы с role=character_reference — только визуальные ориентиры внешности: НЕ добавляй их в сцены. Сцены создавай только из фото и видео с ролью visual_source/editable_video_source. Если назван персонаж, используй референс внешности и выбирай только кадры, где его присутствие действительно подтверждается. Не выдумывай содержание между просмотренными кадрами. Можно вернуть несколько сцен из одного файла, но с непересекающимися осмысленными диапазонами. Отбирай разнообразные кадры и не используй все файлы автоматически. Для каждой сцены выбери подходящие trimStartRatio/trimEndRatio (0–1), длительность 0.5–12 сек, переход, конкретный эффект, интенсивность 0.15–1, скорость 0.25–3 и позицию титра. Если есть аудиофайл, выбери его по точному имени, укажи точку входа и громкость; если нет — оставь musicFile пустым и опиши музыкальное направление, не выдумывая трек. Эффекты должны соответствовать референсу и содержанию, не быть случайным набором. При быстром эдите используй осмысленные акценты; не ставь один эффект всем сценам. Верни ТОЛЬКО корректный JSON без markdown: {\"referenceAnalysis\":\"краткий фактический разбор стиля референса или пустая строка\",\"referenceEditPlan\":\"конкретные правила переноса стиля на новые материалы\",\"concept\":\"режиссёрская идея\",\"pace\":\"slow|medium|fast\",\"scenes\":[{\"file\":\"точное имя исходного файла\",\"order\":1,\"duration\":3,\"trimStartRatio\":0,\"trimEndRatio\":0.5,\"transition\":\"cut|fade|flash|zoom|glitch|wipe\",\"effect\":\"none|zoom|shake|flash|glitch|cinematic|velocity|blur|mono|warm|cold|contrast|soft|vhs|glow|rgb|motionblur\",\"effectIntensity\":0.7,\"speedFrom\":1,\"speedTo\":1.5,\"captionPosition\":\"center\",\"caption\":\"\"}],\"musicFile\":\"точное имя или пусто\",\"musicStart\":0,\"musicGain\":0.8,\"musicDirection\":\"музыкальное направление\",\"notes\":\"важные ограничения и решения\"}. Не добавляй несуществующие файлы. Если материал не позволяет подтвердить персонажа, не придумывай его.";
+      const referenceAudioName=refs[0]?.file?"Аудио из референса · "+refs[0].name:"";\n      const audioNames=[...media.filter(x=>x.type.startsWith("audio/")).map(x=>x.name),...(referenceAudioName?[referenceAudioName]:[])];
+      const prompt="Ты — AI-режиссёр и монтажёр ENNIE. Выполни анализ и режиссуру за один проход. "+(refBlob?"ПЕРВОЕ изображение — контактный лист референса: пять кадров одного видео с временными метками. Изучи общий стиль, визуальную палитру, композицию, крупность планов, темп по последовательности кадров, типографику и повторяющиеся визуальные приёмы. Не утверждай, что слышишь музыку или точно видишь переходы: это стоп-кадры.":"Референс не предоставлен — создай самостоятельную концепцию по пожеланию пользователя.")+" "+(refBlob?"ВТОРОЕ изображение":"Изображение")+" — контактный лист исходников. Каждый блок подписан номером и точным именем файла. Видео представлены шестью кадрами из разных частей ролика; фотографии — целиком. Формат: "+selectedFormat+". Соотношение сторон: "+detectAspectRatio($id("evsBrief").value)+". Стиль: "+selectedStyle+". Пожелания пользователя: "+($id("evsBrief").value.trim()||"пользователь доверяет режиссёрское решение тебе")+". Аудиофайлы проекта: "+(audioNames.join(", ")||"нет")+". Длительность референса: "+(referenceDuration?referenceDuration.toFixed(2)+" сек.":"не определена")+". Временные отметки кадров референса: "+JSON.stringify((referenceFramesCache||[]).map(f=>Number(f.time.toFixed(2))))+". Исходники: "+JSON.stringify(sheet.observations)+". Файлы с role=character_reference — только визуальные ориентиры внешности: НЕ добавляй их в сцены. Сцены создавай только из фото и видео с ролью visual_source/editable_video_source. Если назван персонаж, используй референс внешности и выбирай только кадры, где его присутствие действительно подтверждается. Не выдумывай содержание между просмотренными кадрами. Можно вернуть несколько сцен из одного файла, но с непересекающимися осмысленными диапазонами. Отбирай разнообразные кадры и не используй все файлы автоматически. Для каждой сцены выбери подходящие trimStartRatio/trimEndRatio (0–1), длительность 0.5–12 сек, переход, конкретный эффект, интенсивность 0.15–1, скорость 0.25–3 и позицию титра. Если есть аудиофайл, выбери его по точному имени, укажи точку входа и громкость. Аудио из референса доступно как отдельная дорожка с именем «"+referenceAudioName+"». Если пользователь просит повторить референс или сохранить ту же музыку, обязательно выбери именно эту дорожку в musicFile. Если референсного звука нет и отдельной музыки нет — оставь musicFile пустым. Эффекты должны соответствовать референсу и содержанию, не быть случайным набором. При быстром эдите используй осмысленные акценты; не ставь один эффект всем сценам. Верни ТОЛЬКО корректный JSON без markdown: {\"referenceAnalysis\":\"краткий фактический разбор стиля референса или пустая строка\",\"referenceEditPlan\":\"конкретные правила переноса стиля на новые материалы\",\"concept\":\"режиссёрская идея\",\"pace\":\"slow|medium|fast\",\"scenes\":[{\"file\":\"точное имя исходного файла\",\"order\":1,\"duration\":3,\"trimStartRatio\":0,\"trimEndRatio\":0.5,\"transition\":\"cut|fade|flash|zoom|glitch|wipe\",\"effect\":\"none|zoom|shake|flash|glitch|cinematic|velocity|blur|mono|warm|cold|contrast|soft|vhs|glow|rgb|motionblur\",\"effectIntensity\":0.7,\"speedFrom\":1,\"speedTo\":1.5,\"captionPosition\":\"center\",\"caption\":\"\"}],\"musicFile\":\"точное имя или пусто\",\"musicStart\":0,\"musicGain\":0.8,\"musicDirection\":\"музыкальное направление\",\"notes\":\"важные ограничения и решения\"}. Не добавляй несуществующие файлы. Если материал не позволяет подтвердить персонажа, не придумывай его.";
       const {data,error}=await supabaseClient.functions.invoke("ennie-autoedit",{body:{paths,caption:prompt}});
       if(error)throw error;
       if(!data?.success||!data?.analysis)throw new Error(data?.message||"Режиссёр не вернул монтажный план.");
@@ -384,7 +384,7 @@
         aiDirectorPlan=await askDirector(skipReference);
       }catch(directorError){
         console.error("ENNIE AI DIRECTOR FAILED — LOCAL FALLBACK:",directorError);
-        aiDirectorPlan={scenes:[],referenceAnalysis:"",referenceEditPlan:"",concept:"Локальный автомонтаж"};
+        if(refs.length)throw new Error("Не удалось выполнить AI-анализ референса. Я не буду подменять твой запрос случайным автомонтажом. Проверь подключение AI и повтори попытку. Подробности: "+(directorError?.message||"неизвестная ошибка"));\n        aiDirectorPlan={scenes:[],referenceAnalysis:"",referenceEditPlan:"",concept:"Локальный автомонтаж"};
         $id("evsStatus").textContent="AI-режиссёр временно недоступен. Собираю рабочий черновой монтаж прямо на устройстве…";
       }
       const project={createdAt:new Date().toISOString(),format:selectedFormat,style:selectedStyle,brief:$id("evsBrief").value.trim(),aspectRatio:detectAspectRatio($id("evsBrief").value),media:media.map(x=>({name:x.name,size:x.size,type:x.type,role:x.role||"visual_source"})),reference:refs[0]?{name:refs[0].name,size:refs[0].size}:null,referenceAnalysis:aiDirectorPlan.referenceAnalysis||"",referenceEditPlan:aiDirectorPlan.referenceEditPlan||"",aiDirectorPlan};
@@ -398,7 +398,7 @@
       if(!editorReady){
         await new Promise((resolve,reject)=>{
           const script=document.createElement("script");
-          script.src="ennie-video-editor.js?v=29&retry="+Date.now();
+          script.src="ennie-video-editor.js?v=30&retry="+Date.now();
           script.onload=()=>resolve();script.onerror=()=>reject(new Error("Не удалось загрузить файл монтажной мастерской."));
           document.body.appendChild(script);
         });
