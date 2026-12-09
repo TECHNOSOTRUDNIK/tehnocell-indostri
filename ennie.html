@@ -1176,6 +1176,17 @@ input, textarea, [contenteditable="true"], [role="textbox"] {
 .message-text .ennie-formatted-line{min-height:1.4em;line-height:1.75}
 .message-text strong{color:#fff;font-weight:800}
 </style>
+<style id="ennie-verified-sources">
+.ennie-sources-card{margin:13px 0 4px;padding:12px 13px;border:1px solid rgba(255,255,255,.11);border-radius:14px;background:rgba(255,255,255,.035)}
+.ennie-sources-heading{margin-bottom:9px;color:var(--muted,#888);font-size:9px;font-weight:700;letter-spacing:1.15px}
+.ennie-sources-list{display:flex;flex-wrap:wrap;gap:7px}
+.ennie-source-link{display:inline-flex;align-items:center;min-height:29px;padding:0 10px;border:1px solid rgba(255,255,255,.13);border-radius:9px;background:rgba(255,255,255,.045);color:var(--text,#eee);font-size:10px;text-decoration:none;transition:background .18s,border-color .18s}
+.ennie-source-link:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.28)}
+body.light-theme .ennie-sources-card{border-color:rgba(0,0,0,.12);background:rgba(0,0,0,.025)}
+body.light-theme .ennie-source-link{border-color:rgba(0,0,0,.13);background:rgba(0,0,0,.025)}
+@media(prefers-reduced-motion:reduce){.ennie-source-link{transition:none}}
+</style>
+
 </head>
 <body>
 
@@ -2484,18 +2495,35 @@ function addMessage(role, text, imageUrl = null) {
    ИНДИКАТОР ПЕЧАТИ
 ========================================== */
 
+let typingRotationTimer = null;
+
 function setTyping(active, statusText = "ENNIE думает…") {
   if (!typingIndicator) return;
   typingIndicator.style.display = active ? "flex" : "none";
-
+  if (typingRotationTimer) {
+    clearInterval(typingRotationTimer);
+    typingRotationTimer = null;
+  }
   const label = typingIndicator.querySelector(".typing-label");
-  if (label && active) label.textContent = statusText;
-
+  if (label && active) {
+    label.textContent = statusText;
+    if (statusText === "Обрабатываю запрос…") {
+      const phrases = ["Секундочку…", "Ещё немножечко…", "Я уже разбираюсь…", "Почти закончила…"];
+      let phraseIndex = 0;
+      typingRotationTimer = window.setInterval(() => {
+        if (!label.isConnected || typingIndicator.style.display === "none") {
+          clearInterval(typingRotationTimer);
+          typingRotationTimer = null;
+          return;
+        }
+        label.textContent = phrases[phraseIndex % phrases.length];
+        phraseIndex++;
+      }, 2800);
+    }
+  }
   if (active) {
     requestAnimationFrame(() => {
-      if (typingIndicator.style.display !== "none") {
-        chatArea.scrollTop = chatArea.scrollHeight;
-      }
+      if (typingIndicator.style.display !== "none") chatArea.scrollTop = chatArea.scrollHeight;
     });
   }
 }
@@ -3144,6 +3172,44 @@ function renderEnnieWeatherCard(messageElement,data){
  const body=messageElement.querySelector(".message-body"),actions=body?.querySelector(".message-actions");if(actions)body.insertBefore(card,actions);else body?.append(card);
 }
 
+function renderEnnieSources(messageElement, sources) {
+  if (!messageElement || !Array.isArray(sources) || !sources.length) return;
+  const unique = new Map();
+  for (const item of sources) {
+    try {
+      const url = new URL(String(item?.url || ""));
+      if (url.protocol !== "https:") continue;
+      const domain = url.hostname.replace(/^www\./i, "");
+      if (!domain || unique.has(domain)) continue;
+      unique.set(domain, { url: url.href, domain, title: String(item?.title || domain).slice(0, 120) });
+    } catch (_) {}
+    if (unique.size >= 5) break;
+  }
+  if (!unique.size) return;
+  const card = document.createElement("section");
+  card.className = "ennie-sources-card";
+  const heading = document.createElement("div");
+  heading.className = "ennie-sources-heading";
+  heading.textContent = "ИСТОЧНИКИ, КОТОРЫЕ Я ПРОВЕРИЛА";
+  const list = document.createElement("div");
+  list.className = "ennie-sources-list";
+  for (const source of unique.values()) {
+    const link = document.createElement("a");
+    link.className = "ennie-source-link";
+    link.href = source.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.title = source.title;
+    link.textContent = source.domain;
+    list.appendChild(link);
+  }
+  card.append(heading, list);
+  const body = messageElement.querySelector(".message-body");
+  const actions = body?.querySelector(".message-actions");
+  if (actions) body.insertBefore(card, actions);
+  else body?.append(card);
+}
+
 async function sendMessage() {
   if (isSending) return;
 
@@ -3319,6 +3385,7 @@ async function sendMessage() {
 
     const assistantMessageElement = addMessage("assistant", answer);
     if(weatherContext?.available)renderEnnieWeatherCard(assistantMessageElement,weatherContext);
+    renderEnnieSources(assistantMessageElement, result.sources);
 
     // Озвучивание стартует сразу; кнопки под сообщением управляют тем же полным чтением.
     if (voiceEnabled) {
