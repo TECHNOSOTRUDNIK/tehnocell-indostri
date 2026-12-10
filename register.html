@@ -20,8 +20,8 @@ h1{font-size:clamp(27px,7vw,35px);line-height:1.08;letter-spacing:-1.1px;margin:
 .progress{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.bar{height:3px;border-radius:8px;background:#333}.bar.on{background:#eee;box-shadow:0 0 12px #fff4}
 .stages{display:flex;justify-content:space-between;color:#666;font-size:8px;letter-spacing:.8px;margin:9px 0 24px}
 .field{margin-bottom:15px}label{display:flex;justify-content:space-between;color:#bbb;font-size:9px;letter-spacing:1.1px;font-weight:800;margin:0 2px 8px}
-input{width:100%;height:54px;border:1px solid #303030;border-radius:15px;background:#0b0b0b;color:#fff;padding:0 15px;font-size:14px;outline:none;transition:.2s}
-input::placeholder{color:#555}input:focus{border-color:#aaa;background:#111;box-shadow:0 0 0 3px #ffffff0c}
+input,select{width:100%;height:54px;border:1px solid #303030;border-radius:15px;background:#0b0b0b;color:#fff;padding:0 15px;font-size:14px;outline:none;transition:.2s}
+input::placeholder{color:#555}input:focus,select:focus{border-color:#aaa;background:#111;box-shadow:0 0 0 3px #ffffff0c}select{appearance:none;border:1px solid #303030;border-radius:15px;background:#0b0b0b;color:#fff;padding:0 15px;font-size:14px;outline:none}
 .wrap{position:relative}.wrap input{padding-right:85px}.peek{position:absolute;right:9px;top:50%;transform:translateY(-50%);background:none;border:0;color:#aaa;font-size:9px;letter-spacing:.7px;font-weight:800;padding:10px}
 .strength{height:3px;background:#292929;border-radius:4px;margin:8px 2px 0;overflow:hidden}.strength span{display:block;height:100%;width:0;background:#eee;transition:width .25s}.hint{font-size:10px;color:#666;margin:7px 2px 0}
 .primary{height:56px;width:100%;border:0;border-radius:16px;background:linear-gradient(110deg,#fff,#d2d2d2);color:#080808;font-size:13px;font-weight:900;cursor:pointer;margin-top:5px;box-shadow:0 10px 30px #fff1;transition:transform .2s,opacity .2s}.primary:active{transform:scale(.985)}.primary:disabled{opacity:.55}
@@ -46,6 +46,7 @@ input::placeholder{color:#555}input:focus{border-color:#aaa;background:#111;box-
 <div class="field"><label for="email">ЭЛЕКТРОННАЯ ПОЧТА <span>02</span></label><input id="email" type="email" autocomplete="email" inputmode="email" placeholder="name@example.com" required></div>
 <div class="field"><label for="password">ПАРОЛЬ <span>03</span></label><div class="wrap"><input id="password" type="password" autocomplete="new-password" placeholder="Не менее 6 символов" required><button class="peek" type="button" data-target="password">ПОКАЗАТЬ</button></div><div class="strength"><span id="strengthBar"></span></div><div class="hint" id="strengthHint">Придумай пароль, который сложно угадать.</div></div>
 <div class="field"><label for="confirmPassword">ПОВТОРИ ПАРОЛЬ <span>04</span></label><div class="wrap"><input id="confirmPassword" type="password" autocomplete="new-password" placeholder="Введи пароль ещё раз" required><button class="peek" type="button" data-target="confirmPassword">ПОКАЗАТЬ</button></div></div>
+<div class="field"><label for="preferredPronouns">КАК К ТЕБЕ ОБРАЩАТЬСЯ <span>05</span></label><select id="preferredPronouns" required><option value="masculine">В мужском роде</option><option value="feminine">В женском роде</option><option value="neutral">Нейтрально, без указания рода</option><option value="unspecified" selected>Предпочитаю не указывать</option></select><div class="hint">ENNIE будет учитывать этот выбор в обращениях. Его можно будет изменить в настройках.</div></div>
 <button class="primary" id="registerButton" type="submit">Создать TEHNOCELL ID&nbsp; ↗</button>
 <div class="status" id="message" role="status" aria-live="polite"></div><button class="resend" id="resendButton" type="button">Отправить письмо повторно</button>
 </form>
@@ -59,13 +60,13 @@ document.querySelectorAll(".peek").forEach(b=>b.onclick=()=>{const el=document.g
 const pass=document.getElementById("password"),meter=document.getElementById("strengthBar"),hint=document.getElementById("strengthHint");
 pass.oninput=()=>{let s=0,v=pass.value;if(v.length>=6)s++;if(v.length>=10)s++;if(/[A-ZА-Я]/.test(v)&&/[a-zа-я]/.test(v))s++;if(/[0-9]/.test(v)&&/[^A-Za-zА-Яа-я0-9]/.test(v))s++;meter.style.width=s*25+"%";hint.textContent=!v?"Придумай пароль, который сложно угадать.":s<2?"Слабый пароль":s<3?"Неплохой пароль":"Хороший пароль"};
 function notice(t,err=false){msg.textContent=t;msg.className="status show"+(err?" error":"")}
-form.onsubmit=async e=>{e.preventDefault();resend.classList.remove("show");const name=document.getElementById("name").value.trim(),email=emailEl.value.trim(),password=pass.value,confirm=document.getElementById("confirmPassword").value;
+form.onsubmit=async e=>{e.preventDefault();resend.classList.remove("show");const name=document.getElementById("name").value.trim(),email=emailEl.value.trim(),password=pass.value,confirm=document.getElementById("confirmPassword").value,preferredPronouns=document.getElementById("preferredPronouns").value;
 if(name.length<2)return notice("Укажи имя длиной не менее двух символов.",true);
 if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return notice("Проверь адрес электронной почты.",true);
 if(password.length<6)return notice("Пароль должен содержать не менее 6 символов.",true);
 if(password!==confirm)return notice("Пароли не совпадают. Проверь оба поля.",true);
 btn.disabled=true;btn.textContent="Создаём защищённый аккаунт…";
-try{const {data,error}=await db.auth.signUp({email,password,options:{data:{display_name:name},emailRedirectTo:"https://technosotrudnik.github.io/tehnocell-indostri/platform.html"}});if(error)throw error;pendingEmail=email;
+try{const {data,error}=await db.auth.signUp({email,password,options:{data:{display_name:name,preferred_pronouns:preferredPronouns},emailRedirectTo:"https://technosotrudnik.github.io/tehnocell-indostri/platform.html"}});if(error)throw error;pendingEmail=email;
 if(data.session){document.querySelectorAll(".bar").forEach(x=>x.classList.add("on"));notice("TEHNOCELL ID создан. Открываем личный кабинет…");setTimeout(()=>location.replace("platform.html"),1000)}
 else{document.querySelectorAll(".bar")[1].classList.add("on");notice("Письмо для подтверждения отправлено на "+email+". Открой его и перейди по ссылке, чтобы активировать аккаунт.");resend.classList.add("show");btn.textContent="Письмо отправлено"}
 }catch(err){const raw=String(err?.message||"");notice(/already registered|already exists|user already/i.test(raw)?"Аккаунт с этой почтой уже существует. Попробуй войти.":raw||"Не удалось создать аккаунт. Попробуй ещё раз.",true);btn.disabled=false;btn.textContent="Создать TEHNOCELL ID ↗"}};
