@@ -5367,10 +5367,17 @@ async function speakText(text, messageElement = null, force = false) {
           if (voiceAbortController === controller) voiceAbortController = null;
           if (token !== voiceRunToken) return { blob: null, error: null };
           if (response.status === 401 && attempt === 0) {
-            // Старый access token мог остаться в памяти после отзыва сессии.
-            // Обновляем его и повторяем этот фрагмент ровно один раз.
-            await refreshVoiceSession();
-            continue;
+            // Обновляем токен только один раз. Если сервер уже удалил сессию,
+            // прекращаем очередь вместо повторных запросов со старым токеном.
+            try {
+              await refreshVoiceSession();
+              continue;
+            } catch (refreshError) {
+              const expired = new Error("Сессия TEHNOCELL ID больше не действительна. Войди в аккаунт снова.");
+              expired.code = "ENNIE_SESSION_EXPIRED";
+              expired.cause = refreshError;
+              throw expired;
+            }
           }
           if (!response.ok) {
             let message = "Голосовой сервер вернул ошибку " + response.status;
@@ -5434,8 +5441,12 @@ async function speakText(text, messageElement = null, force = false) {
   } catch (error) {
     if (token !== voiceRunToken || error?.name === "AbortError") return;
     console.error("ENNIE voice pipeline error:", error);
-    if (/Сессия TEHNOCELL ID истекла/i.test(String(error?.message || ""))) {
-      showToast("Сессия завершилась. Войди в TEHNOCELL ID, чтобы вернуть голос ENNIE.", "error");
+    if (error?.code === "ENNIE_SESSION_EXPIRED") {
+      // Локально убираем уже недействительную сессию, чтобы интерфейс
+      // не продолжал отправлять голосовые запросы с тем же токеном.
+      try { await supabaseClient.auth.signOut({ scope: "local" }); } catch (_) {}
+      showToast("Сессия TEHNOCELL ID завершилась. Войди снова — и голос ENNIE восстановится.", "error");
+      return;
     }
     try {
       await speakWithBrowser(cleanText, token);
