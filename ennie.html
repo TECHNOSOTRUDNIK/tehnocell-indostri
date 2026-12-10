@@ -2408,9 +2408,10 @@ function addMessage(role, text, imageUrl = null) {
 
   body.append(content);
 
-  // Тестовый режим: 5% на один стикер для ответа ENNIE.
+  // ВРЕМЕННЫЙ ТЕСТ: 100% — один стикер на каждый текстовый ответ ENNIE.
+  // После проверки вернуть вероятность на 5%.
   // В атласе 3×3 — выбирается только одна ячейка, не весь лист.
-  if (role === "assistant" && visibleText && Math.random() < 0.05) {
+  if (role === "assistant" && visibleText && Math.random() < 1) {
     const stickerIndex = Math.floor(Math.random() * 9);
     const sticker = document.createElement("div");
     sticker.className = "ennie-reaction-sticker";
