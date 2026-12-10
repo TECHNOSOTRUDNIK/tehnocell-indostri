@@ -5346,7 +5346,7 @@ async function speakText(text, messageElement = null, force = false) {
 
     // Генерируем следующий фрагмент, пока текущий звучит: пауза между частями
     // теперь зависит только от остатка генерации, а не от полного запроса.
-    const chunks = splitVoiceText(cleanText, 360);
+    const chunks = splitVoiceText(cleanText, 1200);
     const requestChunkAudio = async (chunkIndex) => {
       let lastError = null;
       for (let attempt = 0; attempt < 2; attempt++) {
@@ -5366,18 +5366,21 @@ async function speakText(text, messageElement = null, force = false) {
           });
           if (voiceAbortController === controller) voiceAbortController = null;
           if (token !== voiceRunToken) return { blob: null, error: null };
-          if (response.status === 401 && attempt === 0) {
-            // Обновляем токен только один раз. Если сервер уже удалил сессию,
-            // прекращаем очередь вместо повторных запросов со старым токеном.
-            try {
-              await refreshVoiceSession();
-              continue;
-            } catch (refreshError) {
-              const expired = new Error("Сессия TEHNOCELL ID больше не действительна. Войди в аккаунт снова.");
-              expired.code = "ENNIE_SESSION_EXPIRED";
-              expired.cause = refreshError;
-              throw expired;
+          if (response.status === 401) {
+            if (attempt === 0) {
+              try {
+                await refreshVoiceSession();
+                continue;
+              } catch (refreshError) {
+                const expired = new Error("Сессия TEHNOCELL ID больше не действительна. Войди в аккаунт снова.");
+                expired.code = "ENNIE_SESSION_EXPIRED";
+                expired.cause = refreshError;
+                throw expired;
+              }
             }
+            const expired = new Error("Сервер отклонил обновлённую сессию TEHNOCELL ID.");
+            expired.code = "ENNIE_SESSION_EXPIRED";
+            throw expired;
           }
           if (!response.ok) {
             let message = "Голосовой сервер вернул ошибку " + response.status;
@@ -5385,7 +5388,9 @@ async function speakText(text, messageElement = null, force = false) {
               const details = await response.json();
               if (details.error) message = details.error;
             } catch (_) {}
-            throw new Error(message);
+            const requestError = new Error(message);
+            requestError.status = response.status;
+            throw requestError;
           }
           const blob = await response.blob();
           if (!blob.size) throw new Error("Голосовой сервер вернул пустое аудио.");
@@ -5393,14 +5398,22 @@ async function speakText(text, messageElement = null, force = false) {
         } catch (error) {
           if (voiceAbortController) voiceAbortController = null;
           if (token !== voiceRunToken || error?.name === "AbortError") return { blob: null, error };
+          // Ошибка авторизации должна выйти из очереди сразу:
+          // повтор старого токена создавал десятки бесполезных POST-запросов.
+          if (error?.code === "ENNIE_SESSION_EXPIRED") throw error;
           lastError = error;
-          if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 250));
+          if (attempt === 0 && (!error?.status || error.status >= 500)) {
+            await new Promise(resolve => setTimeout(resolve, 350));
+          } else {
+            break;
+          }
         }
       }
       return { blob: null, error: lastError };
     };
 
-    let audioPromise = chunks.length ? requestChunkAudio(0) : null;
+    let audioPromise = chunks.length ? requestChunkAudio(0).catch(error => ({ blob: null, error })) : null;
+    let fallbackToastShown = false;
     for (let index = 0; index < chunks.length; index++) {
       if (token !== voiceRunToken) return;
       if (!(await waitForVoiceResume(token))) return;
@@ -5411,7 +5424,7 @@ async function speakText(text, messageElement = null, force = false) {
       // Запускаем синтез следующей части сразу после получения текущей.
       // Пока ENNIE произносит эту часть, сервер уже готовит следующую.
       audioPromise = index + 1 < chunks.length
-        ? requestChunkAudio(index + 1)
+        ? requestChunkAudio(index + 1).catch(error => ({ blob: null, error }))
         : null;
 
       let played = false;
@@ -5428,13 +5441,20 @@ async function speakText(text, messageElement = null, force = false) {
 
       // Если генерация или воспроизведение части не удались — озвучиваем её
       // системным голосом и не прерываем остальные части ответа.
+      if (audioResult?.error?.code === "ENNIE_SESSION_EXPIRED") {
+        throw audioResult.error;
+      }
+
       if (!played) {
         console.warn("ENNIE voice chunk fallback:", audioResult?.error);
         try {
           await speakWithBrowser(chunks[index], token);
         } catch (fallbackError) {
           console.error("ENNIE voice chunk failed:", fallbackError);
-          if (token === voiceRunToken) showToast("Не удалось озвучить один фрагмент. Остальная очередь продолжится.", "error");
+          if (token === voiceRunToken && !fallbackToastShown) {
+            fallbackToastShown = true;
+            showToast("Не удалось озвучить голосом ENNIE. Проверь подключение и настройки голоса.", "error");
+          }
         }
       }
     }
