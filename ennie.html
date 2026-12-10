@@ -2456,7 +2456,7 @@ function pickEnnieStickerIndex(messageText) {
 }
 
 let ennieCornerStickerTimer = null;
-function showEnnieCornerSticker(messageText) {
+function showEnnieCornerSticker(messageText, messageElement) {
   const stickerIndex = pickEnnieStickerIndex(messageText);
   const sticker = document.createElement("div");
   sticker.className = "ennie-corner-sticker";
@@ -2465,19 +2465,11 @@ function showEnnieCornerSticker(messageText) {
   sticker.style.backgroundPosition =
     (stickerIndex % 3) * 50 + "% " + Math.floor(stickerIndex / 3) * 50 + "%";
 
-  const composer = document.querySelector(".composer-area");
-  const viewportHeight = window.visualViewport?.height || window.innerHeight;
-  const composerRect = composer?.getBoundingClientRect();
-  // Нижний край стикера совмещаем с нижним краем строки ввода,
-  // чтобы он выглядывал рядом с ней, а не зависал высоко над полем.
-  const bottomOffset = composerRect
-    ? Math.max(6, viewportHeight - composerRect.bottom)
-    : 96;
-  sticker.style.bottom = bottomOffset + "px";
-
+  const messageBody = messageElement?.querySelector(".message-body");
+  if (!messageBody) return;
   document.querySelector(".ennie-corner-sticker")?.remove();
   if (ennieCornerStickerTimer) clearTimeout(ennieCornerStickerTimer);
-  document.body.appendChild(sticker);
+  messageBody.appendChild(sticker);
   ennieCornerStickerTimer = setTimeout(() => {
     sticker.remove();
     ennieCornerStickerTimer = null;
@@ -3534,7 +3526,7 @@ async function sendMessage() {
     // Реакции ENNIE: настройка хранится локально на этом устройстве.
     const stickerReactionsEnabled = localStorage.getItem("ennie_sticker_reactions") !== "false";
     if (stickerReactionsEnabled && Math.random() < 0.25) {
-      showEnnieCornerSticker(getEnnieVisibleText(assistantStoredContent));
+      showEnnieCornerSticker(getEnnieVisibleText(assistantStoredContent), assistantMessageElement);
     }
     if(weatherContext?.available)renderEnnieWeatherCard(assistantMessageElement,weatherContext);
     const asksForSources = /(?:на каких ресурсах|какие ресурсы|какие сайты|покажи источники|покажи ссылки|дай источники|ссылки на источники|откуда (?:эта )?информация|источники информации|источники\b|источник\b|\bsources?\b)/i.test(visibleText);
@@ -4363,29 +4355,31 @@ button {
 }
 
 /* ENNIE — краткая реакция-стикер из правого нижнего угла экрана. */
+.message-body { position: relative; }
 .ennie-corner-sticker {
-  position: fixed;
-  z-index: 950;
-  right: max(8px, env(safe-area-inset-right));
-  width: min(132px, 34vw);
+  position: absolute;
+  z-index: 5;
+  top: -38px;
+  right: 0;
+  width: min(88px, 24vw);
   aspect-ratio: 1;
   background-image: url("ennie-stickers-atlas.webp");
   background-repeat: no-repeat;
   background-size: 300% 300%;
   pointer-events: none;
   opacity: 0;
-  transform: translate(34px, 14px) scale(.72);
+  transform: translate(12px, 10px) scale(.72);
   transform-origin: 100% 100%;
   filter: drop-shadow(0 8px 18px rgba(0,0,0,.42));
   animation: ennieCornerPeek 4s cubic-bezier(.2,.8,.2,1) both;
   will-change: transform, opacity;
 }
 @keyframes ennieCornerPeek {
-  0% { opacity:0; transform:translate(34px,14px) scale(.72); }
-  18% { opacity:1; transform:translate(-3px,0) scale(1.035); }
+  0% { opacity:0; transform:translate(12px,10px) scale(.72); }
+  18% { opacity:1; transform:translate(-2px,0) scale(1.035); }
   28% { opacity:1; transform:translate(0,0) scale(1); }
   88% { opacity:1; transform:translate(0,0) scale(1); }
-  100% { opacity:0; transform:translate(30px,10px) scale(.78); }
+  100% { opacity:0; transform:translate(10px,8px) scale(.78); }
 }
 @media (prefers-reduced-motion: reduce) {
   .ennie-corner-sticker { animation:none; opacity:1; transform:none; }
