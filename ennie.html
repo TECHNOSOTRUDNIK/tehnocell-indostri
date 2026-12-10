@@ -6859,7 +6859,7 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
  const $=id=>document.getElementById(id);
  const toggle=$("sidebarProjectsToggle"),panel=$("sidebarProjectsPanel");
  if(!toggle||!panel||!supabaseClient)return;
- let projects=[],chats=[],selected=null,loaded=false,loading=false;
+ let projects=[],chats=[],selected=null,loaded=false,loading=false,loadedForUser=null;
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  function showCreate(){
   panel.innerHTML='<form class="sidebar-project-create" id="sidebarProjectCreate"><input id="sidebarProjectName" maxlength="60" placeholder="Название проекта" required><textarea id="sidebarProjectDescription" maxlength="240" placeholder="Коротко: над чем будем работать?"></textarea><div class="sidebar-project-create-actions"><button type="button" id="sidebarProjectCancel">Отмена</button><button class="save" type="submit">Создать</button></div></form>';
@@ -6896,17 +6896,16 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
   $("sidebarProjectCreateToggle").addEventListener("click",showCreate);
  }
  async function load(){
-  if(loading||!currentUser)return;loading=true;panel.innerHTML='<div class="sidebar-projects-empty">Загружаю проекты…</div>';
-  const uid=currentUser.id;
+  if(loading||!currentUser)return;loading=true;const uid=currentUser.id;if(loadedForUser!==uid)selected=null;panel.innerHTML='<div class="sidebar-projects-empty">Загружаю проекты…</div>';
   const [p,c]=await Promise.all([
    supabaseClient.from("ennie_projects").select("id,name,description,updated_at").eq("user_id",uid).order("updated_at",{ascending:false}),
    supabaseClient.from("ennie_chats").select("id,title,project_id").eq("user_id",uid).order("updated_at",{ascending:false})
   ]);
   loading=false;if(currentUser?.id!==uid)return;
   if(p.error||c.error){console.error("ENNIE sidebar projects:",p.error||c.error);panel.innerHTML='<div class="sidebar-projects-empty">Не удалось загрузить проекты. Попробуй ещё раз.</div>';return;}
-  projects=p.data||[];chats=c.data||[];loaded=true;render();
+  projects=p.data||[];chats=c.data||[];loaded=true;loadedForUser=uid;render();
  }
- toggle.addEventListener("click",()=>{const open=toggle.getAttribute("aria-expanded")!=="true";toggle.setAttribute("aria-expanded",String(open));panel.hidden=!open;if(open){if(!currentUser){panel.innerHTML='<div class="sidebar-projects-empty">Войди в TEHNOCELL ID, чтобы открыть проекты.</div>';return;}if(!loaded)load();else render();}});
+ toggle.addEventListener("click",()=>{const open=toggle.getAttribute("aria-expanded")!=="true";toggle.setAttribute("aria-expanded",String(open));panel.hidden=!open;if(open){if(!currentUser){panel.innerHTML='<div class="sidebar-projects-empty">Войди в TEHNOCELL ID, чтобы открыть проекты.</div>';return;}if(!loaded||loadedForUser!==currentUser.id)load();else render();}});
  window.ennieSidebarProjectsRefresh=()=>{loaded=false;if(toggle.getAttribute("aria-expanded")==="true")load();};
 })();
 </script>
