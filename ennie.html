@@ -5323,9 +5323,19 @@ async function speakText(text, messageElement = null, force = false) {
 
   try {
     const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
-    if (sessionError) throw sessionError;
+    if (sessionError) {
+      const authError = new Error(sessionError.message || "Не удалось проверить сессию TEHNOCELL ID.");
+      authError.code = /refresh_token_not_found|session_not_found|invalid refresh token|refresh token not found/i.test(
+        String(sessionError.code || "") + " " + String(sessionError.message || "")
+      ) ? "ENNIE_SESSION_EXPIRED" : (sessionError.code || "ENNIE_AUTH_ERROR");
+      throw authError;
+    }
     let accessToken = sessionData.session?.access_token || null;
-    if (!accessToken) throw new Error("Нет активной сессии TEHNOCELL ID.");
+    if (!accessToken) {
+      const authError = new Error("Нет активной сессии TEHNOCELL ID.");
+      authError.code = "ENNIE_SESSION_EXPIRED";
+      throw authError;
+    }
 
     // Один общий refresh защищает от параллельного обновления токена
     // во время предварительной генерации следующего голосового фрагмента.
@@ -5461,11 +5471,15 @@ async function speakText(text, messageElement = null, force = false) {
   } catch (error) {
     if (token !== voiceRunToken || error?.name === "AbortError") return;
     console.error("ENNIE voice pipeline error:", error);
-    if (error?.code === "ENNIE_SESSION_EXPIRED") {
-      // Локально убираем уже недействительную сессию, чтобы интерфейс
-      // не продолжал отправлять голосовые запросы с тем же токеном.
+    const authFailure = error?.code === "ENNIE_SESSION_EXPIRED" ||
+      /refresh_token_not_found|session_not_found|invalid refresh token|refresh token not found/i.test(
+        String(error?.code || "") + " " + String(error?.message || "")
+      );
+    if (authFailure) {
+      // Не запускаем системное озвучивание поверх недействительной сессии:
+      // оно не исправит авторизацию и только породит вторую ошибку.
       try { await supabaseClient.auth.signOut({ scope: "local" }); } catch (_) {}
-      showToast("Сессия TEHNOCELL ID завершилась. Войди снова — и голос ENNIE восстановится.", "error");
+      showToast("Сессия TEHNOCELL ID больше не действительна. Войди в аккаунт снова.", "error");
       return;
     }
     try {
