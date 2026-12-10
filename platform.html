@@ -4075,6 +4075,15 @@ html body #page-person #publicProfileContent[data-theme]{
 .tc-sticker-tab{min-height:34px;border:1px solid transparent;border-radius:9px;background:transparent;color:#888;font-size:10px;font-weight:750;letter-spacing:.45px}
 .tc-sticker-tab.is-active{border-color:#4a4a4a;background:#252525;color:#fff;box-shadow:0 2px 8px #0005}
 .tc-sticker-collection[hidden]{display:none!important}
+.tc-sticker-collection[data-sticker-collection="newyear"]{position:relative;isolation:isolate;overflow:hidden;border-radius:12px}
+.tc-sticker-collection[data-sticker-collection="newyear"] .tc-sticker-grid{position:relative;z-index:1}
+.tc-sticker-collection[data-sticker-collection="newyear"]::before,
+.tc-sticker-collection[data-sticker-collection="newyear"]::after{content:"";position:absolute;z-index:2;inset:-105% 0 0;pointer-events:none;background-repeat:repeat;background-size:118px 112px;will-change:transform}
+.tc-sticker-collection[data-sticker-collection="newyear"]::before{opacity:.42;background-image:radial-gradient(1.5px 1.5px at 17px 21px,#fff 55%,transparent 70%),radial-gradient(2px 2px at 76px 61px,#fff 48%,transparent 70%),radial-gradient(1px 1px at 105px 13px,#fff 50%,transparent 70%);animation:tcNewYearSnowFall 8.5s linear infinite}
+.tc-sticker-collection[data-sticker-collection="newyear"]::after{opacity:.24;background-size:164px 148px;background-image:radial-gradient(2px 2px at 39px 44px,#fff 50%,transparent 72%),radial-gradient(1px 1px at 132px 104px,#fff 50%,transparent 72%);animation:tcNewYearSnowFall 12s linear infinite;animation-delay:-5s}
+@keyframes tcNewYearSnowFall{from{transform:translate3d(0,0,0)}to{transform:translate3d(9px,52%,0)}}
+@media(prefers-reduced-motion:reduce){.tc-sticker-collection[data-sticker-collection="newyear"]::before,.tc-sticker-collection[data-sticker-collection="newyear"]::after{animation:none;inset:0;opacity:.16}}
+
 .tc-sticker-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .tc-sticker-choice{min-width:0;display:grid;place-items:center;padding:3px;border:1px solid transparent;border-radius:12px;background:transparent;transition:background .15s,border-color .15s}
 .tc-sticker-choice:active{background:#ffffff12;border-color:#555}
