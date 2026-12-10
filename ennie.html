@@ -1217,15 +1217,6 @@ body.light-theme .ennie-source-link{border-color:rgba(0,0,0,.13);background:rgba
       </button>
     </div>
 
-    <button class="sidebar-projects-toggle" id="sidebarProjectsToggle" type="button" aria-expanded="false">
-      <span class="sidebar-projects-icon">
-        <svg viewBox="0 0 24 24"><path d="M3.5 7.5h6l2 2h9v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 7.5v-2a2 2 0 0 1 2-2h4l2 2"/></svg>
-      </span>
-      <span class="sidebar-projects-label"><strong>Проекты</strong><small>Твои идеи и работа</small></span>
-      <span class="sidebar-projects-chevron">⌄</span>
-    </button>
-    <div class="sidebar-projects-panel" id="sidebarProjectsPanel" hidden></div>
-
     <button class="new-chat-btn" id="newChatBtn">
       <span class="new-chat-btn-icon">
         <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
@@ -3864,55 +3855,17 @@ button {
   letter-spacing: 1.5px;
 }
 
-.sidebar-projects-toggle{
-  width:100%;min-height:54px;margin-top:20px;padding:8px 11px;
-  display:flex;align-items:center;gap:11px;text-align:left;cursor:pointer;
-  border:1px solid var(--border);border-radius:14px;
-  background:linear-gradient(135deg,rgba(255,255,255,.075),rgba(255,255,255,.018));
-  color:var(--text);transition:background .2s,border-color .2s,transform .2s;
-}
-.sidebar-projects-toggle:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.23)}
-.sidebar-projects-toggle:active{transform:scale(.985)}
-.sidebar-projects-icon{width:34px;height:34px;flex:none;display:grid;place-items:center;border:1px solid var(--border);border-radius:11px;background:rgba(255,255,255,.055);color:var(--text)}
-.sidebar-projects-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
-.sidebar-projects-label{min-width:0;flex:1}
-.sidebar-projects-label strong,.sidebar-projects-label small{display:block}
-.sidebar-projects-label strong{font-size:12px;font-weight:700;letter-spacing:.2px}
-.sidebar-projects-label small{margin-top:4px;color:var(--muted);font-size:9px}
-.sidebar-projects-chevron{color:var(--muted);font-size:16px;transition:transform .2s}
-.sidebar-projects-toggle[aria-expanded="true"] .sidebar-projects-chevron{transform:rotate(180deg)}
-.sidebar-projects-panel{max-height:32vh;overflow:auto;margin-top:7px;padding:5px;border:1px solid var(--border);border-radius:13px;background:rgba(255,255,255,.025)}
-.sidebar-projects-panel[hidden]{display:none}
-.sidebar-projects-empty{padding:12px 9px;color:var(--muted);font-size:10px;line-height:1.5}
-.sidebar-project-row{width:100%;display:flex;align-items:center;gap:9px;padding:9px 8px;border:0;border-radius:9px;background:transparent;color:var(--text);text-align:left;font-size:11px;cursor:pointer}
-.sidebar-project-row:hover,.sidebar-project-row.active{background:rgba(255,255,255,.075)}
-.sidebar-project-dot{width:7px;height:7px;flex:none;border-radius:50%;background:#aaa;box-shadow:0 0 10px #ffffff25}
-.sidebar-project-name{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sidebar-project-count{color:var(--muted);font-size:9px}
-.sidebar-project-panel-head{display:flex;align-items:center;gap:8px;padding:7px 7px 10px;border-bottom:1px solid var(--border);margin-bottom:5px}
-.sidebar-project-back{border:0;background:transparent;color:var(--muted);font-size:17px;cursor:pointer}
-.sidebar-project-panel-title{min-width:0;flex:1;color:var(--text);font-size:11px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sidebar-project-chat{width:100%;display:block;padding:8px;border:0;border-radius:8px;background:transparent;color:var(--muted);text-align:left;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
-.sidebar-project-chat:hover{background:rgba(255,255,255,.06);color:var(--text)}
-.sidebar-project-create{display:grid;gap:7px;padding:8px 5px 5px}
-.sidebar-project-create input,.sidebar-project-create textarea{width:100%;min-width:0;padding:9px 10px;border:1px solid var(--border);border-radius:9px;background:var(--panel);color:var(--text);font:inherit;font-size:10px;outline:none}
-.sidebar-project-create textarea{min-height:52px;resize:vertical}
-.sidebar-project-create-actions{display:flex;justify-content:flex-end;gap:6px}
-.sidebar-project-create-actions button{padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);color:var(--text);font-size:10px;cursor:pointer}
-.sidebar-project-create-actions .save{background:#f1f1f1;color:#090909;border-color:#f1f1f1;font-weight:700}
 .new-chat-btn{
-  width:100%;height:49px;margin-top:10px;padding:0 12px;display:flex;align-items:center;gap:11px;
-  border:1px solid rgba(255,255,255,.2);border-radius:14px;
-  background:linear-gradient(105deg,#f2f2f2,#dcdcdc);color:#101010;
-  cursor:pointer;font-size:12px;font-weight:750;letter-spacing:.1px;
-  box-shadow:0 5px 18px rgba(0,0,0,.16);transition:transform .18s,filter .18s,box-shadow .18s;
+  width:100%;height:58px;margin-top:24px;padding:0 15px;display:flex;align-items:center;gap:13px;
+  border:1px solid rgba(255,255,255,.16);border-radius:15px;
+  background:linear-gradient(135deg,#171717,#080808);color:#f7f7f7;
+  cursor:pointer;font-size:13px;font-weight:700;letter-spacing:.15px;
+  box-shadow:0 7px 22px rgba(0,0,0,.28);transition:transform .18s,border-color .18s,background .18s;
 }
-.new-chat-btn:hover{filter:brightness(1.04);box-shadow:0 7px 22px rgba(0,0,0,.22)}
+.new-chat-btn:hover{background:linear-gradient(135deg,#202020,#0b0b0b);border-color:rgba(255,255,255,.28)}
 .new-chat-btn:active,.widget-card:active{transform:scale(.98)}
-.new-chat-btn-icon{width:27px;height:27px;display:grid;place-items:center;border-radius:9px;background:#171717;color:#fff}
-.new-chat-btn-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
-.new-chat-btn-hint{margin-left:auto;color:#777;font-size:9px;font-weight:600}
-
+.new-chat-btn-icon{width:32px;height:32px;display:grid;place-items:center;border-radius:10px;background:#292929;color:#fff;border:1px solid rgba(255,255,255,.1)}
+.new-chat-btn-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 
 .history-heading,
 .section-label {
@@ -6854,60 +6807,6 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
 </script>
 
 
-<script id="ennieSidebarProjects">
-(function(){
- const $=id=>document.getElementById(id);
- const toggle=$("sidebarProjectsToggle"),panel=$("sidebarProjectsPanel");
- if(!toggle||!panel||!supabaseClient)return;
- let projects=[],chats=[],selected=null,loaded=false,loading=false,loadedForUser=null;
- const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
- function showCreate(){
-  panel.innerHTML='<form class="sidebar-project-create" id="sidebarProjectCreate"><input id="sidebarProjectName" maxlength="60" placeholder="Название проекта" required><textarea id="sidebarProjectDescription" maxlength="240" placeholder="Коротко: над чем будем работать?"></textarea><div class="sidebar-project-create-actions"><button type="button" id="sidebarProjectCancel">Отмена</button><button class="save" type="submit">Создать</button></div></form>';
-  $("sidebarProjectCancel").addEventListener("click",render);
-  $("sidebarProjectCreate").addEventListener("submit",async e=>{
-   e.preventDefault();const name=$("sidebarProjectName").value.trim(),description=$("sidebarProjectDescription").value.trim();
-   if(!name||!currentUser)return;
-   const {data,error}=await supabaseClient.from("ennie_projects").insert({user_id:currentUser.id,name,description}).select("id,name,description,updated_at").single();
-   if(error){console.error("ENNIE project create:",error);showError("Не удалось создать проект.");return;}
-   projects.unshift(data);selected=data.id;render();showToast("Проект создан","success");
-  });
- }
- function render(){
-  if(selected){
-   const p=projects.find(x=>x.id===selected);if(!p){selected=null;return render();}
-   const linked=chats.filter(c=>c.project_id===selected);
-   panel.innerHTML='<div class="sidebar-project-panel-head"><button class="sidebar-project-back" id="sidebarProjectBack" aria-label="Назад">‹</button><div class="sidebar-project-panel-title">'+esc(p.name)+'</div></div>'+
-    (linked.length?linked.map(c=>'<button class="sidebar-project-chat" data-project-chat="'+esc(c.id)+'">'+esc(c.title||"Новый диалог")+'</button>').join(""):'<div class="sidebar-projects-empty">В этом проекте пока нет диалогов.</div>')+
-    '<button class="sidebar-project-row" id="sidebarProjectAddCurrent">＋ <span class="sidebar-project-name">Добавить текущий диалог</span></button>';
-   $("sidebarProjectBack").addEventListener("click",()=>{selected=null;render();});
-   panel.querySelectorAll("[data-project-chat]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.projectChat;openChat(id);closeSidebar();}));
-   $("sidebarProjectAddCurrent").addEventListener("click",async()=>{
-    if(!currentUser||!currentChatId){showToast("Сначала открой диалог, который нужно добавить.","info");return;}
-    const {error}=await supabaseClient.from("ennie_chats").update({project_id:selected}).eq("id",currentChatId).eq("user_id",currentUser.id);
-    if(error){showError("Не удалось добавить диалог в проект.");return;}
-    const c=chats.find(x=>x.id===currentChatId);if(c)c.project_id=selected;
-    showToast("Диалог добавлен в проект","success");render();
-   });
-   return;
-  }
-  panel.innerHTML=projects.length?projects.map(p=>'<button class="sidebar-project-row" data-project="'+esc(p.id)+'"><span class="sidebar-project-dot"></span><span class="sidebar-project-name">'+esc(p.name)+'</span><span class="sidebar-project-count">'+chats.filter(c=>c.project_id===p.id).length+'</span></button>').join(""):'<div class="sidebar-projects-empty">Здесь будут твои проекты — отдельные пространства для больших идей.</div>';
-  panel.insertAdjacentHTML("beforeend",'<button class="sidebar-project-row" id="sidebarProjectCreateToggle">＋ <span class="sidebar-project-name">Создать проект</span></button>');
-  panel.querySelectorAll("[data-project]").forEach(b=>b.addEventListener("click",()=>{selected=b.dataset.project;render();}));
-  $("sidebarProjectCreateToggle").addEventListener("click",showCreate);
- }
- async function load(){
-  if(loading||!currentUser)return;loading=true;const uid=currentUser.id;if(loadedForUser!==uid)selected=null;panel.innerHTML='<div class="sidebar-projects-empty">Загружаю проекты…</div>';
-  const [p,c]=await Promise.all([
-   supabaseClient.from("ennie_projects").select("id,name,description,updated_at").eq("user_id",uid).order("updated_at",{ascending:false}),
-   supabaseClient.from("ennie_chats").select("id,title,project_id").eq("user_id",uid).order("updated_at",{ascending:false})
-  ]);
-  loading=false;if(currentUser?.id!==uid)return;
-  if(p.error||c.error){console.error("ENNIE sidebar projects:",p.error||c.error);panel.innerHTML='<div class="sidebar-projects-empty">Не удалось загрузить проекты. Попробуй ещё раз.</div>';return;}
-  projects=p.data||[];chats=c.data||[];loaded=true;loadedForUser=uid;render();
- }
- toggle.addEventListener("click",()=>{const open=toggle.getAttribute("aria-expanded")!=="true";toggle.setAttribute("aria-expanded",String(open));panel.hidden=!open;if(open){if(!currentUser){panel.innerHTML='<div class="sidebar-projects-empty">Войди в TEHNOCELL ID, чтобы открыть проекты.</div>';return;}if(!loaded||loadedForUser!==currentUser.id)load();else render();}});
- window.ennieSidebarProjectsRefresh=()=>{loaded=false;if(toggle.getAttribute("aria-expanded")==="true")load();};
-})();
-</script>
+
 </body>
 </html>
