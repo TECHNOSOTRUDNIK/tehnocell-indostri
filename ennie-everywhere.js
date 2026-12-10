@@ -399,7 +399,7 @@
           if (!item || !item.content) return;
           const bubble = document.createElement("div");
           bubble.className = "ee-bubble " + (item.role === "user" ? "user" : "assistant");
-          renderMiniFormattedText(bubble, String(item.content));
+          bubble.textContent = String(item.content);
           messagesBox.appendChild(bubble);
         });
         messagesBox.scrollTop = messagesBox.scrollHeight;
@@ -407,54 +407,10 @@
       restoredChat = true;
     } catch (error) { console.warn("ENNIE MINI chat restore failed:", error); }
   }
-  function renderMiniFormattedText(container, source) {
-    const safeUrl = value => {
-      try { const url = new URL(value, location.href); return /^https?:$/.test(url.protocol) ? url.href : null; }
-      catch (_) { return null; }
-    };
-    const appendInline = (parent, text) => {
-      const pattern = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|\*\*([^*]+)\*\*|__([^_]+)__|\*([^*]+)\*|_([^_]+)_|\x60([^\x60]+)\x60|(https?:\/\/[^\s<]+)/g;
-      let last = 0, match;
-      while ((match = pattern.exec(text))) {
-        if (match.index > last) parent.appendChild(document.createTextNode(text.slice(last, match.index)));
-        if (match[1] && match[2]) {
-          const href = safeUrl(match[2]);
-          if (href) { const a=document.createElement("a"); a.href=href; a.target="_blank"; a.rel="noopener noreferrer"; a.textContent=match[1]; parent.appendChild(a); }
-          else parent.appendChild(document.createTextNode(match[1]));
-        } else if (match[3] || match[4]) {
-          const node=document.createElement("strong"); node.textContent=match[3]||match[4]; parent.appendChild(node);
-        } else if (match[5] || match[6]) {
-          const node=document.createElement("em"); node.textContent=match[5]||match[6]; parent.appendChild(node);
-        } else if (match[7]) {
-          const node=document.createElement("code"); node.textContent=match[7]; parent.appendChild(node);
-        } else if (match[8]) {
-          const href=safeUrl(match[8]);
-          if(href){const a=document.createElement("a");a.href=href;a.target="_blank";a.rel="noopener noreferrer";a.textContent=match[8];parent.appendChild(a);}
-          else parent.appendChild(document.createTextNode(match[8]));
-        }
-        last=pattern.lastIndex;
-      }
-      if(last<text.length) parent.appendChild(document.createTextNode(text.slice(last)));
-    };
-    container.replaceChildren();
-    const lines=String(source).replace(/\r/g,"").split("\n");
-    let paragraph=[], list=null;
-    const flush=()=>{if(!paragraph.length)return;const p=document.createElement("p");paragraph.forEach((line,i)=>{if(i)p.appendChild(document.createElement("br"));appendInline(p,line);});container.appendChild(p);paragraph=[];};
-    for(const line of lines){
-      const heading=line.match(/^\s{0,3}(#{1,3})\s+(.+)$/);
-      const bullet=line.match(/^\s*[-*•]\s+(.+)$/);
-      const numbered=line.match(/^\s*\d+[.)]\s+(.+)$/);
-      if(!line.trim()){flush();list=null;continue;}
-      if(heading){flush();list=null;const node=document.createElement("strong");node.className="ee-md-heading";appendInline(node,heading[2]);container.appendChild(node);}
-      else if(bullet||numbered){flush();const kind=bullet?"ul":"ol";if(!list||list.tagName.toLowerCase()!==kind){list=document.createElement(kind);container.appendChild(list);}const li=document.createElement("li");appendInline(li,(bullet||numbered)[1]);list.appendChild(li);}
-      else{list=null;paragraph.push(line);}
-    }
-    flush();
-  }
   function addBubble(text, role) {
     const bubble = document.createElement("div");
     bubble.className = "ee-bubble " + role;
-    renderMiniFormattedText(bubble, String(text || ""));
+    bubble.textContent = text;
     messagesBox.appendChild(bubble);
     messagesBox.scrollTop = messagesBox.scrollHeight;
     persistChat();
@@ -714,7 +670,7 @@
       if ("speechSynthesis" in window && voiceOutputEnabled && data.speechText) {
         const utterance = new SpeechSynthesisUtterance(data.speechText);
         utterance.lang = "ru-RU";
-        utterance.rate = 0.96;
+        utterance.rate = 1.12;
         utterance.onstart = () => setCinematicSpeaking(true);
         utterance.onend = () => { setCinematicSpeaking(false); clearNarration(); };
         window.speechSynthesis.speak(utterance);
@@ -729,7 +685,7 @@
         if (narrationAudio) narrationAudio.pause();
         narrationAudio = new Audio(data.audio);
         const currentAudio = narrationAudio;
-        currentAudio.playbackRate = 0.96;
+        currentAudio.playbackRate = 1.06;
         currentAudio.currentTime = Math.max(0, Number(data.position) || 0);
         currentAudio.onended = () => { clearNarration(); resolve(); };
         currentAudio.onerror = () => { clearNarration(); resolve(); };
@@ -826,7 +782,7 @@
     if ("speechSynthesis" in window) {
       const utterance = new SpeechSynthesisUtterance(clean);
       utterance.lang = "ru-RU";
-      utterance.rate = 0.96;
+      utterance.rate = 1.12;
       setMode("speaking", "Я отвечаю тебе голосом…");
       utterance.onend = () => {
         setMode("", "Можешь продолжать, я слушаю.");
@@ -861,28 +817,10 @@
       { match: /stand\s*ascension|стенд\s*аскенсион|стенд\s*асценсион/i, path: "stand-ascension.html", title: "Stand Ascension: The Tower" },
       { match: /tehnocell\s*game|техноселл?\s*гейм|техноселгейм|техно\s*гейм|игровое подразделение/i, path: "game.html", title: "TEHNOCELLGAME" },
       { match: /tehnocell\s*weather|техноселл?\s*(?:везер|ветер|уэзер)|техносел\s*weather|техносел\s*везер|техносел\s*ветер|техносел\s*уэзер|техноселл?\s*weather|weather|везер|погод(?:а|ный раздел)/i, path: "weather.html", title: "TEHNOCELL WEATHER" },
-      { match: /tehnocell\s*soft|техноселл?\s*софт|техносел\s*софт|техносел\s*soft|техно\s*софт|технософт|софт|программное подразделение/i, path: "soft.html", title: "TEHNOCELLSOFT" },
-      { match: /tehnocell\s*platform|техноселл?\s*платформ|техносел\s*платформ|платформа/i, path: "platform.html", title: "TEHNOCELL Platform" },
-      { match: /tehnocell\s*id|техноселл?\s*айди|личный кабинет|мой аккаунт|аккаунт/i, path: "account.html", title: "TEHNOCELL ID" },
-      { match: /\bmivo\b|миво|музыкальн(?:ая|ый) платформ/i, path: "mivo.html", title: "MIVO" },
-      { match: /главная страниц|на главную|домой|главная сайта/i, path: "index.html", title: "Главная TEHNOCELL" }
+      { match: /tehnocell\s*soft|техноселл?\s*софт|техносел\s*софт|техносел\s*soft|техно\s*софт|технософт|софт|программное подразделение/i, path: "soft.html", title: "TEHNOCELLSOFT" }
     ];
     const requestedRoute = siteRoutes.find(route => route.match.test(commandText));
     const isExplicitOpen = wantsOpen || /^(?:энни[,! ]+)?(?:открой|открыть|перейди|перейти|зайди|запусти|открывай|покажи|переключи)\s+/i.test(commandText);
-    const explicitUrlMatch = isExplicitOpen && value.match(/https?:\/\/[^\s]+|(?:^|\s)(?:www\.)[a-z0-9.-]+\.[a-z]{2,}(?:\/[^\s]*)?/i);
-    if (explicitUrlMatch && !requestedRoute) {
-      const rawUrl=explicitUrlMatch[0].trim().replace(/[),.!?]+$/,"");
-      const targetUrl=new URL(/^https?:\/\//i.test(rawUrl)?rawUrl:"https://"+rawUrl);
-      if(/^https?:$/.test(targetUrl.protocol)){
-        const actionReply="Открываю страницу "+targetUrl.hostname+".";
-        history.push({role:"user",content:value},{role:"assistant",content:actionReply});
-        while(history.length>10)history.shift();
-        persistChat();addBubble(actionReply,"assistant");setMode("thinking","Открываю страницу…");
-        isBusy=false;send.disabled=false;mic.disabled=false;
-        window.open(targetUrl.href,"_blank","noopener,noreferrer");
-        return;
-      }
-    }
     if (requestedRoute && isExplicitOpen) {
       const targetUrl = new URL(requestedRoute.path, location.href);
       if (targetUrl.origin === location.origin) {
