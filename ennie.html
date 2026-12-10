@@ -1564,6 +1564,20 @@ body.light-theme .ennie-source-link{border-color:rgba(0,0,0,.13);background:rgba
       </div>
     </div>
 
+    <div class="settings-group">
+      <div class="settings-group-title">РЕАКЦИИ ENNIE</div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-name">Стикеры-реакции</div>
+          <div class="setting-description">ENNIE иногда будет выглядывать со стикером во время общения</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="stickerReactionsToggle" checked>
+          <span class="switch-slider"></span>
+        </label>
+      </div>
+    </div>
+
 
     <div class="settings-group">
 
@@ -1878,6 +1892,17 @@ window.addEventListener("storage", (event) => {
   voiceEnabled = event.newValue === "true";
   $("#voiceOutputToggle").checked = voiceEnabled;
   if (!voiceEnabled) stopEnnieVoice();
+});
+
+const stickerReactionsToggle = $("#stickerReactionsToggle");
+stickerReactionsToggle.checked = localStorage.getItem("ennie_sticker_reactions") !== "false";
+stickerReactionsToggle.addEventListener("change", (event) => {
+  const enabled = event.target.checked;
+  localStorage.setItem("ennie_sticker_reactions", String(enabled));
+  showToast(
+    enabled ? "Стикеры-реакции включены" : "Стикеры-реакции выключены",
+    "success"
+  );
 });
 
 $("#voiceOutputToggle").addEventListener("change", (event) => {
@@ -3437,8 +3462,9 @@ async function sendMessage() {
     });
 
     const assistantMessageElement = addMessage("assistant", answer);
-    // Небольшой шанс реакции: 4% на ответ ENNIE.
-    if (Math.random() < 0.04) {
+    // Реакции ENNIE: настройка хранится локально на этом устройстве.
+    const stickerReactionsEnabled = localStorage.getItem("ennie_sticker_reactions") !== "false";
+    if (stickerReactionsEnabled && Math.random() < 0.25) {
       showEnnieCornerSticker(getEnnieVisibleText(answer));
     }
     if(weatherContext?.available)renderEnnieWeatherCard(assistantMessageElement,weatherContext);
