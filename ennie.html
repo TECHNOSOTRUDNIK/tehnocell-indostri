@@ -6859,7 +6859,7 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
 (function(){
  const $=id=>document.getElementById(id);
  const toggle=$("sidebarProjectsToggle"),panel=$("sidebarProjectsPanel");
- if(!toggle||!panel||!window.supabaseClient)return;
+ if(!toggle||!panel||!supabaseClient)return;
  let projects=[],chats=[],selected=null,loaded=false,loading=false;
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  function showCreate(){
@@ -6867,10 +6867,10 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
   $("sidebarProjectCancel").addEventListener("click",render);
   $("sidebarProjectCreate").addEventListener("submit",async e=>{
    e.preventDefault();const name=$("sidebarProjectName").value.trim(),description=$("sidebarProjectDescription").value.trim();
-   if(!name||!window.currentUser)return;
-   const {data,error}=await window.supabaseClient.from("ennie_projects").insert({user_id:window.currentUser.id,name,description}).select("id,name,description,updated_at").single();
-   if(error){console.error("ENNIE project create:",error);window.showError?.("Не удалось создать проект.");return;}
-   projects.unshift(data);selected=data.id;render();window.showToast?.("Проект создан","success");
+   if(!name||!currentUser)return;
+   const {data,error}=await supabaseClient.from("ennie_projects").insert({user_id:currentUser.id,name,description}).select("id,name,description,updated_at").single();
+   if(error){console.error("ENNIE project create:",error);showError("Не удалось создать проект.");return;}
+   projects.unshift(data);selected=data.id;render();showToast("Проект создан","success");
   });
  }
  function render(){
@@ -6881,13 +6881,13 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
     (linked.length?linked.map(c=>'<button class="sidebar-project-chat" data-project-chat="'+esc(c.id)+'">'+esc(c.title||"Новый диалог")+'</button>').join(""):'<div class="sidebar-projects-empty">В этом проекте пока нет диалогов.</div>')+
     '<button class="sidebar-project-row" id="sidebarProjectAddCurrent">＋ <span class="sidebar-project-name">Добавить текущий диалог</span></button>';
    $("sidebarProjectBack").addEventListener("click",()=>{selected=null;render();});
-   panel.querySelectorAll("[data-project-chat]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.projectChat;window.openChat?.(id);window.closeSidebar?.();}));
+   panel.querySelectorAll("[data-project-chat]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.projectChat;openChat(id);closeSidebar();}));
    $("sidebarProjectAddCurrent").addEventListener("click",async()=>{
-    if(!window.currentUser||!window.currentChatId){window.showToast?.("Сначала открой диалог, который нужно добавить.","info");return;}
-    const {error}=await window.supabaseClient.from("ennie_chats").update({project_id:selected}).eq("id",window.currentChatId).eq("user_id",window.currentUser.id);
-    if(error){window.showError?.("Не удалось добавить диалог в проект.");return;}
-    const c=chats.find(x=>x.id===window.currentChatId);if(c)c.project_id=selected;
-    window.showToast?.("Диалог добавлен в проект","success");render();
+    if(!currentUser||!currentChatId){showToast("Сначала открой диалог, который нужно добавить.","info");return;}
+    const {error}=await supabaseClient.from("ennie_chats").update({project_id:selected}).eq("id",currentChatId).eq("user_id",currentUser.id);
+    if(error){showError("Не удалось добавить диалог в проект.");return;}
+    const c=chats.find(x=>x.id===currentChatId);if(c)c.project_id=selected;
+    showToast("Диалог добавлен в проект","success");render();
    });
    return;
   }
@@ -6897,13 +6897,13 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
   $("sidebarProjectCreateToggle").addEventListener("click",showCreate);
  }
  async function load(){
-  if(loading||!window.currentUser)return;loading=true;panel.innerHTML='<div class="sidebar-projects-empty">Загружаю проекты…</div>';
-  const uid=window.currentUser.id;
+  if(loading||!currentUser)return;loading=true;panel.innerHTML='<div class="sidebar-projects-empty">Загружаю проекты…</div>';
+  const uid=currentUser.id;
   const [p,c]=await Promise.all([
-   window.supabaseClient.from("ennie_projects").select("id,name,description,updated_at").eq("user_id",uid).order("updated_at",{ascending:false}),
-   window.supabaseClient.from("ennie_chats").select("id,title,project_id").eq("user_id",uid).order("updated_at",{ascending:false})
+   supabaseClient.from("ennie_projects").select("id,name,description,updated_at").eq("user_id",uid).order("updated_at",{ascending:false}),
+   supabaseClient.from("ennie_chats").select("id,title,project_id").eq("user_id",uid).order("updated_at",{ascending:false})
   ]);
-  loading=false;if(window.currentUser?.id!==uid)return;
+  loading=false;if(currentUser?.id!==uid)return;
   if(p.error||c.error){console.error("ENNIE sidebar projects:",p.error||c.error);panel.innerHTML='<div class="sidebar-projects-empty">Не удалось загрузить проекты. Попробуй ещё раз.</div>';return;}
   projects=p.data||[];chats=c.data||[];loaded=true;render();
  }
