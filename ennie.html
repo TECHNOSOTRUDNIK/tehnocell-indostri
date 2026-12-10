@@ -2384,7 +2384,7 @@ function showEnnieCornerSticker(messageText) {
   ennieCornerStickerTimer = setTimeout(() => {
     sticker.remove();
     ennieCornerStickerTimer = null;
-  }, 1700);
+  }, 2400);
 }
 
 function addMessage(role, text, imageUrl = null) {
@@ -3435,7 +3435,10 @@ async function sendMessage() {
     });
 
     const assistantMessageElement = addMessage("assistant", answer);
-    showEnnieCornerSticker(getEnnieVisibleText(answer));
+    // Небольшой шанс реакции: 4% на ответ ENNIE.
+    if (Math.random() < 0.04) {
+      showEnnieCornerSticker(getEnnieVisibleText(answer));
+    }
     if(weatherContext?.available)renderEnnieWeatherCard(assistantMessageElement,weatherContext);
     const asksForSources = /(?:на каких ресурсах|какие ресурсы|какие сайты|покажи источники|покажи ссылки|дай источники|ссылки на источники|откуда (?:эта )?информация|источники информации|источники\b|источник\b|\bsources?\b)/i.test(visibleText);
     if (asksForSources) renderEnnieSources(assistantMessageElement, result.sources);
@@ -4279,7 +4282,7 @@ button {
   transform: translate(34px, 14px) scale(.72);
   transform-origin: 100% 100%;
   filter: drop-shadow(0 8px 18px rgba(0,0,0,.42));
-  animation: ennieCornerPeek 1.65s cubic-bezier(.2,.8,.2,1) both;
+  animation: ennieCornerPeek 2.35s cubic-bezier(.2,.8,.2,1) both;
   will-change: transform, opacity;
 }
 @keyframes ennieCornerPeek {
