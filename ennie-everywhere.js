@@ -861,7 +861,11 @@
       { match: /stand\s*ascension|стенд\s*аскенсион|стенд\s*асценсион/i, path: "stand-ascension.html", title: "Stand Ascension: The Tower" },
       { match: /tehnocell\s*game|техноселл?\s*гейм|техноселгейм|техно\s*гейм|игровое подразделение/i, path: "game.html", title: "TEHNOCELLGAME" },
       { match: /tehnocell\s*weather|техноселл?\s*(?:везер|ветер|уэзер)|техносел\s*weather|техносел\s*везер|техносел\s*ветер|техносел\s*уэзер|техноселл?\s*weather|weather|везер|погод(?:а|ный раздел)/i, path: "weather.html", title: "TEHNOCELL WEATHER" },
-      { match: /tehnocell\s*soft|техноселл?\s*софт|техносел\s*софт|техносел\s*soft|техно\s*софт|технософт|софт|программное подразделение/i, path: "soft.html", title: "TEHNOCELLSOFT" }
+      { match: /tehnocell\s*soft|техноселл?\s*софт|техносел\s*софт|техносел\s*soft|техно\s*софт|технософт|софт|программное подразделение/i, path: "soft.html", title: "TEHNOCELLSOFT" },
+      { match: /tehnocell\s*platform|техноселл?\s*платформ|техносел\s*платформ|платформа/i, path: "platform.html", title: "TEHNOCELL Platform" },
+      { match: /tehnocell\s*id|техноселл?\s*айди|личный кабинет|мой аккаунт|аккаунт/i, path: "account.html", title: "TEHNOCELL ID" },
+      { match: /\bmivo\b|миво|музыкальн(?:ая|ый) платформ/i, path: "mivo.html", title: "MIVO" },
+      { match: /главная страниц|на главную|домой|главная сайта/i, path: "index.html", title: "Главная TEHNOCELL" }
     ];
     const requestedRoute = siteRoutes.find(route => route.match.test(commandText));
     const isExplicitOpen = wantsOpen || /^(?:энни[,! ]+)?(?:открой|открыть|перейди|перейти|зайди|запусти|открывай|покажи|переключи)\s+/i.test(commandText);
