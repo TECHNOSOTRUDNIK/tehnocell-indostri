@@ -1105,9 +1105,7 @@ body.dark-theme.birthday-mode .card,body.dark-theme.birthday-mode .panel{border-
  <p class="photo-note">Баннер: JPG, PNG, WEBP или анимированный GIF до 8 МБ. GIF будет воспроизводиться автоматически в вашем профиле. Музыка загружается в хранилище TEHNOCELL и становится публично доступной вместе с профилем. Загружайте только аудио, на которое у вас есть права или разрешение.</p>
  <button class="action" id="saveCustomization" type="button">Сохранить оформление</button><p class="message" id="customizationMessage"></p>
  </div>
-<div class="panel" id="tcFrameInventoryPanel" style="margin:16px 0">
- <h3>Коллекция рамок</h3><p class="photo-note">Эксклюзивные рамки открываются за специальные события и достижения TEHNOCELL.</p>
- <div id="tcFrameInventory"><p class="photo-note">Загружаем коллекцию…</p></div></div>
+
 <!-- ВНЕШНИЙ ВИД -->
 
     <div class="settings-category">
@@ -2338,28 +2336,7 @@ startAccount();
 <script>
 (function(){const back=document.getElementById("tcBackButton");if(!back)return;back.setAttribute("href","platform.html");back.addEventListener("click",function(event){event.preventDefault();window.location.assign(new URL("platform.html",window.location.href).href);});})();
 </script>
-<script>
-(function(){
- const box=document.getElementById("tcFrameInventory");if(!box)return;
- async function loadFrames(){
-  if(typeof db==="undefined"||typeof currentUser==="undefined"||!currentUser){box.textContent="Войдите в TEHNOCELL ID, чтобы открыть коллекцию.";return;}
-  const [ownedResult,profileResult]=await Promise.all([
-   db.from("tc_user_frames").select("frame_id,acquired_at,tc_avatar_frames(id,code,name,description)").eq("user_id",currentUser.id).order("acquired_at",{ascending:false}),
-   db.from("profiles").select("selected_avatar_frame_id").eq("id",currentUser.id).maybeSingle()
-  ]);
-  if(ownedResult.error){box.textContent="Не удалось загрузить рамки: "+ownedResult.error.message;return;}
-  const equipped=profileResult.data?.selected_avatar_frame_id||null;
-  if(!ownedResult.data?.length){box.innerHTML='<p class="photo-note">Коллекция пока пуста. Первую эксклюзивную рамку можно получить в событии VICE CITY.</p>';return;}
-  box.innerHTML=ownedResult.data.map(row=>{const f=row.tc_avatar_frames||{},active=f.id===equipped;const name=String(f.name||"Рамка").replace(/[&<>"]/g,"");return '<div class="tc-frame-item"><div class="tc-frame-preview '+(f.code==="vice-city-limited"?"vc":"")+'">T</div><div class="tc-frame-copy"><strong>'+name+'</strong><small>'+(active?"Сейчас используется":"В коллекции")+' · '+new Date(row.acquired_at).toLocaleDateString("ru-RU")+'</small></div><button type="button" data-frame-toggle="'+f.id+'" data-active="'+(active?"1":"0")+'">'+(active?"Снять":"Применить")+'</button></div>';}).join("");
-  box.querySelectorAll("[data-frame-toggle]").forEach(btn=>btn.addEventListener("click",async()=>{btn.disabled=true;const id=btn.dataset.active==="1"?null:btn.dataset.frameToggle;const {error}=await db.from("profiles").update({selected_avatar_frame_id:id}).eq("id",currentUser.id);btn.disabled=false;if(error){showTcToast("Не удалось изменить рамку: "+error.message);return;}showTcToast(id?"Рамка применена":"Рамка снята");loadFrames();}));
- }
- let framesLoaded=false;
- function startFrames(){if(framesLoaded)return;framesLoaded=true;loadFrames();}
- window.addEventListener("tc-account-ready",startFrames,{once:true});
- if(typeof currentUser!=="undefined"&&currentUser)startFrames();
- else if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{if(!currentUser)box.textContent="Загружаем коллекцию…";},{once:true});
-})();
-</script><style id="tc-game-presence-settings-style">
+<style id="tc-game-presence-settings-style">
 .tc-game-presence-settings{margin:18px 0 8px;padding:16px;border:1px solid #ffffff20;border-radius:18px;background:linear-gradient(145deg,#171717,#090909);color:#f5f5f5}.tc-gps-head{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:10px;letter-spacing:1.5px;font-weight:900}.tc-gps-head b{font-size:9px;color:#999}.tc-game-presence-settings>p,.tc-gps-note{display:block;color:#999;font-size:11px;line-height:1.5;margin:9px 0 14px}.tc-gps-cover-row{display:flex;align-items:center;gap:13px;margin:12px 0 16px}.tc-gps-cover{width:74px;height:88px;flex:0 0 74px;border-radius:12px;background:linear-gradient(145deg,#303030,#080808);border:1px solid #ffffff22;display:grid;place-items:center;font-size:26px;font-weight:900;overflow:hidden}.tc-gps-cover img{width:100%;height:100%;object-fit:cover}.tc-gps-cover-row strong,.tc-gps-cover-row small{display:block}.tc-gps-cover-row small{font-size:10px;color:#999;line-height:1.4;margin:4px 0 8px}.tc-gps-cover-actions,.tc-gps-session-actions{display:flex;gap:7px;flex-wrap:wrap}.tc-gps-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tc-gps-fields label{font-size:11px;color:#aaa}.tc-game-presence-settings input:not([type=file]),.tc-game-presence-settings select{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:11px 12px;border-radius:10px;border:1px solid #ffffff20;background:#080808;color:#fff;font:inherit;font-size:12px;min-width:0}.tc-game-presence-settings>label{display:block;font-size:11px;color:#aaa;margin-top:12px}.tc-gps-session{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;margin-top:14px;border:1px solid #ffffff1b;border-radius:13px;background:#ffffff07}.tc-gps-session strong,.tc-gps-session small{display:block}.tc-gps-session strong{font-size:12px}.tc-gps-session small{font-size:10px;color:#999;margin-top:4px}.tc-gps-session-actions button{font-size:10px;padding:9px 11px}.tc-gps-session button:disabled{opacity:.35}.tc-gps-status{min-height:15px;margin-top:9px;font-size:11px;color:#ccc}@media(max-width:560px){.tc-game-presence-settings{padding:13px}.tc-gps-session{align-items:flex-start;flex-direction:column}.tc-gps-fields{gap:8px}}@media(prefers-reduced-motion:reduce){.tc-game-presence-settings *{transition:none!important}}
 </style><script id="tc-game-presence-settings-script">
 (function(){
