@@ -2456,24 +2456,36 @@ function pickEnnieStickerIndex(messageText) {
 }
 
 let ennieCornerStickerTimer = null;
-function showEnnieCornerSticker(messageText, messageElement) {
+function showEnnieCornerSticker(messageText) {
+  const text = String(messageText || "").toLowerCase();
+  const newYearContext = /(нов(ый|ого)\s*год|новогод|рождеств|дед\s*мороз|снегуроч|ёлк|елк|курант|бой\s*курантов|подарк|санта|christmas|new\s*year)/i.test(text);
   const stickerIndex = pickEnnieStickerIndex(messageText);
   const sticker = document.createElement("div");
   sticker.className = "ennie-corner-sticker";
   sticker.setAttribute("role", "img");
-  sticker.setAttribute("aria-label", "Реакция ENNIE");
+  sticker.setAttribute("aria-label", newYearContext ? "Новогодний стикер ENNIE" : "Реакция ENNIE");
+  sticker.style.backgroundImage = newYearContext
+    ? 'url("ennie-stickers-new-year-final.webp")'
+    : 'url("ennie-stickers-atlas.webp")';
   sticker.style.backgroundPosition =
     (stickerIndex % 3) * 50 + "% " + Math.floor(stickerIndex / 3) * 50 + "%";
 
-  const messageBody = messageElement?.querySelector(".message-body");
-  if (!messageBody) return;
+  const composerArea = document.getElementById("composerArea");
+  if (!composerArea) return;
   document.querySelector(".ennie-corner-sticker")?.remove();
   if (ennieCornerStickerTimer) clearTimeout(ennieCornerStickerTimer);
-  messageBody.appendChild(sticker);
+
+  // Стикер свободно «плавает» в зоне над полем ввода, смещаясь по горизонтали.
+  const rightOffset = 10 + Math.round(Math.random() * 92);
+  const liftOffset = 3 + Math.round(Math.random() * 13);
+  sticker.style.right = rightOffset + "px";
+  sticker.style.bottom = "calc(100% - " + liftOffset + "px)";
+  composerArea.appendChild(sticker);
+
   ennieCornerStickerTimer = setTimeout(() => {
     sticker.remove();
     ennieCornerStickerTimer = null;
-  }, 4000);
+  }, 4200);
 }
 
 function addMessage(role, text, imageUrl = null) {
@@ -4354,32 +4366,31 @@ button {
   border-radius: 15px 4px 15px 15px;
 }
 
-/* ENNIE — краткая реакция-стикер из правого нижнего угла экрана. */
-.message-body { position: relative; }
+/* ENNIE — живой стикер над полем ввода, в правой нижней зоне чата. */
+.composer-area { position: relative; }
 .ennie-corner-sticker {
   position: absolute;
-  z-index: 5;
-  top: -38px;
-  right: 0;
-  width: min(88px, 24vw);
+  z-index: 82;
+  width: min(86px, 23vw);
   aspect-ratio: 1;
-  background-image: url("ennie-stickers-atlas.webp");
   background-repeat: no-repeat;
   background-size: 300% 300%;
   pointer-events: none;
   opacity: 0;
-  transform: translate(12px, 10px) scale(.72);
+  transform: translate(9px, 9px) scale(.72);
   transform-origin: 100% 100%;
   filter: drop-shadow(0 8px 18px rgba(0,0,0,.42));
-  animation: ennieCornerPeek 4s cubic-bezier(.2,.8,.2,1) both;
+  animation: ennieCornerPeek 4.2s cubic-bezier(.2,.8,.2,1) both;
   will-change: transform, opacity;
 }
 @keyframes ennieCornerPeek {
-  0% { opacity:0; transform:translate(12px,10px) scale(.72); }
-  18% { opacity:1; transform:translate(-2px,0) scale(1.035); }
-  28% { opacity:1; transform:translate(0,0) scale(1); }
-  88% { opacity:1; transform:translate(0,0) scale(1); }
-  100% { opacity:0; transform:translate(10px,8px) scale(.78); }
+  0% { opacity:0; transform:translate(9px,9px) scale(.72); }
+  16% { opacity:1; transform:translate(-2px,-2px) scale(1.035); }
+  28% { opacity:1; transform:translate(0,-5px) scale(1); }
+  52% { opacity:1; transform:translate(-3px,-1px) scale(1.015); }
+  72% { opacity:1; transform:translate(2px,-6px) scale(.99); }
+  88% { opacity:1; transform:translate(0,-2px) scale(1); }
+  100% { opacity:0; transform:translate(9px,8px) scale(.78); }
 }
 @media (prefers-reduced-motion: reduce) {
   .ennie-corner-sticker { animation:none; opacity:1; transform:none; }
