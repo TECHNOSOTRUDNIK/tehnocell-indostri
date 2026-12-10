@@ -2408,6 +2408,19 @@ function addMessage(role, text, imageUrl = null) {
 
   body.append(content);
 
+  // Тестовый режим: 5% на один стикер для ответа ENNIE.
+  // В атласе 3×3 — выбирается только одна ячейка, не весь лист.
+  if (role === "assistant" && visibleText && Math.random() < 0.05) {
+    const stickerIndex = Math.floor(Math.random() * 9);
+    const sticker = document.createElement("div");
+    sticker.className = "ennie-reaction-sticker";
+    sticker.setAttribute("role", "img");
+    sticker.setAttribute("aria-label", "Стикер-реакция ENNIE");
+    sticker.style.backgroundPosition =
+      (stickerIndex % 3) * 50 + "% " + Math.floor(stickerIndex / 3) * 50 + "%";
+    body.append(sticker);
+  }
+
   if (role === "assistant" && visibleText) {
     const actions = document.createElement("div");
     actions.className = "message-actions";
@@ -4216,6 +4229,27 @@ button {
 .message-user .message-text {
   background: var(--panel2);
   border-radius: 15px 4px 15px 15px;
+}
+
+/* Небольшая реакция-стикер ENNIE: отдельная ячейка из атласа 3×3. */
+.ennie-reaction-sticker {
+  width: min(164px, 58vw);
+  aspect-ratio: 1;
+  margin: 9px 0 3px;
+  background-image: url("ennie-stickers-atlas.webp");
+  background-repeat: no-repeat;
+  background-size: 300% 300%;
+  border-radius: 12px;
+  opacity: 0;
+  transform: translateY(9px) scale(.94);
+  animation: ennieStickerAppear .42s cubic-bezier(.2,.8,.2,1) forwards;
+  pointer-events: none;
+}
+@keyframes ennieStickerAppear {
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ennie-reaction-sticker { animation: none; opacity: 1; transform: none; }
 }
 
 .message-image {
