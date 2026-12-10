@@ -1237,6 +1237,14 @@ body.light-theme .history-item{border-color:#00000010;background:#00000003}
 body.light-theme .history-item:hover,body.light-theme .history-active{border-color:#00000020;background:#00000008}
 body.light-theme .history-emoji{border-color:#00000012;background:linear-gradient(145deg,#fff,#ededed)}
 @media(max-width:650px){.ennie-projects-panel{margin-top:12px}.new-chat-btn{margin-top:17px}}
+.ennie-project-create-form{display:grid;gap:6px;padding:9px;border:1px solid #ffffff17;border-radius:11px;background:#ffffff06}
+.ennie-project-create-form input{width:100%;height:34px;padding:0 9px;border:1px solid #ffffff18;border-radius:8px;background:#090909;color:#eee;font-size:10px;outline:none}
+.ennie-project-create-actions{display:flex;justify-content:flex-end;gap:6px}
+.ennie-project-create-actions button{height:29px;padding:0 10px;border:1px solid #ffffff20;border-radius:8px;background:#1a1a1a;color:#bbb;font-size:9px}
+.ennie-project-create-actions .save{background:#eee;color:#090909;border-color:#eee;font-weight:750}
+.ennie-project-create-actions button:disabled{opacity:.55}
+body.light-theme .ennie-project-create-form{border-color:#00000018;background:#00000004}
+body.light-theme .ennie-project-create-form input{border-color:#00000018;background:#fff;color:#111}
 </style>
 </head>
 <body>
@@ -2962,13 +2970,20 @@ function renderSidebarProjects(){
     b.append(icon,name,count);b.addEventListener("click",()=>{selectedSidebarProjectId=p.id;renderSidebarProjects();loadChats();});host.appendChild(b);
   });
   const add=document.createElement("button");add.type="button";add.className="ennie-projects-add";add.textContent="+ Создать проект";
-  add.addEventListener("click",async()=>{
+  add.addEventListener("click",()=>{
     if(!currentUser){showError("Сначала войди в TEHNOCELL ID.");return;}
-    const name=prompt("Название нового проекта");if(!name||!name.trim())return;
-    const description=prompt("Короткое описание проекта (необязательно)")||"";
-    const {data,error}=await supabaseClient.from("ennie_projects").insert({user_id:currentUser.id,name:name.trim().slice(0,60),description:description.trim().slice(0,240)}).select("id,name,description").single();
-    if(error){console.error(error);showError("Не удалось создать проект.");return;}
-    sidebarProjectsCache.unshift({...data,chat_count:0});renderSidebarProjects();showToast("Проект создан","success");
+    if(host.querySelector(".ennie-project-create-form"))return;
+    const form=document.createElement("form");form.className="ennie-project-create-form";
+    form.innerHTML='<input class="ennie-project-create-name" maxlength="60" placeholder="Название проекта" required><input class="ennie-project-create-desc" maxlength="240" placeholder="Короткое описание (необязательно)"><div class="ennie-project-create-actions"><button type="button" class="cancel">Отмена</button><button type="submit" class="save">Создать</button></div>';
+    host.insertBefore(form,add);form.querySelector(".ennie-project-create-name").focus();
+    form.querySelector(".cancel").addEventListener("click",()=>form.remove());
+    form.addEventListener("submit",async e=>{
+      e.preventDefault();const name=form.querySelector(".ennie-project-create-name").value.trim(),description=form.querySelector(".ennie-project-create-desc").value.trim();if(!name)return;
+      const save=form.querySelector(".save");save.disabled=true;save.textContent="Создаём…";
+      const {data,error}=await supabaseClient.from("ennie_projects").insert({user_id:currentUser.id,name:name.slice(0,60),description:description.slice(0,240)}).select("id,name,description").single();
+      if(error){console.error(error);showError("Не удалось создать проект.");save.disabled=false;save.textContent="Создать";return;}
+      sidebarProjectsCache.unshift({...data,chat_count:0});renderSidebarProjects();showToast("Проект создан","success");
+    });
   });
   host.appendChild(add);
 }
