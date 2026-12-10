@@ -5144,6 +5144,9 @@ function playEnnieAudio(blob, token) {
     const audio = new Audio();
     audio.preload = "auto";
     audio.playsInline = true;
+    // Небольшое ускорение без изменения высоты тона (поддерживается современными браузерами).
+    audio.preservesPitch = true;
+    audio.playbackRate = 1.1;
     audio.setAttribute("playsinline", "");
     audio.src = url;
 
@@ -5274,6 +5277,7 @@ function speakWithBrowser(text, token) {
       if (index >= chunks.length) return finish();
       const utterance = new SpeechSynthesisUtterance(chunks[index++]);
       utterance.lang = "ru-RU";
+      utterance.rate = 1.08;
       utterance.rate = 0.96;
       utterance.pitch = 1.06;
       utterance.volume = 1;
