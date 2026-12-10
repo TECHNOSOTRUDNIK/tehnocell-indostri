@@ -782,7 +782,7 @@
     if ("speechSynthesis" in window) {
       const utterance = new SpeechSynthesisUtterance(clean);
       utterance.lang = "ru-RU";
-      utterance.rate = 1.12;
+      utterance.rate = 0.96;
       setMode("speaking", "Я отвечаю тебе голосом…");
       utterance.onend = () => {
         setMode("", "Можешь продолжать, я слушаю.");
