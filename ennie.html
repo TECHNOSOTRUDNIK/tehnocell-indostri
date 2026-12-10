@@ -5290,8 +5290,25 @@ async function speakText(text, messageElement = null, force = false) {
   try {
     const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
     if (sessionError) throw sessionError;
-    const accessToken = sessionData.session?.access_token;
+    let accessToken = sessionData.session?.access_token || null;
     if (!accessToken) throw new Error("Нет активной сессии TEHNOCELL ID.");
+
+    // Один общий refresh защищает от параллельного обновления токена
+    // во время предварительной генерации следующего голосового фрагмента.
+    let voiceRefreshPromise = null;
+    const refreshVoiceSession = async () => {
+      if (!voiceRefreshPromise) {
+        voiceRefreshPromise = (async () => {
+          const { data, error } = await supabaseClient.auth.refreshSession();
+          if (error || !data.session?.access_token) {
+            throw new Error("Сессия TEHNOCELL ID истекла. Войди в аккаунт снова.");
+          }
+          accessToken = data.session.access_token;
+          return accessToken;
+        })().finally(() => { voiceRefreshPromise = null; });
+      }
+      return voiceRefreshPromise;
+    };
 
     // Генерируем следующий фрагмент, пока текущий звучит: пауза между частями
     // теперь зависит только от остатка генерации, а не от полного запроса.
@@ -5315,6 +5332,12 @@ async function speakText(text, messageElement = null, force = false) {
           });
           if (voiceAbortController === controller) voiceAbortController = null;
           if (token !== voiceRunToken) return { blob: null, error: null };
+          if (response.status === 401 && attempt === 0) {
+            // Старый access token мог остаться в памяти после отзыва сессии.
+            // Обновляем его и повторяем этот фрагмент ровно один раз.
+            await refreshVoiceSession();
+            continue;
+          }
           if (!response.ok) {
             let message = "Голосовой сервер вернул ошибку " + response.status;
             try {
@@ -5377,6 +5400,9 @@ async function speakText(text, messageElement = null, force = false) {
   } catch (error) {
     if (token !== voiceRunToken || error?.name === "AbortError") return;
     console.error("ENNIE voice pipeline error:", error);
+    if (/Сессия TEHNOCELL ID истекла/i.test(String(error?.message || ""))) {
+      showToast("Сессия завершилась. Войди в TEHNOCELL ID, чтобы вернуть голос ENNIE.", "error");
+    }
     try {
       await speakWithBrowser(cleanText, token);
     } catch (fallbackError) {
