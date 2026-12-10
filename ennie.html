@@ -2451,113 +2451,10 @@ function extractEnnieWebsiteCode(raw){
   const cssMatch=source.match(/```css\s*\n([\s\S]*?)```/i);
   const jsMatch=source.match(/```(?:javascript|js)\s*\n([\s\S]*?)```/i);
   if(cssMatch&&!/<style[\s>]/i.test(html))html=html.replace(/<\/head>/i,"<style>\n"+cssMatch[1]+"\n</style>\n</head>");
-  if(jsMatch&&!/<script[\s>]/i.test(html))html=html.replace(/<\/body>/i,"<script>\n"+jsMatch[1]+"\n</scr"+"ipt>\n
-<div class="ennie-space-layer" id="ennieSpaceLayer" aria-hidden="true">
- <section class="ennie-space-shell" role="dialog" aria-modal="true" aria-label="ENNIE Space">
-  <header class="ennie-space-top">
-   <div class="ennie-space-brandmark">E</div>
-   <div class="ennie-space-heading"><div class="ennie-space-kicker">TEHNOCELL INTELLIGENCE</div><div class="ennie-space-title">ENNIE Space</div><div class="ennie-space-subtitle">Твоё пространство с Энни</div></div>
-   <button class="ennie-space-close" id="ennieSpaceClose" aria-label="Закрыть">×</button>
-  </header>
-  <div class="ennie-space-tools">
-   <label class="ennie-space-search">
-    <svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
-    <input id="ennieSpaceSearch" type="search" placeholder="Найти диалог, тему или воспоминание..." autocomplete="off">
-   </label>
-   <button class="ennie-space-new" id="ennieSpaceCreateBtn">+ Проект</button>
-  </div>
-  <nav class="ennie-space-tabs" aria-label="Разделы ENNIE Space">
-   <button class="ennie-space-tab active" data-tab="history">Диалоги</button>
-   <button class="ennie-space-tab" data-tab="projects">Проекты</button>
-   <button class="ennie-space-tab" data-tab="memory">Память ENNIE</button>
-  </nav>
-  <main class="ennie-space-content" id="ennieSpaceContent">
-   <div class="ennie-space-empty"><b>Загружаем пространство</b><span>Собираем твои диалоги и проекты.</span></div>
-  </main>
- </section>
-</div>
-
-<script id="ennieSpaceEngine">
-(function(){
- const $=(id)=>document.getElementById(id);
- const layer=$("ennieSpaceLayer"), content=$("ennieSpaceContent"), search=$("ennieSpaceSearch");
- if(!layer||!content||!window.supabase) return;
- let tab="history", chats=[], projects=[], memory={facts:{},preferences:{},notes:[]}, activeProject=null, messageMatches=new Set(), searchTimer=null;
- const esc=(s)=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
- const dateLabel=(s)=>{if(!s)return "Без даты";const d=new Date(s);return d.toLocaleDateString("ru-RU",{day:"numeric",month:"short",year:d.getFullYear()!==new Date().getFullYear()?"numeric":undefined});};
- function open(){if(!currentUser){showError("Сначала войди в TEHNOCELL ID.");return;}layer.classList.add("open");layer.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";load();}
- function close(){layer.classList.remove("open");layer.setAttribute("aria-hidden","true");document.body.style.overflow="";}
- async function load(){
-  content.innerHTML='<div class="ennie-space-empty"><b>Загружаем пространство</b><span>Собираем твои диалоги и проекты.</span></div>';
-  const owner=currentUser?.id;if(!owner)return;
-  const [c,p,m]=await Promise.all([
-   supabaseClient.from("ennie_chats").select("id,title,updated_at,created_at,project_id,is_favorite").eq("user_id",owner).order("updated_at",{ascending:false}).limit(250),
-   supabaseClient.from("ennie_projects").select("id,name,description,accent,updated_at,created_at").eq("user_id",owner).order("updated_at",{ascending:false}),
-   supabaseClient.from("ennie_memory").select("facts,preferences,notes").eq("user_id",owner).maybeSingle()
-  ]);
-  if(currentUser?.id!==owner)return;
-  if(c.error||p.error){console.error("ENNIE Space load:",c.error||p.error);content.innerHTML='<div class="ennie-space-empty"><b>Не удалось загрузить пространство</b><span>Попробуй открыть его ещё раз.</span></div>';return;}
-  chats=c.data||[];projects=p.data||[];memory=m.data||{facts:{},preferences:{},notes:[]};
-  if(m.error)console.warn("ENNIE memory load:",m.error);
-  render();
- }
- function setTab(next){tab=next;activeProject=null;document.querySelectorAll(".ennie-space-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));$("ennieSpaceCreateBtn").style.display=tab==="projects"?"block":"none";search.placeholder=tab==="memory"?"Найти в памяти ENNIE...":tab==="projects"?"Найти проект...":"Найти диалог или тему...";render();}
- function empty(title,sub){return '<div class="ennie-space-empty"><b>'+esc(title)+'</b><span>'+esc(sub)+'</span></div>';}
- function chatMarkup(list){
-  if(!list.length)return empty("Пока здесь тихо","Начни новый диалог или измени запрос поиска.");
-  return '<div class="ennie-space-sectionhead"><div><h3>'+(activeProject?esc(projects.find(p=>p.id===activeProject)?.name||"Проект"):"Твои диалоги")+'</h3><p>Разговоры, к которым можно вернуться в любой момент.</p></div><span class="ennie-space-count">'+list.length+' шт.</span></div><div class="ennie-space-list">'+list.map(c=>'<article class="ennie-space-chat"><div class="ennie-space-chat-icon">✳</div><div class="ennie-space-chat-main"><div class="ennie-space-chat-title">'+esc(c.title||"Новый диалог")+'</div><div class="ennie-space-chat-meta">'+dateLabel(c.updated_at||c.created_at)+(projects.find(p=>p.id===c.project_id)?' · '+esc(projects.find(p=>p.id===c.project_id).name):"")+'</div></div><div class="ennie-space-chat-actions"><button class="ennie-space-mini '+(c.is_favorite?"on":"")+'" data-fav="'+c.id+'" title="Избранное">☆</button><button class="ennie-space-mini" data-open="'+c.id+'" title="Открыть диалог">↗</button></div></article>').join("")+'</div>';
- }
- function renderHistory(){
-  let list=chats.filter(c=>!activeProject||c.project_id===activeProject);
-  const q=search.value.trim().toLowerCase();
-  if(q)list=list.filter(c=>(c.title||"").toLowerCase().includes(q)||messageMatches.has(c.id));
-  if(!q&&!activeProject){const fav=list.filter(c=>c.is_favorite);const recent=list.filter(c=>!c.is_favorite);return (fav.length?'<div class="ennie-space-sectionhead"><div><h3>Избранное</h3><p>Важные разговоры под рукой.</p></div></div>'+chatMarkup(fav):"")+(recent.length?'<div style="margin-top:22px">'+chatMarkup(recent)+'</div>':(!fav.length?empty("История пока пуста","Когда появятся диалоги, они будут собраны здесь."):""));}
-  return (activeProject?'<button class="ennie-space-back" id="ennieSpaceBack">← Все проекты</button>':"")+chatMarkup(list);
- }
- function renderProjects(){
-  const q=search.value.trim().toLowerCase();
-  if(activeProject){
-   const p=projects.find(x=>x.id===activeProject);if(!p){activeProject=null;return renderProjects();}
-   const list=chats.filter(c=>c.project_id===activeProject);
-   return '<div class="ennie-space-project-detail"><div class="ennie-space-project-icon">◇</div><div><h3>'+esc(p.name)+'</h3><p>'+esc(p.description||"Личное пространство проекта")+'</p></div></div><button class="ennie-space-back" id="ennieSpaceBack">← Все проекты</button><div class="ennie-space-sectionhead"><div><h3>Диалоги проекта</h3><p>Добавь сюда текущий разговор с Энни.</p></div></div><button class="ennie-space-new" id="ennieSpaceAddCurrent" style="margin-bottom:14px">+ Добавить текущий диалог</button>'+chatMarkup(list);
-  }
-  const list=projects.filter(p=>(p.name+" "+p.description).toLowerCase().includes(q));
-  return '<div class="ennie-space-sectionhead"><div><h3>Твои проекты</h3><p>Отдельные пространства для больших идей и долгой работы.</p></div><span class="ennie-space-count">'+list.length+' шт.</span></div>'+(list.length?'<div class="ennie-space-projects">'+list.map(p=>'<button class="ennie-space-project" data-project="'+p.id+'"><span class="ennie-space-project-icon">◇</span><span class="ennie-space-project-name">'+esc(p.name)+'</span><span class="ennie-space-project-desc">'+esc(p.description||"Личное пространство проекта")+'</span><span class="ennie-space-project-foot"><span>'+chats.filter(c=>c.project_id===p.id).length+' диалогов</span><span>Открыть ↗</span></span></button>').join("")+'</div>':empty("Создай первое пространство","Например, ENNIE, TEHNOCELL Platform или новая идея." ));
- }
- function renderMemory(){
-  const q=search.value.trim().toLowerCase(), groups=[["Факты о тебе",memory.facts],["Твои предпочтения",memory.preferences]];
-  let cards="";
-  for(const [label,obj] of groups){if(!obj||typeof obj!=="object")continue;for(const [key,value] of Object.entries(obj)){const val=typeof value==="string"?value:JSON.stringify(value);if((key+" "+val).toLowerCase().includes(q))cards+='<article class="ennie-space-memory-card"><div class="ennie-space-memory-label">'+esc(key.replace(/[_-]/g," "))+'</div><div class="ennie-space-memory-value">'+esc(val)+'</div></article>';}}
-  const notes=(Array.isArray(memory.notes)?memory.notes:[]).filter(n=>String(n).toLowerCase().includes(q));
-  return '<div class="ennie-space-sectionhead"><div><h3>Что Энни помнит</h3><p>Твоя личная память — не общая база и не публичный профиль.</p></div></div>'+(cards?'<div class="ennie-space-memory-grid">'+cards+'</div>':"")+ (notes.length?'<div class="ennie-space-memory-card" style="margin-top:12px"><div class="ennie-space-memory-label">Заметки и общий контекст</div>'+notes.map(n=>'<div class="ennie-space-memory-note">'+esc(n)+'</div>').join("")+'</div>':"") + (!cards&&!notes.length?empty("Пока нечего показать",q?"По этому запросу ничего не найдено.":"Когда Энни сохранит важные сведения, они появятся здесь."):"")+'<p style="font-size:9px;color:#666;line-height:1.6;margin-top:15px">Память используется для продолжения общения между чатами. Здесь можно проверить, какие сведения сохранены.</p>';
- }
- function render(){
-  content.innerHTML=tab==="history"?renderHistory():tab==="projects"?renderProjects():renderMemory();
-  content.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.open;close();openChat(id);}));
-  content.querySelectorAll("[data-fav]").forEach(b=>b.addEventListener("click",async()=>{const id=b.dataset.fav,c=chats.find(x=>x.id===id);if(!c)return;const {error}=await supabaseClient.from("ennie_chats").update({is_favorite:!c.is_favorite}).eq("id",id).eq("user_id",currentUser.id);if(error){showError("Не удалось обновить избранное.");return;}c.is_favorite=!c.is_favorite;render();}));
-  content.querySelectorAll("[data-project]").forEach(b=>b.addEventListener("click",()=>{activeProject=b.dataset.project;render();}));
-  $("ennieSpaceBack")?.addEventListener("click",()=>{activeProject=null;render();});
-  $("ennieSpaceAddCurrent")?.addEventListener("click",async()=>{if(!currentChatId){showToast("Сначала открой диалог, который нужно добавить.","info");return;}const {error}=await supabaseClient.from("ennie_chats").update({project_id:activeProject}).eq("id",currentChatId).eq("user_id",currentUser.id);if(error){showError("Не удалось добавить диалог в проект.");return;}const c=chats.find(x=>x.id===currentChatId);if(c)c.project_id=activeProject;showToast("Диалог добавлен в проект","success");render();});
- }
- function showCreate(){
-  if($("ennieSpaceCreateForm")){$("ennieSpaceCreateForm").classList.toggle("show");return;}
-  const form=document.createElement("form");form.className="ennie-space-create show";form.id="ennieSpaceCreateForm";form.innerHTML='<input id="ennieSpaceProjectName" maxlength="60" placeholder="Название проекта" required><textarea id="ennieSpaceProjectDesc" maxlength="240" placeholder="Коротко: над чем будем работать?"></textarea><div class="ennie-space-create-actions"><button type="button" id="ennieSpaceCancelCreate">Отмена</button><button class="save" type="submit">Создать проект</button></div>';
-  content.prepend(form);$("ennieSpaceCancelCreate").addEventListener("click",()=>form.remove());
-  form.addEventListener("submit",async e=>{e.preventDefault();const name=$("ennieSpaceProjectName").value.trim(),description=$("ennieSpaceProjectDesc").value.trim();if(!name)return;const {data,error}=await supabaseClient.from("ennie_projects").insert({user_id:currentUser.id,name,description}).select().single();if(error){console.error(error);showError("Не удалось создать проект.");return;}projects.unshift(data);form.remove();showToast("Проект создан","success");render();});
- }
- $("ennieSpaceOpen").addEventListener("click",open);$("ennieSpaceClose").addEventListener("click",close);
- layer.addEventListener("click",e=>{if(e.target===layer)close();});
- $("ennieSpaceCreateBtn").addEventListener("click",showCreate);
- document.querySelectorAll(".ennie-space-tab").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
- search.addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(async()=>{messageMatches=new Set();const q=search.value.trim();if(tab==="history"&&q.length>=2&&currentUser){const {data}=await supabaseClient.from("ennie_messages").select("chat_id").eq("user_id",currentUser.id).ilike("content","%"+q.replace(/[%_]/g,"\\</body>")+"%").limit(200);(data||[]).forEach(x=>messageMatches.add(x.chat_id));}render();},220);});
- document.addEventListener("keydown",e=>{if(e.key==="Escape"&&layer.classList.contains("open"))close();});
- window.ennieSpaceRefresh=load;
-})();
-</script>
-</body>");
+  if(jsMatch&&!/<script[\s>]/i.test(html))html=html.replace(/<\/body>/i,"<script>\n"+jsMatch[1]+"\n</scr"+"ipt>\n</body>");
   return html;
 }
-function renderEnnieWebsiteArtifact(contentElement,rawText){
+function renderEnnieWebsiteArtifactfunction renderEnnieWebsiteArtifact(contentElement,rawText){
   const isGame=/<!--\s*ENNIE_GAME\s*-->/i.test(String(rawText||""));
   let html=extractEnnieWebsiteCode(rawText);if(!html)return;
   html=html.replace(/<!--\s*ENNIE_GAME\s*-->/ig,"").trim();
@@ -7017,5 +6914,108 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
 })();
 </script>
 
+
+<div class="ennie-space-layer" id="ennieSpaceLayer" aria-hidden="true">
+ <section class="ennie-space-shell" role="dialog" aria-modal="true" aria-label="ENNIE Space">
+  <header class="ennie-space-top">
+   <div class="ennie-space-brandmark">E</div>
+   <div class="ennie-space-heading"><div class="ennie-space-kicker">TEHNOCELL INTELLIGENCE</div><div class="ennie-space-title">ENNIE Space</div><div class="ennie-space-subtitle">Твоё пространство с Энни</div></div>
+   <button class="ennie-space-close" id="ennieSpaceClose" aria-label="Закрыть">×</button>
+  </header>
+  <div class="ennie-space-tools">
+   <label class="ennie-space-search">
+    <svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+    <input id="ennieSpaceSearch" type="search" placeholder="Найти диалог, тему или воспоминание..." autocomplete="off">
+   </label>
+   <button class="ennie-space-new" id="ennieSpaceCreateBtn">+ Проект</button>
+  </div>
+  <nav class="ennie-space-tabs" aria-label="Разделы ENNIE Space">
+   <button class="ennie-space-tab active" data-tab="history">Диалоги</button>
+   <button class="ennie-space-tab" data-tab="projects">Проекты</button>
+   <button class="ennie-space-tab" data-tab="memory">Память ENNIE</button>
+  </nav>
+  <main class="ennie-space-content" id="ennieSpaceContent">
+   <div class="ennie-space-empty"><b>Загружаем пространство</b><span>Собираем твои диалоги и проекты.</span></div>
+  </main>
+ </section>
+</div>
+
+<script id="ennieSpaceEngine">
+(function(){
+ const $=(id)=>document.getElementById(id);
+ const layer=$("ennieSpaceLayer"), content=$("ennieSpaceContent"), search=$("ennieSpaceSearch");
+ if(!layer||!content||!window.supabase) return;
+ let tab="history", chats=[], projects=[], memory={facts:{},preferences:{},notes:[]}, activeProject=null, messageMatches=new Set(), searchTimer=null;
+ const esc=(s)=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const dateLabel=(s)=>{if(!s)return "Без даты";const d=new Date(s);return d.toLocaleDateString("ru-RU",{day:"numeric",month:"short",year:d.getFullYear()!==new Date().getFullYear()?"numeric":undefined});};
+ function open(){if(!currentUser){showError("Сначала войди в TEHNOCELL ID.");return;}layer.classList.add("open");layer.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";load();}
+ function close(){layer.classList.remove("open");layer.setAttribute("aria-hidden","true");document.body.style.overflow="";}
+ async function load(){
+  content.innerHTML='<div class="ennie-space-empty"><b>Загружаем пространство</b><span>Собираем твои диалоги и проекты.</span></div>';
+  const owner=currentUser?.id;if(!owner)return;
+  const [c,p,m]=await Promise.all([
+   supabaseClient.from("ennie_chats").select("id,title,updated_at,created_at,project_id,is_favorite").eq("user_id",owner).order("updated_at",{ascending:false}).limit(250),
+   supabaseClient.from("ennie_projects").select("id,name,description,accent,updated_at,created_at").eq("user_id",owner).order("updated_at",{ascending:false}),
+   supabaseClient.from("ennie_memory").select("facts,preferences,notes").eq("user_id",owner).maybeSingle()
+  ]);
+  if(currentUser?.id!==owner)return;
+  if(c.error||p.error){console.error("ENNIE Space load:",c.error||p.error);content.innerHTML='<div class="ennie-space-empty"><b>Не удалось загрузить пространство</b><span>Попробуй открыть его ещё раз.</span></div>';return;}
+  chats=c.data||[];projects=p.data||[];memory=m.data||{facts:{},preferences:{},notes:[]};
+  if(m.error)console.warn("ENNIE memory load:",m.error);
+  render();
+ }
+ function setTab(next){tab=next;activeProject=null;document.querySelectorAll(".ennie-space-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));$("ennieSpaceCreateBtn").style.display=tab==="projects"?"block":"none";search.placeholder=tab==="memory"?"Найти в памяти ENNIE...":tab==="projects"?"Найти проект...":"Найти диалог или тему...";render();}
+ function empty(title,sub){return '<div class="ennie-space-empty"><b>'+esc(title)+'</b><span>'+esc(sub)+'</span></div>';}
+ function chatMarkup(list){
+  if(!list.length)return empty("Пока здесь тихо","Начни новый диалог или измени запрос поиска.");
+  return '<div class="ennie-space-sectionhead"><div><h3>'+(activeProject?esc(projects.find(p=>p.id===activeProject)?.name||"Проект"):"Твои диалоги")+'</h3><p>Разговоры, к которым можно вернуться в любой момент.</p></div><span class="ennie-space-count">'+list.length+' шт.</span></div><div class="ennie-space-list">'+list.map(c=>'<article class="ennie-space-chat"><div class="ennie-space-chat-icon">✳</div><div class="ennie-space-chat-main"><div class="ennie-space-chat-title">'+esc(c.title||"Новый диалог")+'</div><div class="ennie-space-chat-meta">'+dateLabel(c.updated_at||c.created_at)+(projects.find(p=>p.id===c.project_id)?' · '+esc(projects.find(p=>p.id===c.project_id).name):"")+'</div></div><div class="ennie-space-chat-actions"><button class="ennie-space-mini '+(c.is_favorite?"on":"")+'" data-fav="'+c.id+'" title="Избранное">☆</button><button class="ennie-space-mini" data-open="'+c.id+'" title="Открыть диалог">↗</button></div></article>').join("")+'</div>';
+ }
+ function renderHistory(){
+  let list=chats.filter(c=>!activeProject||c.project_id===activeProject);
+  const q=search.value.trim().toLowerCase();
+  if(q)list=list.filter(c=>(c.title||"").toLowerCase().includes(q)||messageMatches.has(c.id));
+  if(!q&&!activeProject){const fav=list.filter(c=>c.is_favorite);const recent=list.filter(c=>!c.is_favorite);return (fav.length?'<div class="ennie-space-sectionhead"><div><h3>Избранное</h3><p>Важные разговоры под рукой.</p></div></div>'+chatMarkup(fav):"")+(recent.length?'<div style="margin-top:22px">'+chatMarkup(recent)+'</div>':(!fav.length?empty("История пока пуста","Когда появятся диалоги, они будут собраны здесь."):""));}
+  return (activeProject?'<button class="ennie-space-back" id="ennieSpaceBack">← Все проекты</button>':"")+chatMarkup(list);
+ }
+ function renderProjects(){
+  const q=search.value.trim().toLowerCase();
+  if(activeProject){
+   const p=projects.find(x=>x.id===activeProject);if(!p){activeProject=null;return renderProjects();}
+   const list=chats.filter(c=>c.project_id===activeProject);
+   return '<div class="ennie-space-project-detail"><div class="ennie-space-project-icon">◇</div><div><h3>'+esc(p.name)+'</h3><p>'+esc(p.description||"Личное пространство проекта")+'</p></div></div><button class="ennie-space-back" id="ennieSpaceBack">← Все проекты</button><div class="ennie-space-sectionhead"><div><h3>Диалоги проекта</h3><p>Добавь сюда текущий разговор с Энни.</p></div></div><button class="ennie-space-new" id="ennieSpaceAddCurrent" style="margin-bottom:14px">+ Добавить текущий диалог</button>'+chatMarkup(list);
+  }
+  const list=projects.filter(p=>(p.name+" "+p.description).toLowerCase().includes(q));
+  return '<div class="ennie-space-sectionhead"><div><h3>Твои проекты</h3><p>Отдельные пространства для больших идей и долгой работы.</p></div><span class="ennie-space-count">'+list.length+' шт.</span></div>'+(list.length?'<div class="ennie-space-projects">'+list.map(p=>'<button class="ennie-space-project" data-project="'+p.id+'"><span class="ennie-space-project-icon">◇</span><span class="ennie-space-project-name">'+esc(p.name)+'</span><span class="ennie-space-project-desc">'+esc(p.description||"Личное пространство проекта")+'</span><span class="ennie-space-project-foot"><span>'+chats.filter(c=>c.project_id===p.id).length+' диалогов</span><span>Открыть ↗</span></span></button>').join("")+'</div>':empty("Создай первое пространство","Например, ENNIE, TEHNOCELL Platform или новая идея." ));
+ }
+ function renderMemory(){
+  const q=search.value.trim().toLowerCase(), groups=[["Факты о тебе",memory.facts],["Твои предпочтения",memory.preferences]];
+  let cards="";
+  for(const [label,obj] of groups){if(!obj||typeof obj!=="object")continue;for(const [key,value] of Object.entries(obj)){const val=typeof value==="string"?value:JSON.stringify(value);if((key+" "+val).toLowerCase().includes(q))cards+='<article class="ennie-space-memory-card"><div class="ennie-space-memory-label">'+esc(key.replace(/[_-]/g," "))+'</div><div class="ennie-space-memory-value">'+esc(val)+'</div></article>';}}
+  const notes=(Array.isArray(memory.notes)?memory.notes:[]).filter(n=>String(n).toLowerCase().includes(q));
+  return '<div class="ennie-space-sectionhead"><div><h3>Что Энни помнит</h3><p>Твоя личная память — не общая база и не публичный профиль.</p></div></div>'+(cards?'<div class="ennie-space-memory-grid">'+cards+'</div>':"")+ (notes.length?'<div class="ennie-space-memory-card" style="margin-top:12px"><div class="ennie-space-memory-label">Заметки и общий контекст</div>'+notes.map(n=>'<div class="ennie-space-memory-note">'+esc(n)+'</div>').join("")+'</div>':"") + (!cards&&!notes.length?empty("Пока нечего показать",q?"По этому запросу ничего не найдено.":"Когда Энни сохранит важные сведения, они появятся здесь."):"")+'<p style="font-size:9px;color:#666;line-height:1.6;margin-top:15px">Память используется для продолжения общения между чатами. Здесь можно проверить, какие сведения сохранены.</p>';
+ }
+ function render(){
+  content.innerHTML=tab==="history"?renderHistory():tab==="projects"?renderProjects():renderMemory();
+  content.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.open;close();openChat(id);}));
+  content.querySelectorAll("[data-fav]").forEach(b=>b.addEventListener("click",async()=>{const id=b.dataset.fav,c=chats.find(x=>x.id===id);if(!c)return;const {error}=await supabaseClient.from("ennie_chats").update({is_favorite:!c.is_favorite}).eq("id",id).eq("user_id",currentUser.id);if(error){showError("Не удалось обновить избранное.");return;}c.is_favorite=!c.is_favorite;render();}));
+  content.querySelectorAll("[data-project]").forEach(b=>b.addEventListener("click",()=>{activeProject=b.dataset.project;render();}));
+  $("ennieSpaceBack")?.addEventListener("click",()=>{activeProject=null;render();});
+  $("ennieSpaceAddCurrent")?.addEventListener("click",async()=>{if(!currentChatId){showToast("Сначала открой диалог, который нужно добавить.","info");return;}const {error}=await supabaseClient.from("ennie_chats").update({project_id:activeProject}).eq("id",currentChatId).eq("user_id",currentUser.id);if(error){showError("Не удалось добавить диалог в проект.");return;}const c=chats.find(x=>x.id===currentChatId);if(c)c.project_id=activeProject;showToast("Диалог добавлен в проект","success");render();});
+ }
+ function showCreate(){
+  if($("ennieSpaceCreateForm")){$("ennieSpaceCreateForm").classList.toggle("show");return;}
+  const form=document.createElement("form");form.className="ennie-space-create show";form.id="ennieSpaceCreateForm";form.innerHTML='<input id="ennieSpaceProjectName" maxlength="60" placeholder="Название проекта" required><textarea id="ennieSpaceProjectDesc" maxlength="240" placeholder="Коротко: над чем будем работать?"></textarea><div class="ennie-space-create-actions"><button type="button" id="ennieSpaceCancelCreate">Отмена</button><button class="save" type="submit">Создать проект</button></div>';
+  content.prepend(form);$("ennieSpaceCancelCreate").addEventListener("click",()=>form.remove());
+  form.addEventListener("submit",async e=>{e.preventDefault();const name=$("ennieSpaceProjectName").value.trim(),description=$("ennieSpaceProjectDesc").value.trim();if(!name)return;const {data,error}=await supabaseClient.from("ennie_projects").insert({user_id:currentUser.id,name,description}).select().single();if(error){console.error(error);showError("Не удалось создать проект.");return;}projects.unshift(data);form.remove();showToast("Проект создан","success");render();});
+ }
+ $("ennieSpaceOpen").addEventListener("click",open);$("ennieSpaceClose").addEventListener("click",close);
+ layer.addEventListener("click",e=>{if(e.target===layer)close();});
+ $("ennieSpaceCreateBtn").addEventListener("click",showCreate);
+ document.querySelectorAll(".ennie-space-tab").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
+ search.addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(async()=>{messageMatches=new Set();const q=search.value.trim();if(tab==="history"&&q.length>=2&&currentUser){const {data}=await supabaseClient.from("ennie_messages").select("chat_id").eq("user_id",currentUser.id).ilike("content","%"+q.replace(/[%_\\]/g,"\\q.replace(/[%_]/g,"\\</body>")")+"%").limit(200);(data||[]).forEach(x=>messageMatches.add(x.chat_id));}render();},220);});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&layer.classList.contains("open"))close();});
+ window.ennieSpaceRefresh=load;
+})();
+</script>
 </body>
 </html>
