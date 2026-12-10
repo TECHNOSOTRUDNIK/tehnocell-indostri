@@ -2109,8 +2109,77 @@ function extractEnnieRecipe(rawText) {
   try{data=JSON.parse(match[1].trim());if(!data||typeof data!=="object"||!Array.isArray(data.ingredients)||!Array.isArray(data.steps)||!data.name)data=null;}catch(_){}
   return {data,visibleText:(source.slice(0,match.index)+source.slice(match.index+match[0].length)).trim()};
 }
+
+function extractEnnieWidgets(rawText) {
+  const source = String(rawText || "");
+  const match = source.match(/<ENNIE_WIDGETS>\s*([\s\S]*?)\s*<\/ENNIE_WIDGETS>/i);
+  if (!match) return { widgets: [], visibleText: source };
+  let parsed = null;
+  try { parsed = JSON.parse(match[1].trim()); } catch (_) {}
+  const rawWidgets = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.widgets) ? parsed.widgets : []);
+  const clean = value => typeof value === "string" ? value.trim().slice(0, 500) : "";
+  const widgets = rawWidgets.slice(0, 2).flatMap(widget => {
+    if (!widget || typeof widget !== "object" || Array.isArray(widget)) return [];
+    const title = clean(widget.title);
+    if (!title) return [];
+    if (widget.type === "checklist" && Array.isArray(widget.items)) {
+      const items = widget.items.slice(0, 12).map(item => ({text: clean(typeof item === "string" ? item : item?.text), checked: typeof item === "object" && item?.checked === true})).filter(item => item.text);
+      return items.length ? [{type:"checklist",title,items}] : [];
+    }
+    if (widget.type === "steps" && Array.isArray(widget.steps)) {
+      const steps = widget.steps.slice(0, 10).map((step,index)=>({title:clean(typeof step==="string"?"Шаг "+(index+1):(step?.title||("Шаг "+(index+1)))),description:clean(typeof step==="string"?step:step?.description)})).filter(step=>step.description);
+      return steps.length ? [{type:"steps",title,steps}] : [];
+    }
+    if (widget.type === "metric") {
+      const value=clean(String(widget.value??""));
+      return value ? [{type:"metric",title,value,detail:clean(widget.detail)}] : [];
+    }
+    if (widget.type === "comparison" && Array.isArray(widget.columns) && Array.isArray(widget.rows)) {
+      const columns=widget.columns.slice(0,4).map(clean);
+      const rows=widget.rows.slice(0,8).map(row=>({label:clean(row?.label),values:Array.isArray(row?.values)?row.values.slice(0,columns.length).map(value=>clean(String(value??""))):[]})).filter(row=>row.label&&row.values.length);
+      return columns.length>=2&&rows.length?[{type:"comparison",title,columns,rows}]:[];
+    }
+    return [];
+  });
+  return {widgets,visibleText:(source.slice(0,match.index)+source.slice(match.index+match[0].length)).trim()};
+}
+function ensureEnnieWidgetStyles() {
+  if(document.getElementById("ennieStructuredWidgetStyles"))return;
+  const style=document.createElement("style");style.id="ennieStructuredWidgetStyles";
+  style.textContent=".ennie-structured-widget{width:min(100%,690px);margin:12px 0 4px;padding:16px;border:1px solid #ffffff20;border-radius:18px;background:linear-gradient(145deg,#171717,#101010);color:#f5f5f5;box-shadow:0 14px 38px rgba(0,0,0,.16)}.ennie-widget-kicker{font-size:9px;letter-spacing:.16em;color:#888;font-weight:800;margin-bottom:7px}.ennie-widget-title{font-size:15px;font-weight:750;line-height:1.35;margin-bottom:13px}.ennie-widget-list{display:grid;gap:8px}.ennie-widget-check{display:flex;align-items:flex-start;gap:10px;padding:10px 11px;border:1px solid #ffffff12;border-radius:11px;background:#ffffff04;font-size:12px;line-height:1.5;color:#ddd}.ennie-widget-check input{appearance:none;flex:0 0 17px;width:17px;height:17px;margin:1px 0 0;border:1px solid #777;border-radius:5px;background:#111;display:grid;place-items:center}.ennie-widget-check input:checked{background:#eee;border-color:#eee}.ennie-widget-check input:checked:after{content:'✓';font-size:12px;font-weight:900;color:#111}.ennie-widget-check:has(input:checked) span{opacity:.52;text-decoration:line-through}.ennie-widget-progress{font-size:10px;color:#888;margin-top:10px}.ennie-widget-step{display:grid;grid-template-columns:27px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid #ffffff12}.ennie-widget-step:first-child{border-top:0}.ennie-widget-step-num{width:25px;height:25px;border:1px solid #555;border-radius:50%;display:grid;place-items:center;font-size:10px;color:#bbb}.ennie-widget-step strong{display:block;font-size:12px;margin:2px 0 4px}.ennie-widget-step p{font-size:11px;line-height:1.6;color:#aaa;white-space:pre-wrap}.ennie-widget-metric{font-size:clamp(26px,7vw,38px);font-weight:800;letter-spacing:-.04em;overflow-wrap:anywhere}.ennie-widget-detail{font-size:11px;line-height:1.55;color:#999;margin-top:6px}.ennie-widget-table-wrap{overflow-x:auto}.ennie-widget-table{width:100%;border-collapse:collapse;font-size:11px;min-width:260px}.ennie-widget-table th,.ennie-widget-table td{padding:9px 8px;border-bottom:1px solid #ffffff12;text-align:left;vertical-align:top}.ennie-widget-table th{font-size:9px;letter-spacing:.08em;color:#999;font-weight:700}.ennie-widget-table td:first-child{color:#eee;font-weight:650}.ennie-structured-widget button,.ennie-structured-widget input{font:inherit}@media(prefers-reduced-motion:reduce){.ennie-structured-widget *{scroll-behavior:auto!important;transition:none!important}}";
+  document.head.appendChild(style);
+}
+function renderEnnieWidgets(messageBody,rawText) {
+  const parsed=extractEnnieWidgets(rawText);if(!messageBody||!parsed.widgets.length)return;
+  ensureEnnieWidgetStyles();
+  const insert=card=>{const actions=messageBody.querySelector(".message-actions");if(actions)messageBody.insertBefore(card,actions);else messageBody.append(card);};
+  parsed.widgets.forEach(widget=>{
+    const card=document.createElement("section");card.className="ennie-structured-widget";
+    const kicker=document.createElement("div");kicker.className="ennie-widget-kicker";kicker.textContent="ENNIE · ИНТЕРАКТИВНЫЙ ОТВЕТ";
+    const title=document.createElement("div");title.className="ennie-widget-title";title.textContent=widget.title;card.append(kicker,title);
+    if(widget.type==="checklist"){
+      const list=document.createElement("div");list.className="ennie-widget-list";const progress=document.createElement("div");progress.className="ennie-widget-progress";
+      const update=()=>{progress.textContent=list.querySelectorAll("input:checked").length+" из "+widget.items.length+" выполнено";};
+      widget.items.forEach(item=>{const label=document.createElement("label");label.className="ennie-widget-check";const input=document.createElement("input");input.type="checkbox";input.checked=item.checked;input.addEventListener("change",update);const span=document.createElement("span");span.textContent=item.text;label.append(input,span);list.append(label);});
+      card.append(list,progress);update();
+    }else if(widget.type==="steps"){
+      widget.steps.forEach((step,index)=>{const row=document.createElement("div");row.className="ennie-widget-step";const num=document.createElement("div");num.className="ennie-widget-step-num";num.textContent=String(index+1);const body=document.createElement("div");const heading=document.createElement("strong");heading.textContent=step.title;const description=document.createElement("p");description.textContent=step.description;body.append(heading,description);row.append(num,body);card.append(row);});
+    }else if(widget.type==="metric"){
+      const value=document.createElement("div");value.className="ennie-widget-metric";value.textContent=widget.value;card.append(value);
+      if(widget.detail){const detail=document.createElement("div");detail.className="ennie-widget-detail";detail.textContent=widget.detail;card.append(detail);}
+    }else if(widget.type==="comparison"){
+      const wrap=document.createElement("div");wrap.className="ennie-widget-table-wrap";const table=document.createElement("table");table.className="ennie-widget-table";const thead=document.createElement("thead");const header=document.createElement("tr");
+      widget.columns.forEach(column=>{const th=document.createElement("th");th.textContent=column;header.append(th);});thead.append(header);const tbody=document.createElement("tbody");
+      widget.rows.forEach(row=>{const tr=document.createElement("tr");const label=document.createElement("td");label.textContent=row.label;tr.append(label);row.values.forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td);});tbody.append(tr);});
+      table.append(thead,tbody);wrap.append(table);card.append(wrap);
+    }
+    insert(card);
+  });
+}
+
 function getEnnieVisibleText(rawText) {
-  const recipe=extractEnnieRecipe(rawText);
+  const widgetData=extractEnnieWidgets(rawText);
+  const recipe=extractEnnieRecipe(widgetData.visibleText);
   const parsed = extractEnnieVision(recipe.visibleText);
   if (!parsed.hasVision || !parsed.data) return parsed.visibleText || (parsed.hasVision ? "Не удалось отобразить визуальный ответ. Попробуй повторить запрос." : "");
   const d = parsed.data;
@@ -2212,6 +2281,7 @@ function renderEnnieFormattedText(container, rawText) {
 }
 
 function renderEnnieVision(contentElement, rawText) {
+  rawText=extractEnnieWidgets(rawText).visibleText;
   if(renderEnnieRecipe(contentElement,rawText))return;
   const parsed=extractEnnieVision(rawText);
   if(!parsed.hasVision){const visibleText=parsed.visibleText.replace(/```(?:html|htm|xhtml)\s*\\n[\s\S]*?```/gi,"").trim();renderEnnieFormattedText(contentElement,visibleText);return}
@@ -2479,6 +2549,7 @@ function addMessage(role, text, imageUrl = null) {
   }
 
   body.append(content);
+  if (role === "assistant") renderEnnieWidgets(body, rawText);
 
   if (role === "assistant" && visibleText) {
     const actions = document.createElement("div");
@@ -2668,7 +2739,7 @@ console.log("ENNIE V11 interface initialized.");
 const SUPABASE_URL = "https://jvagiuiregvlrfooxdao.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_BIv_yX4jprXgeEpauZyjtA_lr0Weo8X";
 
-const CHAT_FUNCTION = "ennie-core-owner-games";
+const CHAT_FUNCTION = "ennie-core-widgets";
 const IMAGE_BUCKET = "ennie-attachments";
 
 const supabaseClient = window.supabase.createClient(
@@ -3437,9 +3508,11 @@ async function sendMessage() {
       result.output ||
       "";
 
-    if (!answer) {
-      throw new Error("ENNIE получила пустой ответ.");
-    }
+    const widgets = Array.isArray(result.widgets) ? result.widgets : [];
+    if (!answer && !widgets.length) throw new Error("ENNIE получила пустой ответ.");
+    const assistantStoredContent = widgets.length
+      ? answer + "\n<ENNIE_WIDGETS>" + JSON.stringify({ widgets }) + "</ENNIE_WIDGETS>"
+      : answer;
 
     if (result.contextualized_message && savedUserMessage?.id) {
       currentMessages[currentMessages.length - 1].content =
@@ -3456,28 +3529,22 @@ async function sendMessage() {
       }
     }
 
-    currentMessages.push({
-      role: "assistant",
-      content: answer
-    });
-
-    const assistantMessageElement = addMessage("assistant", answer);
+    currentMessages.push({role:"assistant",content:assistantStoredContent});
+    const assistantMessageElement = addMessage("assistant", assistantStoredContent);
     // Реакции ENNIE: настройка хранится локально на этом устройстве.
     const stickerReactionsEnabled = localStorage.getItem("ennie_sticker_reactions") !== "false";
     if (stickerReactionsEnabled && Math.random() < 0.25) {
-      showEnnieCornerSticker(getEnnieVisibleText(answer));
+      showEnnieCornerSticker(getEnnieVisibleText(assistantStoredContent));
     }
     if(weatherContext?.available)renderEnnieWeatherCard(assistantMessageElement,weatherContext);
     const asksForSources = /(?:на каких ресурсах|какие ресурсы|какие сайты|покажи источники|покажи ссылки|дай источники|ссылки на источники|откуда (?:эта )?информация|источники информации|источники\b|источник\b|\bsources?\b)/i.test(visibleText);
     if (asksForSources) renderEnnieSources(assistantMessageElement, result.sources);
 
     // Озвучивание стартует сразу; кнопки под сообщением управляют тем же полным чтением.
-    if (voiceEnabled) {
-      void speakText(answer, assistantMessageElement, false);
-    }
+    if (voiceEnabled && answer.trim()) void speakText(answer, assistantMessageElement, false);
 
     try {
-      await saveMessage("assistant", answer);
+      await saveMessage("assistant", assistantStoredContent);
     } catch (saveError) {
       console.warn("ENNIE answer was not saved to history:", saveError);
     }
