@@ -2335,7 +2335,8 @@ startAccount();
 </script>
 
 <!-- ENNIE Mini временно отключена. -->
-<script src="account-access.js?v=3"><script>
+<script src="account-access.js?v=3"></script>
+<script>
 (function(){
  const box=document.getElementById("tcFrameInventory");if(!box)return;
  async function loadFrames(){
@@ -2356,7 +2357,6 @@ startAccount();
  if(typeof currentUser!=="undefined"&&currentUser)startFrames();
  else if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{if(!currentUser)box.textContent="Загружаем коллекцию…";},{once:true});
 })();
-</script>
 </script>
 <script>
 (function(){const back=document.getElementById("tcBackButton");if(!back)return;back.setAttribute("href","platform.html");back.addEventListener("click",function(event){event.preventDefault();window.location.assign(new URL("platform.html",window.location.href).href);});})();
