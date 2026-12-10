@@ -2372,11 +2372,13 @@ function showEnnieCornerSticker(messageText) {
 
   const composer = document.querySelector(".composer-area");
   const viewportHeight = window.visualViewport?.height || window.innerHeight;
-  const composerTop = composer?.getBoundingClientRect().top;
-  const clearance = Number.isFinite(composerTop)
-    ? Math.max(96, viewportHeight - composerTop + 7)
-    : 112;
-  sticker.style.bottom = "calc(" + clearance + "px + env(safe-area-inset-bottom, 0px))";
+  const composerRect = composer?.getBoundingClientRect();
+  // Нижний край стикера совмещаем с нижним краем строки ввода,
+  // чтобы он выглядывал рядом с ней, а не зависал высоко над полем.
+  const bottomOffset = composerRect
+    ? Math.max(6, viewportHeight - composerRect.bottom)
+    : 96;
+  sticker.style.bottom = bottomOffset + "px";
 
   document.querySelector(".ennie-corner-sticker")?.remove();
   if (ennieCornerStickerTimer) clearTimeout(ennieCornerStickerTimer);
@@ -2384,7 +2386,7 @@ function showEnnieCornerSticker(messageText) {
   ennieCornerStickerTimer = setTimeout(() => {
     sticker.remove();
     ennieCornerStickerTimer = null;
-  }, 2400);
+  }, 4000);
 }
 
 function addMessage(role, text, imageUrl = null) {
@@ -4282,14 +4284,14 @@ button {
   transform: translate(34px, 14px) scale(.72);
   transform-origin: 100% 100%;
   filter: drop-shadow(0 8px 18px rgba(0,0,0,.42));
-  animation: ennieCornerPeek 2.35s cubic-bezier(.2,.8,.2,1) both;
+  animation: ennieCornerPeek 4s cubic-bezier(.2,.8,.2,1) both;
   will-change: transform, opacity;
 }
 @keyframes ennieCornerPeek {
   0% { opacity:0; transform:translate(34px,14px) scale(.72); }
   18% { opacity:1; transform:translate(-3px,0) scale(1.035); }
   28% { opacity:1; transform:translate(0,0) scale(1); }
-  78% { opacity:1; transform:translate(0,0) scale(1); }
+  88% { opacity:1; transform:translate(0,0) scale(1); }
   100% { opacity:0; transform:translate(30px,10px) scale(.78); }
 }
 @media (prefers-reduced-motion: reduce) {
