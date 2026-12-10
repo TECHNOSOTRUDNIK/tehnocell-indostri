@@ -1,269 +1,113 @@
-<!DOCTYPE html><html lang="ru">
+<!DOCTYPE html>
+<html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080808">
 <title>Вход — TEHNOCELL ID</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><style>
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-body {
-  min-height: 100vh;
-  background: #f1f1f1;
-  color: #111;
-  font-family: Arial, sans-serif;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 22px;
-}
-
-.container {
-  width: 100%;
-  max-width: 430px;
-  background: #fff;
-  border: 1px solid #e5e5e5;
-  border-radius: 18px;
-  padding: 38px 30px;
-  box-shadow: 0 12px 45px rgba(0,0,0,.045);
-}
-
-.logo {
-  text-align: center;
-  font-size: 21px;
-  font-weight: 800;
-  letter-spacing: 2px;
-  margin-bottom: 43px;
-  color: #111;
-}
-
-.logo span {
-  font-weight: 400;
-  color: #777;
-}
-
-.logo-line {
-  width: 35px;
-  height: 2px;
-  background: #111;
-  margin: 15px auto 0;
-}
-
-h1 {
-  text-align: center;
-  font-size: 27px;
-  font-weight: 700;
-  letter-spacing: -.5px;
-  margin-bottom: 10px;
-}
-
-.subtitle {
-  text-align: center;
-  color: #858585;
-  font-size: 13px;
-  line-height: 1.6;
-  margin-bottom: 32px;
-}
-
-label {
-  display: block;
-  font-size: 12px;
-  font-weight: 700;
-  margin-bottom: 9px;
-  color: #333;
-}
-
-input {
-  width: 100%;
-  padding: 15px;
-  border: 1px solid #dedede;
-  border-radius: 9px;
-  background: #fafafa;
-  font-size: 14px;
-  color: #111;
-  margin-bottom: 21px;
-  outline: none;
-  transition: .2s;
-}
-
-input:focus {
-  border-color: #111;
-  background: #fff;
-}
-
-input::placeholder {
-  color: #aaa;
-}
-
-button {
-  width: 100%;
-  padding: 15px;
-  border: 1px solid #111;
-  border-radius: 9px;
-  background: #111;
-  color: #fff;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: .2s;
-}
-
-button:active {
-  transform: scale(.985);
-  background: #333;
-}
-
-button:disabled {
-  opacity: .6;
-  cursor: wait;
-}
-
-.message {
-  font-size: 13px;
-  line-height: 1.5;
-  margin-top: 15px;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
-.register {
-  text-align: center;
-  color: #888;
-  font-size: 13px;
-  margin-top: 27px;
-}
-
-a {
-  color: #111;
-  text-decoration: none;
-  font-weight: 700;
-  border-bottom: 1px solid #aaa;
-  padding-bottom: 2px;
-}
-
-a:active {
-  color: #666;
-}
-
-.footer {
-  text-align: center;
-  color: #aaa;
-  font-size: 10px;
-  margin-top: 42px;
-  letter-spacing: 1.5px;
-}
-
-@media(max-width: 400px) {
-  .container {
-    padding: 32px 22px;
-  }
-
-  h1 {
-    font-size: 24px;
-  }
-}
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--w:#f5f5f5;--g:#929292;--line:#ffffff1b}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(ellipse at 50% 0,#292929,#111 40%,#070707 80%);color:var(--w);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;overflow-x:hidden}
+body:before,body:after{content:"";position:fixed;pointer-events:none;left:50%;top:-370px;transform:translateX(-50%);width:600px;height:600px;border:1px solid #ffffff0c;border-radius:50%;animation:orbit 25s linear infinite}
+body:after{width:780px;height:780px;top:-460px;animation-duration:38s;animation-direction:reverse}
+@keyframes orbit{to{transform:translateX(-50%) rotate(360deg)}}
+.shell{position:relative;z-index:1;width:min(100%,490px);animation:enter .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes enter{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+.brand{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:25px}
+.mark{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#fff,#aaa);color:#080808;font-size:26px;font-weight:950;box-shadow:0 8px 36px #fff2}
+.brandname{font-weight:900;letter-spacing:3px;font-size:14px}.brandname span{color:#888;font-weight:500}
+.brandtag{font-size:8px;letter-spacing:1.7px;color:#777;margin-top:4px}
+.card{padding:clamp(25px,6vw,36px);border:1px solid var(--line);border-radius:29px;background:linear-gradient(145deg,#1d1d1df5,#0d0d0df7);box-shadow:0 30px 90px #0009,inset 0 1px #ffffff10;backdrop-filter:blur(22px)}
+.kicker{font-size:9px;letter-spacing:1.8px;font-weight:800;color:#aaa}.kicker:before{content:"";display:inline-block;width:22px;height:1px;background:#eee;vertical-align:middle;margin-right:9px}
+h1{font-size:clamp(28px,7vw,35px);line-height:1.08;letter-spacing:-1.1px;margin:17px 0 10px}
+.sub{color:#999;font-size:13px;line-height:1.65;margin:0 0 27px}
+.field{margin-bottom:17px}
+label{display:flex;justify-content:space-between;color:#bbb;font-size:9px;letter-spacing:1.1px;font-weight:800;margin:0 2px 8px}
+input{width:100%;height:54px;border:1px solid #303030;border-radius:15px;background:#0b0b0b;color:#fff;padding:0 15px;font-size:14px;outline:none;transition:.2s}
+input::placeholder{color:#555}input:focus{border-color:#aaa;background:#111;box-shadow:0 0 0 3px #ffffff0c}
+.wrap{position:relative}.wrap input{padding-right:88px}
+.peek{position:absolute;right:9px;top:50%;transform:translateY(-50%);background:none;border:0;color:#aaa;font-size:9px;letter-spacing:.7px;font-weight:800;padding:10px;cursor:pointer}
+.forgot{display:flex;justify-content:flex-end;margin:-3px 2px 21px;font-size:11px}
+a{color:#eee;text-decoration:none;border-bottom:1px solid #666;padding-bottom:2px;font-weight:700}
+a:active{color:#aaa}
+.primary{height:56px;width:100%;border:0;border-radius:16px;background:linear-gradient(110deg,#fff,#d2d2d2);color:#080808;font-size:13px;font-weight:900;cursor:pointer;margin-top:3px;box-shadow:0 10px 30px #fff1;transition:transform .2s,opacity .2s}
+.primary:active{transform:scale(.985)}.primary:disabled{opacity:.55;cursor:wait}
+.status{display:none;margin-top:14px;padding:13px;border:1px solid var(--line);border-radius:14px;background:#0b0b0b;color:#ddd;font-size:12px;line-height:1.55;overflow-wrap:anywhere;text-align:left}
+.status.show{display:block;animation:enter .25s}.status.error{border-color:#743c3c;color:#ffbaba}
+.divider{height:1px;background:linear-gradient(90deg,transparent,#333,transparent);margin:23px 0 18px}
+.bottom{text-align:center;color:#777;font-size:12px;line-height:1.7}
+.secure{text-align:center;color:#777;font-size:8px;letter-spacing:.8px;margin-top:20px}
+.dot{display:inline-block;width:6px;height:6px;background:#ddd;border-radius:50%;margin-right:7px;box-shadow:0 0 9px #fff8}
+.foot{text-align:center;color:#4d4d4d;font-size:8px;letter-spacing:1.8px;margin-top:19px}
+@media(max-width:380px){.card{padding:23px 19px;border-radius:24px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-</head><body>
-<div class="tc-ny-overlay tc-ny-login" aria-hidden="true"></div><div class="container">  <div class="logo">
-    TEHNOCELL <span>ID</span>
-    <div class="logo-line"></div>
-  </div>  <h1>С возвращением</h1>  <p class="subtitle">
-    Войдите в свой аккаунт, чтобы продолжить
-    пользоваться экосистемой TEHNOCELL.
-  </p>  <form id="loginForm"><label for="email">Электронная почта</label>
-<input
-  id="email"
-  type="email"
-  placeholder="name@example.com"
-  autocomplete="email"
-  required
->
-
-<label for="password">Пароль</label>
-<input
-  id="password"
-  type="password"
-  placeholder="Введите пароль"
-  autocomplete="current-password"
-  required
->
-
-<button id="loginButton" type="submit">
-  Войти в аккаунт
-</button>
-
-<div class="message" id="message" role="status"></div>
-
-  </form>  <div class="register" style="margin-top:18px"><a href="forgot-password.html">Забыли пароль?</a></div>
-  <div class="register">
-    Ещё нет аккаунта?
-    <a href="register.html">Зарегистрироваться</a>
-  </div>  <div class="footer">
-    TEHNOCELL INDOSTRI © 2026
-  </div></div><script>
+</head>
+<body>
+<div class="tc-ny-overlay tc-ny-login" aria-hidden="true"></div>
+<main class="shell">
+<header class="brand"><div class="mark">T</div><div><div class="brandname">TEHNOCELL <span>ID</span></div><div class="brandtag">ЕДИНЫЙ АККАУНТ ЭКОСИСТЕМЫ</div></div></header>
+<section class="card">
+<div class="kicker">TEHNOCELL ACCOUNT / SIGN IN</div>
+<h1>С возвращением.</h1>
+<p class="sub">Войди в свой TEHNOCELL ID, чтобы продолжить пользоваться сервисами экосистемы.</p>
+<form id="loginForm">
+<div class="field"><label for="email">ЭЛЕКТРОННАЯ ПОЧТА <span>01</span></label><input id="email" type="email" placeholder="name@example.com" autocomplete="email" inputmode="email" required></div>
+<div class="field"><label for="password">ПАРОЛЬ <span>02</span></label><div class="wrap"><input id="password" type="password" placeholder="Введи пароль" autocomplete="current-password" required><button class="peek" type="button" id="togglePassword">ПОКАЗАТЬ</button></div></div>
+<div class="forgot"><a href="forgot-password.html">Забыли пароль?</a></div>
+<button class="primary" id="loginButton" type="submit">Войти в аккаунт&nbsp; ↗</button>
+<div class="status" id="message" role="status" aria-live="polite"></div>
+</form>
+<div class="divider"></div>
+<div class="bottom">Ещё нет TEHNOCELL ID? <a href="register.html">Создать аккаунт</a></div>
+<div class="secure"><span class="dot"></span>ЗАЩИЩЁННОЕ СОЕДИНЕНИЕ · SUPABASE AUTH</div>
+</section>
+<footer class="foot">TEHNOCELL INDOSTRI · 2026</footer>
+</main>
+<script>
 const SUPABASE_URL = "https://jvagiuiregvlrfooxdao.supabase.co";
-
-// Используй свой Publishable key.
-// Никогда не вставляй сюда Secret key.
 const SUPABASE_KEY = "sb_publishable_BIv_yX4jprXgeEpauZyjtA_lr0Weo8X";
-
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
-
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const form = document.getElementById("loginForm");
 const button = document.getElementById("loginButton");
 const message = document.getElementById("message");
-
+const passwordInput = document.getElementById("password");
+document.getElementById("togglePassword").addEventListener("click", function () {
+  const showing = passwordInput.type === "text";
+  passwordInput.type = showing ? "password" : "text";
+  this.textContent = showing ? "ПОКАЗАТЬ" : "СКРЫТЬ";
+});
 form.addEventListener("submit", async function(event) {
   event.preventDefault();
-
   const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
-
+  const password = passwordInput.value;
   button.disabled = true;
-  button.textContent = "Выполняется вход...";
-
-  message.style.color = "#777";
-  message.textContent = "Проверяем данные аккаунта...";
-
-  const { data, error } = await db.auth.signInWithPassword({
-    email,
-    password
-  });
-
+  button.textContent = "Выполняется вход…";
+  message.className = "status show";
+  message.textContent = "Проверяем данные аккаунта…";
+  const { data, error } = await db.auth.signInWithPassword({ email, password });
   if (error) {
-    message.style.color = "#b3261e";
-    message.textContent =
-      "Не удалось войти. Проверьте почту и пароль.";
-
+    message.className = "status show error";
+    message.textContent = "Не удалось войти. Проверьте почту и пароль.";
     button.disabled = false;
-    button.textContent = "Войти в аккаунт";
+    button.textContent = "Войти в аккаунт ↗";
     return;
   }
-
   if (!data.user.email_confirmed_at) {
     await db.auth.signOut();
-
-    message.style.color = "#b3261e";
-    message.textContent =
-      "Сначала подтвердите электронную почту.";
-
+    message.className = "status show error";
+    message.textContent = "Сначала подтвердите электронную почту.";
     button.disabled = false;
-    button.textContent = "Войти в аккаунт";
+    button.textContent = "Войти в аккаунт ↗";
     return;
   }
-
-  message.style.color = "#333";
-  message.textContent = "Вход выполнен. Открываем кабинет...";
-
+  message.className = "status show";
+  message.textContent = "Вход выполнен. Открываем кабинет…";
   window.location.replace("platform.html");
 });
-</script><!-- ENNIE Mini временно отключена. -->
+</script>
 <script src="account-access.js?v=3"></script>
 </body>
 </html>
