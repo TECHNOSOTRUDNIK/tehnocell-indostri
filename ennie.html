@@ -1231,7 +1231,6 @@ body.light-theme .ennie-source-link{border-color:rgba(0,0,0,.13);background:rgba
         <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
       </span>
       <span>Новый диалог</span>
-      <span class="new-chat-btn-hint">⌘ N</span>
     </button>
 
     <div class="history-heading">ТВОИ ДИАЛОГИ</div>
@@ -6907,7 +6906,7 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
   if(p.error||c.error){console.error("ENNIE sidebar projects:",p.error||c.error);panel.innerHTML='<div class="sidebar-projects-empty">Не удалось загрузить проекты. Попробуй ещё раз.</div>';return;}
   projects=p.data||[];chats=c.data||[];loaded=true;render();
  }
- toggle.addEventListener("click",()=>{const open=toggle.getAttribute("aria-expanded")!=="true";toggle.setAttribute("aria-expanded",String(open));panel.hidden=!open;if(open){if(!loaded)load();else render();}});
+ toggle.addEventListener("click",()=>{const open=toggle.getAttribute("aria-expanded")!=="true";toggle.setAttribute("aria-expanded",String(open));panel.hidden=!open;if(open){if(!currentUser){panel.innerHTML='<div class="sidebar-projects-empty">Войди в TEHNOCELL ID, чтобы открыть проекты.</div>';return;}if(!loaded)load();else render();}});
  window.ennieSidebarProjectsRefresh=()=>{loaded=false;if(toggle.getAttribute("aria-expanded")==="true")load();};
 })();
 </script>
