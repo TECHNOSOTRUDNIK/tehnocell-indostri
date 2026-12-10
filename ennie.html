@@ -5144,9 +5144,6 @@ function playEnnieAudio(blob, token) {
     const audio = new Audio();
     audio.preload = "auto";
     audio.playsInline = true;
-    // Небольшое ускорение без изменения высоты тона (поддерживается современными браузерами).
-    audio.preservesPitch = true;
-    audio.playbackRate = 1.1;
     audio.setAttribute("playsinline", "");
     audio.src = url;
 
@@ -5277,7 +5274,6 @@ function speakWithBrowser(text, token) {
       if (index >= chunks.length) return finish();
       const utterance = new SpeechSynthesisUtterance(chunks[index++]);
       utterance.lang = "ru-RU";
-      utterance.rate = 1.08;
       utterance.rate = 0.96;
       utterance.pitch = 1.06;
       utterance.volume = 1;
@@ -5307,7 +5303,7 @@ function speakWithBrowser(text, token) {
   });
 }
 
-async function speakText(text, messageElement = null, force = false) {
+async function speakText(text, messageElement = null, force = false, latencyMode = "normal") {
   if (!force && !voiceEnabled) return;
   const cleanText = getEnnieVisibleText(text)
     .replace(/\x60{3}[\s\S]*?\x60{3}/g, " ")
@@ -5375,7 +5371,7 @@ async function speakText(text, messageElement = null, force = false) {
               "apikey": SUPABASE_ANON_KEY,
               "Authorization": "Bearer " + accessToken
             },
-            body: JSON.stringify({ text: chunks[chunkIndex] }),
+            body: JSON.stringify({ text: chunks[chunkIndex], latency: latencyMode }),
             signal: controller.signal
           });
           if (voiceAbortController === controller) voiceAbortController = null;
@@ -6404,7 +6400,7 @@ console.log("ENNIE V11 — all interface systems loaded.");
       {duration:380,easing:"ease-out"}
     );
     if (typeof voiceEnabled !== "undefined" && voiceEnabled && typeof speakText === "function") {
-      speakText(phrase);
+      speakText(phrase, null, false, "low");
     }
   }
 
