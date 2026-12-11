@@ -9,7 +9,7 @@ const traits=["любознательный","осторожный","общит�
 const goals=["найти безопасное место","создать семью","построить дом","стать известным","исследовать мир","найти друзей","выжить"];
 const cfg={type:Phaser.AUTO,parent:"game",backgroundColor:"#71845e",pixelArt:true,roundPixels:true,scale:{mode:Phaser.Scale.RESIZE,width:"100%",height:"100%"},render:{antialias:false,pixelArt:true},scene:{create,update}};
 const game=new Phaser.Game(cfg);let camera,peopleLayer,night,sceneRef,drag=null,lastTick=0,islandPolygon=[];
-function create(){sceneRef=this;camera=this.cameras.main;camera.setBounds(0,0,world.width,world.height);camera.centerOn(world.width/2,world.height/2);camera.setZoom(.08);
+function create(){sceneRef=this;camera=this.cameras.main;camera.setBounds(0,0,world.width,world.height);camera.centerOn(world.width/2,world.height/2);camera.setZoom(.04);
  const g=this.add.graphics();
  // Большой остров с береговой линией, морем и внутренними биомами.
  g.fillStyle(0x294d59,1).fillRect(0,0,world.width,world.height);
@@ -44,7 +44,7 @@ function create(){sceneRef=this;camera=this.cameras.main;camera.setBounds(0,0,wo
  this.input.on("pointerdown",()=>{const a=this.input.pointer1,b=this.input.pointer2;if(a.isDown&&b.isDown){pinchStart=Phaser.Math.Distance.Between(a.x,a.y,b.x,b.y);pinchZoom=camera.zoom;}});
  this.input.on("pointermove",()=>{const a=this.input.pointer1,b=this.input.pointer2;if(a.isDown&&b.isDown&&pinchStart>0){const d=Phaser.Math.Distance.Between(a.x,a.y,b.x,b.y);camera.setZoom(Phaser.Math.Clamp(pinchZoom*d/pinchStart,.008,3));updateHud();}});
  this.input.on("pointerup",()=>{pinchStart=0;});
- $("spawn").onclick=()=>spawnPerson();$("pause").onclick=togglePause;$("speed").onclick=cycleSpeed;$("zoomIn").onclick=()=>zoom(1.25);$("zoomOut").onclick=()=>zoom(.8);$("zoomFit").onclick=()=>{camera.centerOn(world.width/2,world.height/2);camera.setZoom(.08);updateHud();};$("close").onclick=()=>{$("inspect").classList.remove("show");world.selected=null;};
+ $("spawn").onclick=()=>spawnPerson();$("pause").onclick=togglePause;$("speed").onclick=cycleSpeed;$("zoomIn").onclick=()=>zoom(1.25);$("zoomOut").onclick=()=>zoom(.8);$("zoomFit").onclick=()=>{camera.centerOn(world.width/2,world.height/2);camera.setZoom(.04);updateHud();};$("close").onclick=()=>{$("inspect").classList.remove("show");world.selected=null;};
  updateHud();lastTick=this.time.now;
 }
 function pointInPoly(x,y,poly){let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if(((a.y>y)!==(b.y>y))&&(x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x))inside=!inside;}return inside;}
