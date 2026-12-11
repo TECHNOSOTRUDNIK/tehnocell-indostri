@@ -1,3 +1,5 @@
+import * as Phaser from "https://cdn.jsdelivr.net/npm/phaser@3.90.0/+esm";
+
 (() => {
 "use strict";
 const $=id=>document.getElementById(id);
@@ -10,7 +12,7 @@ const goals=["найти безопасное место","создать сем
 const cfg={type:Phaser.AUTO,parent:"game",backgroundColor:"#71845e",pixelArt:false,roundPixels:false,scale:{mode:Phaser.Scale.RESIZE,width:window.innerWidth,height:window.innerHeight},render:{antialias:true,pixelArt:false},scene:{create,update}};
 const game=new Phaser.Game(cfg);let camera,peopleLayer,night,sceneRef,drag=null,lastTick=0,islandPolygon=[];
 function create(){sceneRef=this;camera=this.cameras.main;const perspectiveY=.84;const worldRoot=this.add.container(0,0).setScale(1,perspectiveY);camera.setBounds(0,0,world.width,world.height*perspectiveY);camera.centerOn(world.width/2,world.height*perspectiveY/2);const fitZoom=Math.min(this.scale.width/(world.width*1.06),this.scale.height/(world.height*perspectiveY*1.08));camera.setZoom(Phaser.Math.Clamp(fitZoom,.012,.15));
- const g=worldRoot.add(this.add.graphics());
+ const g=this.add.graphics();worldRoot.add(g);
  // Большой остров с береговой линией, морем и внутренними биомами.
  g.fillStyle(0x294d59,1).fillRect(0,0,world.width,world.height);
  for(let i=0;i<700;i++){const x=Phaser.Math.Between(0,world.width),y=Phaser.Math.Between(0,world.height);g.fillStyle(Phaser.Utils.Array.GetRandom([0x315967,0x38636b,0x244653]),.35).fillCircle(x,y,Phaser.Math.Between(18,90));}
@@ -32,7 +34,7 @@ function create(){sceneRef=this;camera=this.cameras.main;const perspectiveY=.84;
  g.lineStyle(58,0x496f75,.95);g.beginPath();g.moveTo(river[0].x,river[0].y);river.slice(1).forEach(p=>g.lineTo(p.x,p.y));g.strokePath();
  g.lineStyle(27,0x83a5a0,.8);g.beginPath();g.moveTo(river[0].x,river[0].y);river.slice(1).forEach(p=>g.lineTo(p.x,p.y));g.strokePath();
  for(let i=0;i<24;i++){const p=islandPolygon[i*4];g.fillStyle(0xd2c49a,.45).fillCircle(p.x,p.y,Phaser.Math.Between(25,65));}
- peopleLayer=worldRoot.add(this.add.container(0,0));night=this.add.rectangle(0,0,this.scale.width,this.scale.height,0x10152b,0).setOrigin(0).setScrollFactor(0).setDepth(2000);
+ peopleLayer=this.add.container(0,0);worldRoot.add(peopleLayer);night=this.add.rectangle(0,0,this.scale.width,this.scale.height,0x10152b,0).setOrigin(0).setScrollFactor(0).setDepth(2000);
  this.scale.on("resize",s=>night.setSize(s.width,s.height));
  installTouchCamera(this);
  this.input.on("wheel",(p,o,dx,dy)=>zoom(dy>0?.88:1.14));
