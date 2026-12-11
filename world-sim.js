@@ -3,37 +3,38 @@ import * as Phaser from "https://cdn.jsdelivr.net/npm/phaser@3.90.0/+esm";
 (() => {
 "use strict";
 const $=id=>document.getElementById(id);
-const world={people:[],titans:[],width:9000,height:6500,day:1,minutes:480,paused:false,speed:1,selected:null};
+const world={people:[],titans:[],width:14000,height:10000,day:1,minutes:480,paused:false,speed:1,selected:null};
 const first=["Ари","Мика","Леон","Эли","Рен","Нора","Кай","Сена","Тео","Лина","Юн","Эмма","Итан","Мира","Ася","Даниэль","Рэй","Ирис","Марк","Лея","Том","Софи"];
 const last=["Вальд","Рейн","Келлер","Моро","Харт","Фогель","Линд","Бауэр","Кроу","Берн"];
 const jobs=["собиратель","охотник","ремесленник","земледелец","строитель","торговец","исследователь","без занятия"];
 const traits=["любознательный","осторожный","общительный","упрямый","спокойный","смелый","заботливый","замкнутый"];
 const goals=["найти безопасное место","создать семью","построить дом","стать известным","исследовать мир","найти друзей","выжить"];
-const cfg={type:Phaser.AUTO,parent:"game",backgroundColor:"#71845e",pixelArt:false,roundPixels:false,scale:{mode:Phaser.Scale.RESIZE,width:window.innerWidth,height:window.innerHeight},render:{antialias:true,pixelArt:false},scene:{create,update}};
+const cfg={type:Phaser.AUTO,parent:"game",backgroundColor:"#173f68",pixelArt:false,roundPixels:true,scale:{mode:Phaser.Scale.RESIZE,width:window.innerWidth,height:window.innerHeight},render:{antialias:true,pixelArt:false,powerPreference:"low-power"},fps:{target:30,forceSetTimeOut:true},scene:{create,update}};
 const game=new Phaser.Game(cfg);let camera,peopleLayer,night,sceneRef,drag=null,lastTick=0,islandPolygon=[];
-function create(){sceneRef=this;camera=this.cameras.main;const perspectiveY=.84;const worldRoot=this.add.container(0,0).setScale(1,perspectiveY);camera.setBounds(0,0,world.width,world.height*perspectiveY);camera.centerOn(world.width/2,world.height*perspectiveY/2);const fitZoom=Math.min(this.scale.width/(world.width*1.06),this.scale.height/(world.height*perspectiveY*1.08));camera.setZoom(Phaser.Math.Clamp(fitZoom,.012,.15));
+function create(){sceneRef=this;camera=this.cameras.main;const worldRoot=this.add.container(0,0);camera.setBounds(0,0,world.width,world.height);camera.centerOn(world.width/2,world.height/2);const fitZoom=Math.min(this.scale.width/(world.width*.94),this.scale.height/(world.height*.94));camera.setZoom(Phaser.Math.Clamp(fitZoom,.025,.12));
  const g=this.add.graphics();worldRoot.add(g);
  // Большой остров с береговой линией, морем и внутренними биомами.
- g.fillStyle(0x294d59,1).fillRect(0,0,world.width,world.height);
- for(let i=0;i<700;i++){const x=Phaser.Math.Between(0,world.width),y=Phaser.Math.Between(0,world.height);g.fillStyle(Phaser.Utils.Array.GetRandom([0x315967,0x38636b,0x244653]),.35).fillCircle(x,y,Phaser.Math.Between(18,90));}
+ g.fillStyle(0x174b75,1).fillRect(0,0,world.width,world.height);
+ for(let i=0;i<150;i++){const x=Phaser.Math.Between(0,world.width),y=Phaser.Math.Between(0,world.height);g.fillStyle(Phaser.Utils.Array.GetRandom([0x205c85,0x286b91,0x123d68]),.28).fillCircle(x,y,Phaser.Math.Between(35,130));}
  const cx=world.width/2,cy=world.height/2;
  islandPolygon=[];
- for(let i=0;i<96;i++){const a=i/96*Math.PI*2,rough=1+Math.sin(a*5)*.055+Math.cos(a*9)*.035+Phaser.Math.FloatBetween(-.045,.045);islandPolygon.push({x:cx+Math.cos(a)*3900*rough,y:cy+Math.sin(a)*2700*rough});}
+ for(let i=0;i<96;i++){const a=i/96*Math.PI*2,rough=1+Math.sin(a*5)*.055+Math.cos(a*9)*.035+Phaser.Math.FloatBetween(-.045,.045);islandPolygon.push({x:cx+Math.cos(a)*6100*rough,y:cy+Math.sin(a)*4300*rough});}
  const drawPoly=(pts,color,alpha=1)=>{g.fillStyle(color,alpha);g.beginPath();g.moveTo(pts[0].x,pts[0].y);for(let i=1;i<pts.length;i++)g.lineTo(pts[i].x,pts[i].y);g.closePath();g.fillPath();};
  drawPoly(islandPolygon,0xc4b58a,1);
  const inner=islandPolygon.map(p=>({x:cx+(p.x-cx)*.972,y:cy+(p.y-cy)*.972}));
  drawPoly(inner,0x71845e,1);
- for(let i=0;i<520;i++){const x=Phaser.Math.Between(900,8100),y=Phaser.Math.Between(500,6000);if(!isOnIsland(x,y))continue;const r=Phaser.Math.Between(45,190);g.fillStyle(Phaser.Utils.Array.GetRandom([0x687e56,0x7d9065,0x77875b,0x84936a,0x8b936b]),.23);g.fillEllipse(x,y,r*1.5,r);}
+ for(let i=0;i<300;i++){const x=Phaser.Math.Between(700,13300),y=Phaser.Math.Between(500,9500);if(!isOnIsland(x,y))continue;const r=Phaser.Math.Between(45,190);g.fillStyle(Phaser.Utils.Array.GetRandom([0x687e56,0x7d9065,0x77875b,0x84936a,0x8b936b]),.23);g.fillEllipse(x,y,r*1.5,r);}
  // Горные гряды на севере и востоке.
- for(let i=0;i<95;i++){const x=Phaser.Math.Between(3000,7500),y=Phaser.Math.Between(700,2400);if(!isOnIsland(x,y))continue;const r=Phaser.Math.Between(35,105);g.fillStyle(0x596653,.7).fillTriangle(x-r,y+r*.7,x,y-r,x+r,y+r*.7);g.fillStyle(0xb7b6a0,.65).fillTriangle(x-r*.35,y-r*.1,x,y-r,x+r*.25,y-r*.05);}
+ for(let i=0;i<58;i++){const x=Phaser.Math.Between(4300,10300),y=Phaser.Math.Between(900,3600);if(!isOnIsland(x,y))continue;const r=Phaser.Math.Between(35,105);g.fillStyle(0x596653,.7).fillTriangle(x-r,y+r*.7,x,y-r,x+r,y+r*.7);g.fillStyle(0xb7b6a0,.65).fillTriangle(x-r*.35,y-r*.1,x,y-r,x+r*.25,y-r*.05);}
  // Леса отдельными рощами.
- for(let grove=0;grove<34;grove++){const gx=Phaser.Math.Between(700,8300),gy=Phaser.Math.Between(500,6000);if(!isOnIsland(gx,gy))continue;for(let j=0;j<Phaser.Math.Between(18,42);j++){const x=gx+Phaser.Math.Between(-260,260),y=gy+Phaser.Math.Between(-190,190);if(!isOnIsland(x,y))continue;const r=Phaser.Math.Between(10,23);g.fillStyle(0x354d36,.92).fillCircle(x,y,r);g.fillStyle(0x71885b,1).fillCircle(x-r*.25,y-r*.35,r*.65);}}
+ for(let grove=0;grove<22;grove++){const gx=Phaser.Math.Between(900,13100),gy=Phaser.Math.Between(600,9400);if(!isOnIsland(gx,gy))continue;for(let j=0;j<Phaser.Math.Between(12,26);j++){const x=gx+Phaser.Math.Between(-260,260),y=gy+Phaser.Math.Between(-190,190);if(!isOnIsland(x,y))continue;const r=Phaser.Math.Between(10,23);g.fillStyle(0x354d36,.92).fillCircle(x,y,r);g.fillStyle(0x71885b,1).fillCircle(x-r*.25,y-r*.35,r*.65);}}
  // Озёра и широкая извилистая река.
- for(const lake of [{x:2700,y:3500,rx:260,ry:160},{x:6500,y:3900,rx:210,ry:130},{x:4700,y:1700,rx:150,ry:95}]){g.fillStyle(0x557e82,.95).fillEllipse(lake.x,lake.y,lake.rx*2,lake.ry*2);g.lineStyle(10,0xb6b58c,.75).strokeEllipse(lake.x,lake.y,lake.rx*2+12,lake.ry*2+12);}
- const river=[{x:900,y:1900},{x:1700,y:2300},{x:2500,y:2150},{x:3300,y:2750},{x:4300,y:3000},{x:5200,y:3650},{x:6300,y:3500},{x:7350,y:4200},{x:8200,y:4350}];
- g.lineStyle(58,0x496f75,.95);g.beginPath();g.moveTo(river[0].x,river[0].y);river.slice(1).forEach(p=>g.lineTo(p.x,p.y));g.strokePath();
- g.lineStyle(27,0x83a5a0,.8);g.beginPath();g.moveTo(river[0].x,river[0].y);river.slice(1).forEach(p=>g.lineTo(p.x,p.y));g.strokePath();
- for(let i=0;i<24;i++){const p=islandPolygon[i*4];g.fillStyle(0xd2c49a,.45).fillCircle(p.x,p.y,Phaser.Math.Between(25,65));}
+ for(const lake of [{x:4100,y:5400,rx:390,ry:245},{x:9700,y:6000,rx:320,ry:205},{x:6900,y:2450,rx:245,ry:155},{x:7800,y:7700,rx:210,ry:135}]){g.fillStyle(0x8cc8d0,.9).fillEllipse(lake.x,lake.y,lake.rx*2+34,lake.ry*2+34);g.fillStyle(0x168fc4,1).fillEllipse(lake.x,lake.y,lake.rx*2,lake.ry*2);g.fillStyle(0x62b8d7,.55).fillEllipse(lake.x-lake.rx*.22,lake.y-lake.ry*.25,lake.rx*.75,lake.ry*.34);}
+ const river=[{x:4300,y:2800},{x:5200,y:3500},{x:6100,y:3900},{x:7100,y:4700},{x:8200,y:5100},{x:9300,y:5750},{x:10400,y:6300},{x:11400,y:6900},{x:12500,y:7350},{x:13600,y:7550}];
+ g.lineStyle(92,0x9bd1d4,.95);g.beginPath();g.moveTo(river[0].x,river[0].y);river.slice(1).forEach(p=>g.lineTo(p.x,p.y));g.strokePath();
+ g.lineStyle(66,0x168fc4,1);g.beginPath();g.moveTo(river[0].x,river[0].y);river.slice(1).forEach(p=>g.lineTo(p.x,p.y));g.strokePath();
+ g.lineStyle(22,0x8bd4e5,.75);g.beginPath();g.moveTo(river[0].x,river[0].y);river.slice(1).forEach(p=>g.lineTo(p.x,p.y));g.strokePath();
+ for(let i=0;i<96;i++){const p=islandPolygon[i];g.fillStyle(0xd9c99a,.48).fillCircle(p.x,p.y,Phaser.Math.Between(32,78));}
  peopleLayer=this.add.container(0,0);worldRoot.add(peopleLayer);night=this.add.rectangle(0,0,this.scale.width,this.scale.height,0x10152b,0).setOrigin(0).setScrollFactor(0).setDepth(2000);
  this.scale.on("resize",s=>night.setSize(s.width,s.height));
  installTouchCamera(this);
@@ -66,7 +67,7 @@ function installTouchCamera(scene){
    const a=ts[0],b=ts[1],mid=midpoint(a,b),d=dist(a,b);
    if(lastDistance>0&&d>0){
     const anchor=camera.getWorldPoint(mid.x,mid.y);
-    const next=Phaser.Math.Clamp(camera.zoom*d/lastDistance,.012,2.2);
+    const next=Phaser.Math.Clamp(camera.zoom*d/lastDistance,.025,2.2);
     camera.setZoom(next);
     camera.scrollX=anchor.x-mid.x/next;
     camera.scrollY=anchor.y-mid.y/next;
@@ -88,12 +89,12 @@ function installTouchCamera(scene){
 }
 function pointInPoly(x,y,poly){let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if(((a.y>y)!==(b.y>y))&&(x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x))inside=!inside;}return inside;}
 function isOnIsland(x,y){return islandPolygon.length>0&&pointInPoly(x,y,islandPolygon);}
-function findSpawnPoint(){for(let i=0;i<100;i++){const x=Phaser.Math.Between(900,8100),y=Phaser.Math.Between(500,6000);if(isOnIsland(x,y))return{x,y};}return{x:world.width/2,y:world.height/2};}
+function findSpawnPoint(){for(let i=0;i<100;i++){const x=Phaser.Math.Between(700,13300),y=Phaser.Math.Between(500,9500);if(isOnIsland(x,y))return{x,y};}return{x:world.width/2,y:world.height/2};}
 function spawnPerson(){if(world.people.length>=500){$("hint").textContent="Достигнут предел прототипа: 500 жителей.";return;}
  const pos=findSpawnPoint();const p={id:world.people.length+1,name:Phaser.Utils.Array.GetRandom(first)+" "+Phaser.Utils.Array.GetRandom(last),age:Phaser.Math.Between(16,58),sex:Phaser.Utils.Array.GetRandom(["Мужчина","Женщина"]),job:Phaser.Utils.Array.GetRandom(jobs),trait:Phaser.Utils.Array.GetRandom(traits),goal:Phaser.Utils.Array.GetRandom(goals),x:pos.x,y:pos.y,hunger:Phaser.Math.Between(8,35),energy:Phaser.Math.Between(55,100),social:Phaser.Math.Between(15,75),friends:0,activity:"осматривается",alive:true,move:null,health:100,relationships:[],history:["Появился в этом мире."],subjectsOfYmir:Math.random()<.18,hasTitanPower:false};
- const body=sceneRef.add.graphics();body.fillStyle(0x22251d,1).fillRect(-5,1,10,8);body.fillStyle(Phaser.Utils.Array.GetRandom([0xe2c49a,0xc58c68,0x9b694e,0xf0d7b2]),1).fillRect(-4,-5,8,7);body.fillStyle(0x29251f,1).fillRect(-4,-7,8,3);body.lineStyle(1,0x1d241b,1).strokeRect(-5,-7,10,16);
- const label=sceneRef.add.text(0,11,p.name,{fontFamily:"monospace",fontSize:"8px",color:"#fff7df",stroke:"#263020",strokeThickness:3}).setOrigin(.5,0);
- const sprite=sceneRef.add.container(p.x,p.y,[body,label]).setSize(18,26).setDepth(p.y);sprite.setInteractive(new Phaser.Geom.Rectangle(-9,-9,18,27),Phaser.Geom.Rectangle.Contains);
+ const body=sceneRef.add.graphics();body.fillStyle(0x25251f,1).fillRoundedRect(-9,1,18,17,5);body.fillStyle(Phaser.Utils.Array.GetRandom([0xe2c49a,0xc58c68,0x9b694e,0xf0d7b2]),1).fillCircle(0,-7,8);body.fillStyle(0x29251f,1).fillEllipse(0,-13,16,8);body.lineStyle(2,0x101810,1).strokeRoundedRect(-9,1,18,17,5);
+ const label=sceneRef.add.text(0,19,p.name,{fontFamily:"Arial",fontSize:"14px",fontStyle:"bold",color:"#fff7df",stroke:"#263020",strokeThickness:4}).setOrigin(.5,0);label.setVisible(camera.zoom>=.09);
+ const sprite=sceneRef.add.container(p.x,p.y,[body,label]).setSize(24,34).setDepth(p.y);sprite.setScale(Phaser.Math.Clamp(.16/camera.zoom,1,4));sprite.setInteractive(new Phaser.Geom.Rectangle(-9,-9,18,27),Phaser.Geom.Rectangle.Contains);
  sprite.on("pointerdown",pointer=>{if(drag&&Math.abs(pointer.downX-pointer.x)+Math.abs(pointer.downY-pointer.y)>8)return;selectPerson(p);});
  p.sprite=sprite;world.people.push(p);startWander(p);$("hint").textContent=p.name+" появился в этом мире.";updateHud();}
 function startWander(p){
@@ -103,7 +104,7 @@ function startWander(p){
  else if(p.hunger>72){dx=Phaser.Math.Between(-90,90);dy=Phaser.Math.Between(-90,90);p.activity="ищет пищу";}
  else if(p.social>78){const other=world.people.find(q=>q!==p&&q.alive&&Phaser.Math.Distance.Between(p.x,p.y,q.x,q.y)<500);if(other){dx=other.x-p.x;dy=other.y-p.y;p.activity="ищет общения";}else p.activity="исследует окрестности";}
  else p.activity="исследует окрестности";
- const x=Phaser.Math.Clamp(p.x+dx,40,world.width-40),y=Phaser.Math.Clamp(p.y+dy,40,world.height-40);
+ const x=Phaser.Math.Clamp(p.x+dx,100,world.width-100),y=Phaser.Math.Clamp(p.y+dy,100,world.height-100);
  const duration=Phaser.Math.Between(3500,7500);
  p.move=sceneRef.tweens.add({targets:p.sprite,x,y,duration,ease:"Sine.easeInOut",onUpdate:()=>{p.x=p.sprite.x;p.y=p.sprite.y;p.sprite.setDepth(p.y);},onComplete:()=>{p.x=x;p.y=y;if(!world.paused)startWander(p);}});
 }
@@ -120,19 +121,14 @@ function simulateNeeds(minutes){
   if(p.energy<8&&p.health>0)p.health=Math.max(0,p.health-minutes*.02);
   if(p.health<=0){p.alive=false;p.activity="умер";p.history.push("Умер в день "+world.day+".");p.sprite.setAlpha(.35);}
  }
- const living=world.people.filter(p=>p.alive);
- for(let i=0;i<living.length;i++)for(let j=i+1;j<living.length;j++){
-  const a=living[i],b=living[j];
-  if(Phaser.Math.Distance.Between(a.x,a.y,b.x,b.y)<34&&Math.random()<.025){
-   if(!a.relationships.includes(b.id)){a.relationships.push(b.id);b.relationships.push(a.id);a.friends++;b.friends++;a.history.push("Познакомился с "+b.name+".");b.history.push("Познакомился с "+a.name+".");}
-   a.social=Math.max(0,a.social-5);b.social=Math.max(0,b.social-5);
-  }
- }
+ const living=world.people.filter(p=>p.alive),cellSize=120,grid=new Map();
+ for(const p of living){const gx=Math.floor(p.x/cellSize),gy=Math.floor(p.y/cellSize),key=gx+":"+gy;let bucket=grid.get(key);if(!bucket)grid.set(key,bucket=[]);bucket.push(p);}
+ for(const a of living){const gx=Math.floor(a.x/cellSize),gy=Math.floor(a.y/cellSize);for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){const bucket=grid.get((gx+ox)+":"+(gy+oy));if(!bucket)continue;for(const b of bucket){if(b.id<=a.id)continue;if(Phaser.Math.Distance.Between(a.x,a.y,b.x,b.y)<40&&Math.random()<.025){if(!a.relationships.includes(b.id)){a.relationships.push(b.id);b.relationships.push(a.id);a.friends++;b.friends++;a.history.push("Познакомился с "+b.name+".");b.history.push("Познакомился с "+a.name+".");}a.social=Math.max(0,a.social-5);b.social=Math.max(0,b.social-5);}}}}
 }
 function selectPerson(p){world.selected=p;$("personName").textContent=p.name;$("personData").innerHTML=personDetails(p);$("inspect").classList.add("show");camera.pan(p.x,p.y,450,"Sine.easeOut");}
 function togglePause(){world.paused=!world.paused;if(world.paused){sceneRef.tweens.pauseAll();$("pause").textContent="▶ ПРОДОЛЖИТЬ";}else{sceneRef.tweens.resumeAll();$("pause").textContent="Ⅱ ПАУЗА";world.people.forEach(p=>{if(!p.move||!p.move.isPlaying())startWander(p);});}updateHud();}
 function cycleSpeed(){world.speed=world.speed===1?2:1;$("speed").textContent="×"+world.speed;sceneRef.tweens.timeScale=world.speed;}
-function zoom(f){camera.setZoom(Phaser.Math.Clamp(camera.zoom*f,.012,2.2));updateHud();}
+function zoom(f){camera.setZoom(Phaser.Math.Clamp(camera.zoom*f,.025,2.2));updateHud();}
 function update(t){if(world.paused)return;if(t-lastTick>1000){const steps=Math.floor((t-lastTick)/1000);lastTick=t;world.minutes+=steps*10*world.speed;while(world.minutes>=1440){world.minutes-=1440;world.day++;}if(world.selected){$("personData").innerHTML=personDetails(world.selected);}simulateNeeds(steps*10*world.speed);updateHud();}}
-function updateHud(){const h=String(Math.floor(world.minutes/60)).padStart(2,"0"),m=String(world.minutes%60).padStart(2,"0");$("clock").innerHTML="ДЕНЬ "+world.day+" · "+h+":"+m+"<br>"+(world.paused?"СИМУЛЯЦИЯ ПРИОСТАНОВЛЕНА":"МИР АКТИВЕН");$("stats").innerHTML="Жителей: "+world.people.filter(p=>p.alive).length+"<br>Титаны: "+world.titans.length+"<br>Масштаб: "+Math.round((camera?.zoom||1)*100)+"%";}
+function updateHud(){const z=camera?.zoom||1;if(world.people.length)for(const p of world.people){if(p.sprite){p.sprite.setScale(Phaser.Math.Clamp(.16/z,1,4));const label=p.sprite.list[1];if(label)label.setVisible(z>=.09);}}const h=String(Math.floor(world.minutes/60)).padStart(2,"0"),m=String(world.minutes%60).padStart(2,"0");$("clock").innerHTML="ДЕНЬ "+world.day+" · "+h+":"+m+"<br>"+(world.paused?"СИМУЛЯЦИЯ ПРИОСТАНОВЛЕНА":"МИР АКТИВЕН");$("stats").innerHTML="Жителей: "+world.people.filter(p=>p.alive).length+"<br>Титаны: "+world.titans.length+"<br>Масштаб: "+Math.round((camera?.zoom||1)*100)+"%";}
 })();
