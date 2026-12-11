@@ -9,7 +9,7 @@ const traits=["любознательный","осторожный","общит�
 const goals=["найти безопасное место","создать семью","построить дом","стать известным","исследовать мир","найти друзей","выжить"];
 const cfg={type:Phaser.AUTO,parent:"game",backgroundColor:"#71845e",pixelArt:true,roundPixels:true,scale:{mode:Phaser.Scale.RESIZE,width:"100%",height:"100%"},render:{antialias:false,pixelArt:true},scene:{create,update}};
 const game=new Phaser.Game(cfg);let camera,peopleLayer,night,sceneRef,drag=null,lastTick=0,islandPolygon=[];
-function create(){sceneRef=this;camera=this.cameras.main;camera.setBounds(0,0,world.width,world.height);camera.centerOn(world.width/2,world.height/2);camera.setZoom(.04);
+function create(){sceneRef=this;camera=this.cameras.main;camera.setBounds(0,0,world.width,world.height);camera.centerOn(world.width/2,world.height/2);camera.setZoom(.055);
  const g=this.add.graphics();
  // Большой остров с береговой линией, морем и внутренними биомами.
  g.fillStyle(0x294d59,1).fillRect(0,0,world.width,world.height);
@@ -40,14 +40,49 @@ function create(){sceneRef=this;camera=this.cameras.main;camera.setBounds(0,0,wo
  updateHud();lastTick=this.time.now;
 }
 function installTouchCamera(scene){
- const canvas=scene.game.canvas;canvas.style.touchAction="none";
- const active=new Map();let lastX=0,lastY=0,lastDistance=0;
- const pos=e=>{const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*scene.scale.width/r.width,y:(e.clientY-r.top)*scene.scale.height/r.height};};
- const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
- canvas.addEventListener("pointerdown",e=>{if(e.pointerType!=="touch")return;const p=pos(e);active.set(e.pointerId,p);try{canvas.setPointerCapture(e.pointerId);}catch(_){}if(active.size===1){lastX=p.x;lastY=p.y;}if(active.size===2){const pts=[...active.values()];lastDistance=distance(pts[0],pts[1]);}}, {passive:false});
- canvas.addEventListener("pointermove",e=>{if(e.pointerType!=="touch"||!active.has(e.pointerId))return;const p=pos(e);active.set(e.pointerId,p);if(active.size===1){camera.scrollX-=(p.x-lastX)/camera.zoom;camera.scrollY-=(p.y-lastY)/camera.zoom;lastX=p.x;lastY=p.y;}else if(active.size>=2){const pts=[...active.values()],mid={x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2},d=distance(pts[0],pts[1]);if(lastDistance>0&&d>0){const anchor=camera.getWorldPoint(mid.x,mid.y);const next=Phaser.Math.Clamp(camera.zoom*d/lastDistance,.008,3);camera.setZoom(next);camera.scrollX=anchor.x-mid.x/next;camera.scrollY=anchor.y-mid.y/next;}lastDistance=d;updateHud();}e.preventDefault();},{passive:false});
- const end=e=>{if(e.pointerType!=="touch")return;active.delete(e.pointerId);lastDistance=0;if(active.size===1){const p=[...active.values()][0];lastX=p.x;lastY=p.y;}};
- canvas.addEventListener("pointerup",end,{passive:false});canvas.addEventListener("pointercancel",end,{passive:false});
+ const canvas=scene.game.canvas;
+ canvas.style.touchAction="none";
+ let points=new Map(),lastMid=null,lastDistance=0;
+ const local=t=>{const r=canvas.getBoundingClientRect();return{x:(t.clientX-r.left)*scene.scale.width/r.width,y:(t.clientY-r.top)*scene.scale.height/r.height};};
+ const getTouches=e=>Array.from(e.touches).map(t=>({id:t.identifier,...local(t)}));
+ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const midpoint=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+ const start=e=>{
+  const ts=getTouches(e);points=new Map(ts.map(p=>[p.id,p]));
+  if(ts.length===1){lastMid={x:ts[0].x,y:ts[0].y};lastDistance=0;}
+  else if(ts.length>=2){lastMid=midpoint(ts[0],ts[1]);lastDistance=dist(ts[0],ts[1]);}
+ };
+ const move=e=>{
+  if(!e.touches.length)return;
+  e.preventDefault();
+  const ts=getTouches(e);
+  if(ts.length===1){
+   const p=ts[0];
+   if(lastMid){camera.scrollX-=(p.x-lastMid.x)/camera.zoom;camera.scrollY-=(p.y-lastMid.y)/camera.zoom;}
+   lastMid={x:p.x,y:p.y};lastDistance=0;
+  }else{
+   const a=ts[0],b=ts[1],mid=midpoint(a,b),d=dist(a,b);
+   if(lastDistance>0&&d>0){
+    const anchor=camera.getWorldPoint(mid.x,mid.y);
+    const next=Phaser.Math.Clamp(camera.zoom*d/lastDistance,.012,2.2);
+    camera.setZoom(next);
+    camera.scrollX=anchor.x-mid.x/next;
+    camera.scrollY=anchor.y-mid.y/next;
+   }
+   lastMid=mid;lastDistance=d;
+   updateHud();
+  }
+ };
+ const end=e=>{
+  const ts=getTouches(e);
+  if(ts.length===1){lastMid={x:ts[0].x,y:ts[0].y};lastDistance=0;}
+  else if(ts.length>=2){lastMid=midpoint(ts[0],ts[1]);lastDistance=dist(ts[0],ts[1]);}
+  else{lastMid=null;lastDistance=0;points.clear();}
+ };
+ canvas.addEventListener("touchstart",start,{passive:false});
+ canvas.addEventListener("touchmove",move,{passive:false});
+ canvas.addEventListener("touchend",end,{passive:false});
+ canvas.addEventListener("touchcancel",end,{passive:false});
 }
 function pointInPoly(x,y,poly){let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if(((a.y>y)!==(b.y>y))&&(x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x))inside=!inside;}return inside;}
 function isOnIsland(x,y){return islandPolygon.length>0&&pointInPoly(x,y,islandPolygon);}
@@ -94,8 +129,8 @@ function simulateNeeds(minutes){
 }
 function selectPerson(p){world.selected=p;$("personName").textContent=p.name;$("personData").innerHTML=personDetails(p);$("inspect").classList.add("show");camera.pan(p.x,p.y,450,"Sine.easeOut");}
 function togglePause(){world.paused=!world.paused;if(world.paused){sceneRef.tweens.pauseAll();$("pause").textContent="▶ ПРОДОЛЖИТЬ";}else{sceneRef.tweens.resumeAll();$("pause").textContent="Ⅱ ПАУЗА";world.people.forEach(p=>{if(!p.move||!p.move.isPlaying())startWander(p);});}updateHud();}
-function cycleSpeed(){world.speed=world.speed===1?2:world.speed===2?4:1;$("speed").textContent="×"+world.speed;sceneRef.tweens.timeScale=world.speed;}
-function zoom(f){camera.setZoom(Phaser.Math.Clamp(camera.zoom*f,.008,3));updateHud();}
+function cycleSpeed(){world.speed=world.speed===1?2:1;$("speed").textContent="×"+world.speed;sceneRef.tweens.timeScale=world.speed;}
+function zoom(f){camera.setZoom(Phaser.Math.Clamp(camera.zoom*f,.012,2.2));updateHud();}
 function update(t){if(world.paused)return;if(t-lastTick>1000){const steps=Math.floor((t-lastTick)/1000);lastTick=t;world.minutes+=steps*10*world.speed;while(world.minutes>=1440){world.minutes-=1440;world.day++;}if(world.selected){$("personData").innerHTML=personDetails(world.selected);}simulateNeeds(steps*10*world.speed);updateHud();}}
 function updateHud(){const h=String(Math.floor(world.minutes/60)).padStart(2,"0"),m=String(world.minutes%60).padStart(2,"0");$("clock").innerHTML="ДЕНЬ "+world.day+" · "+h+":"+m+"<br>"+(world.paused?"СИМУЛЯЦИЯ ПРИОСТАНОВЛЕНА":"МИР АКТИВЕН");$("stats").innerHTML="Жителей: "+world.people.filter(p=>p.alive).length+"<br>Титаны: "+world.titans.length+"<br>Масштаб: "+Math.round((camera?.zoom||1)*100)+"%";}
 })();
