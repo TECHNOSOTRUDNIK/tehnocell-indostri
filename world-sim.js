@@ -11,35 +11,38 @@ const traits=["любознательный","осторожный","общит�
 const goals=["найти безопасное место","создать семью","построить дом","стать известным","исследовать мир","найти друзей","выжить"];
 const cfg={type:Phaser.AUTO,parent:"game",backgroundColor:"#173f68",pixelArt:false,roundPixels:true,scale:{mode:Phaser.Scale.RESIZE,width:window.innerWidth,height:window.innerHeight},render:{antialias:true,pixelArt:false,powerPreference:"low-power"},fps:{target:30,forceSetTimeOut:true},scene:{create,update}};
 const game=new Phaser.Game(cfg);let camera,peopleLayer,resourcesLayer,buildingsLayer,night,weatherOverlay,weatherFx,sceneRef,lastTick=0,islandPolygon=[],landPolygons=[],grassPolygons=[],minMapZoom=.006,maxMapZoom=4,weatherMode=0,zoomHold=0,zoomFrame=0;
-function create(){sceneRef=this;camera=this.cameras.main;const worldRoot=this.add.container(0,0);camera.setBounds(0,0,world.width,world.height);camera.centerOn(world.width/2,world.height/2);const fitZoom=Math.min(this.scale.width/(world.width*.94),this.scale.height/(world.height*.94));camera.setZoom(Math.max(.035,fitZoom*2.15));camera.centerOn(26000,20000);minMapZoom=Math.max(.006,fitZoom*.62);maxMapZoom=4;
- const g=this.add.graphics();worldRoot.add(g);
- // Большой остров с береговой линией, морем и внутренними биомами.
- g.fillStyle(0x174b75,1).fillRect(0,0,world.width,world.height);
- for(let i=0;i<150;i++){const x=Phaser.Math.Between(0,world.width),y=Phaser.Math.Between(0,world.height);g.fillStyle(Phaser.Utils.Array.GetRandom([0x205c85,0x286b91,0x123d68]),.28).fillCircle(x,y,Phaser.Math.Between(35,130));}
- const cx=26000,cy=20000;
- islandPolygon=[];landPolygons=[islandPolygon];grassPolygons=[];
- for(let i=0;i<128;i++){const a=i/128*Math.PI*2,rough=1+Math.sin(a*5)*.055+Math.cos(a*9)*.035+Phaser.Math.FloatBetween(-.025,.025);islandPolygon.push({x:cx+Math.cos(a)*8200*rough,y:cy+Math.sin(a)*6500*rough});}
- const drawPoly=(pts,color,alpha=1)=>{g.fillStyle(color,alpha);g.beginPath();g.moveTo(pts[0].x,pts[0].y);for(let i=1;i<pts.length;i++)g.lineTo(pts[i].x,pts[i].y);g.closePath();g.fillPath();};
- drawPoly(islandPolygon,0xc4b58a,1);
- const inner=islandPolygon.map(p=>({x:cx+(p.x-cx)*.982,y:cy+(p.y-cy)*.982}));grassPolygons.push(inner);
- drawPoly(inner,0x71845e,1);
- // Небольшие острова с собственными пляжами и зелёной внутренней частью.
- const islets=[{x:11500,y:9500,rx:6500,ry:4700},{x:40500,y:9000,rx:7000,ry:5200},{x:40500,y:31500,rx:6200,ry:4700},{x:11500,y:31500,rx:6500,ry:4900}];
- for(const island of islets){const pts=[];for(let k=0;k<96;k++){const a=k/96*Math.PI*2,rough=1+Math.sin(a*5+island.x)*.055+Math.cos(a*7+island.y)*.035;pts.push({x:island.x+Math.cos(a)*island.rx*rough,y:island.y+Math.sin(a)*island.ry*rough});}landPolygons.push(pts);drawPoly(pts,0xc4b58a,1);const innerPts=pts.map(p=>({x:island.x+(p.x-island.x)*.965,y:island.y+(p.y-island.y)*.965}));grassPolygons.push(innerPts);drawPoly(innerPts,0x71845e,1);for(let t=0;t<90;t++){const tx=island.x+Phaser.Math.Between(-island.rx*.75,island.rx*.75),ty=island.y+Phaser.Math.Between(-island.ry*.75,island.ry*.75);if(pointInPoly(tx,ty,innerPts)){const rr=Phaser.Math.Between(12,25);g.fillStyle(0x354d36,.9).fillCircle(tx,ty,rr);g.fillStyle(0x71885b,1).fillCircle(tx-rr*.25,ty-rr*.35,rr*.65);}}}
- for(let i=0;i<1100;i++){const x=Phaser.Math.Between(1000,51000),y=Phaser.Math.Between(500,39500);if(!isOnIsland(x,y))continue;const r=Phaser.Math.Between(45,190);g.fillStyle(Phaser.Utils.Array.GetRandom([0x687e56,0x7d9065,0x77875b,0x84936a,0x8b936b]),.23);g.fillEllipse(x,y,r*1.5,r);}
- // Горные гряды на севере и востоке.
- for(let i=0;i<240;i++){const x=Phaser.Math.Between(4000,48000),y=Phaser.Math.Between(1500,38000);if(!isOnGrass(x,y))continue;const r=Phaser.Math.Between(35,105);g.fillStyle(0x596653,.7).fillTriangle(x-r,y+r*.7,x,y-r,x+r,y+r*.7);g.fillStyle(0xb7b6a0,.65).fillTriangle(x-r*.35,y-r*.1,x,y-r,x+r*.25,y-r*.05);}
- // Леса отдельными рощами.
- for(let grove=0;grove<130;grove++){const gx=Phaser.Math.Between(1000,51000),gy=Phaser.Math.Between(500,39500);if(!isOnGrass(gx,gy))continue;for(let j=0;j<Phaser.Math.Between(12,26);j++){const x=gx+Phaser.Math.Between(-260,260),y=gy+Phaser.Math.Between(-190,190);if(!isOnGrass(x,y))continue;const r=Phaser.Math.Between(10,23);g.fillStyle(0x354d36,.92).fillCircle(x,y,r);g.fillStyle(0x71885b,1).fillCircle(x-r*.25,y-r*.35,r*.65);}}
- // Озёра. Река к морю удалена.
- for(const lake of [{x:22000,y:21000,rx:720,ry:460},{x:31500,y:11000,rx:620,ry:390},{x:10500,y:32000,rx:540,ry:350},{x:43000,y:30000,rx:680,ry:420},{x:31000,y:31000,rx:420,ry:280},{x:12500,y:10000,rx:520,ry:350}]){g.fillStyle(0x8cc8d0,.9).fillEllipse(lake.x,lake.y,lake.rx*2+34,lake.ry*2+34);g.fillStyle(0x168fc4,1).fillEllipse(lake.x,lake.y,lake.rx*2,lake.ry*2);g.fillStyle(0x62b8d7,.55).fillEllipse(lake.x-lake.rx*.22,lake.y-lake.ry*.25,lake.rx*.75,lake.ry*.34);}
- for(let i=0;i<128;i++){const p=islandPolygon[i];g.fillStyle(0xd9c99a,.48).fillCircle(p.x,p.y,Phaser.Math.Between(32,78));}
- resourcesLayer=this.add.container(0,0);worldRoot.add(resourcesLayer);buildingsLayer=this.add.container(0,0);worldRoot.add(buildingsLayer);createResources();peopleLayer=this.add.container(0,0);worldRoot.add(peopleLayer);night=this.add.rectangle(0,0,this.scale.width,this.scale.height,0x10152b,0).setOrigin(0).setScrollFactor(0).setDepth(2000);
- weatherOverlay=this.add.rectangle(0,0,this.scale.width,this.scale.height,0xb8c7c2,0).setOrigin(0).setScrollFactor(0).setDepth(2001);weatherFx=this.add.graphics().setScrollFactor(0).setDepth(2002);this.scale.on("resize",s=>{night.setSize(s.width,s.height);weatherOverlay.setSize(s.width,s.height);});
- installTouchCamera(this);
- // Масштаб меняется только кнопками + и −.
- $("spawn").onclick=()=>spawnPerson();$("pause").onclick=togglePause;$("speed").onclick=cycleSpeed;$("close").onclick=()=>{$("inspect").classList.remove("show");world.selected=null;};bindZoomHold($("zoomIn"),1);bindZoomHold($("zoomOut"),-1);$("weather").onclick=cycleWeather;$("daynight").onclick=()=>{world.minutes=world.minutes<720?1200:480;updateAtmosphere();updateHud();};$("bless").onclick=()=>{world.people.filter(p=>p.alive).forEach(p=>{p.health=100;p.hunger=10;p.energy=100;});if(world.selected)$("personData").innerHTML=personDetails(world.selected);$("hint").textContent="Божественное благословение восстановило жителей.";};
- updateHud();lastTick=this.time.now;
+function create(){
+ sceneRef=this;camera=this.cameras.main;const root=this.add.container(0,0);camera.setBounds(0,0,world.width,world.height);
+ const fit=Math.min(this.scale.width/(world.width*.94),this.scale.height/(world.height*.94));camera.setZoom(Math.max(.035,fit*2.4));camera.centerOn(26000,20000);minMapZoom=Math.max(.006,fit*.62);maxMapZoom=4;
+ this.add.rectangle(26000,20000,52000,40000,0x17466b).setDepth(-10000);
+ landPolygons=[];grassPolygons=[];
+ const islands=[{x:13000,y:10000,rx:7800,ry:5900},{x:39000,y:10000,rx:7800,ry:5900},{x:13000,y:30000,rx:7800,ry:5900},{x:39000,y:30000,rx:7800,ry:5900}];
+ islands.forEach((island,index)=>{
+  const w=1600,h=1200,outer=[],inner=[];
+  for(let i=0;i<96;i++){const a=i/96*Math.PI*2,q=1+Math.sin(a*5+index)*.045+Math.cos(a*9)*.03+(Math.random()-.5)*.025;outer.push({x:island.x+Math.cos(a)*island.rx*q,y:island.y+Math.sin(a)*island.ry*q});}
+  outer.forEach(p=>inner.push({x:island.x+(p.x-island.x)*.94,y:island.y+(p.y-island.y)*.94}));landPolygons.push(outer);grassPolygons.push(inner);
+  const tx=this.textures.createCanvas("land-"+index,w,h),c=tx.getContext(),px=x=>(x-island.x+island.rx)/(2*island.rx)*w,py=y=>(y-island.y+island.ry)/(2*island.ry)*h;
+  const path=poly=>{c.beginPath();poly.forEach((p,i)=>i?c.lineTo(px(p.x),py(p.y)):c.moveTo(px(p.x),py(p.y)));c.closePath();};
+  path(outer);c.fillStyle="#c7b58b";c.fill();path(inner);c.save();c.clip();
+  const colors=[["#71865d","#87966b","#667d54"],["#75875d","#a29a70","#647a55"],["#6b805a","#8b9669","#6a7852"],["#7a895f","#a39a73","#687c57"]][index];c.fillStyle=colors[0];c.fillRect(0,0,w,h);
+  for(let k=0;k<150;k++){const x=Math.random()*w,y=Math.random()*h,r=12+Math.random()*65;c.globalAlpha=.2;c.fillStyle=colors[k%3];c.beginPath();c.ellipse(x,y,r*1.7,r,Math.random(),0,Math.PI*2);c.fill();}
+  for(let k=0;k<3;k++){const p=randomPolyPoint(inner),x=px(p.x),y=py(p.y),r=28+Math.random()*38;c.globalAlpha=1;c.fillStyle="#b6a77e";c.beginPath();c.ellipse(x,y,r+6,r*.65+6,.2,0,Math.PI*2);c.fill();c.fillStyle="#218bb3";c.beginPath();c.ellipse(x,y,r,r*.65,.2,0,Math.PI*2);c.fill();}
+  for(let k=0;k<480;k++){const p=randomPolyPoint(inner),x=px(p.x),y=py(p.y),r=4+Math.random()*9;c.globalAlpha=1;c.fillStyle=k%4?"#315537":"#24462f";c.beginPath();c.arc(x+2,y+3,r*1.2,0,Math.PI*2);c.fill();c.fillStyle=k%3?"#65864d":"#7b9258";c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();}
+  for(let k=0;k<90;k++){const p=randomPolyPoint(inner),x=px(p.x),y=py(p.y),r=7+Math.random()*20;c.fillStyle="#5d6859";c.beginPath();c.moveTo(x-r,y+r);c.lineTo(x,y-r);c.lineTo(x+r,y+r);c.closePath();c.fill();c.fillStyle="#b9b9a4";c.beginPath();c.moveTo(x-r*.15,y-r*.3);c.lineTo(x,y-r);c.lineTo(x+r*.25,y-r*.25);c.closePath();c.fill();}
+  c.restore();path(outer);c.strokeStyle="#e3d0a4";c.lineWidth=4;c.stroke();tx.refresh();this.add.image(island.x,island.y,"land-"+index).setDisplaySize(island.rx*2.12,island.ry*2.12).setDepth(-9000+index);
+ });
+ createNodeTextures(this);resourcesLayer=this.add.container(0,0);root.add(resourcesLayer);buildingsLayer=this.add.container(0,0);root.add(buildingsLayer);peopleLayer=this.add.container(0,0);root.add(peopleLayer);createResources();
+ night=this.add.rectangle(0,0,this.scale.width,this.scale.height,0x10152b,0).setOrigin(0).setScrollFactor(0).setDepth(2000);weatherOverlay=this.add.rectangle(0,0,this.scale.width,this.scale.height,0xb8c7c2,0).setOrigin(0).setScrollFactor(0).setDepth(2001);weatherFx=this.add.graphics().setScrollFactor(0).setDepth(2002);this.scale.on("resize",s=>{night.setSize(s.width,s.height);weatherOverlay.setSize(s.width,s.height);});
+ installTouchCamera(this);$("spawn").onclick=()=>spawnPerson();$("pause").onclick=togglePause;$("speed").onclick=cycleSpeed;$("close").onclick=()=>{$("inspect").classList.remove("show");if(world.selected?.ring)world.selected.ring.setVisible(false);world.selected=null;};bindZoomHold($("zoomIn"),1);bindZoomHold($("zoomOut"),-1);$("weather").onclick=cycleWeather;$("bless").onclick=()=>{world.people.filter(p=>p.alive).forEach(p=>{p.health=100;p.hunger=10;p.energy=100;});if(world.selected)$("personData").innerHTML=personDetails(world.selected);};
+ $("god-menu-button").onclick=()=> $("god-panel").classList.toggle("open");$("god-panel-close").onclick=()=> $("god-panel").classList.remove("open");$("createGroup").onclick=()=>openGroupEditor();$("editGroup").onclick=()=>{const g=world.groups.find(q=>q.id===world.selectedGroup);if(g)openGroupEditor(g);};$("addToGroup").onclick=assignSelectedToGroup;$("saveGroup").onclick=saveGroup;$("cancelGroup").onclick=closeGroupEditor;
+ updateHud();updateGroupsUI();lastTick=this.time.now;
+}
+function randomPolyPoint(poly){let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;for(const p of poly){minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minY=Math.min(minY,p.y);maxY=Math.max(maxY,p.y);}for(let i=0;i<120;i++){const x=Phaser.Math.Between(minX,maxX),y=Phaser.Math.Between(minY,maxY);if(pointInPoly(x,y,poly))return{x,y};}return poly[0];}
+function createNodeTextures(scene){
+ const make=(key,w,h,fn)=>{const t=scene.textures.createCanvas(key,w,h),c=t.getContext();fn(c);t.refresh();};
+ make("node-tree",80,110,c=>{c.fillStyle="#493222";c.fillRect(34,54,12,52);[[40,30,30],[21,48,22],[59,48,22]].forEach(a=>{c.fillStyle="#315536";c.beginPath();c.arc(a[0],a[1],a[2],0,Math.PI*2);c.fill();});c.fillStyle="#759354";c.beginPath();c.arc(40,28,21,0,Math.PI*2);c.fill();});
+ make("node-food",60,60,c=>{c.fillStyle="#37633e";c.beginPath();c.arc(30,30,26,0,Math.PI*2);c.fill();c.fillStyle="#bf4050";[[18,24],[39,23],[29,42]].forEach(p=>{c.beginPath();c.arc(p[0],p[1],7,0,Math.PI*2);c.fill();});});
+ make("node-stone",60,55,c=>{c.fillStyle="#878d87";c.beginPath();c.moveTo(4,50);c.lineTo(18,8);c.lineTo(42,4);c.lineTo(57,50);c.closePath();c.fill();});
 }
 function installTouchCamera(scene){
  const canvas=scene.game.canvas;
