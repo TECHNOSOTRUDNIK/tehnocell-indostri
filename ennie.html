@@ -1195,7 +1195,7 @@ body.light-theme .ennie-source-link{border-color:rgba(0,0,0,.13);background:rgba
 <style id="ennieProjectsStyles">
 .ennie-projects-open{width:100%;display:flex;align-items:center;gap:11px;padding:12px 12px;margin:11px 0 4px;border:1px solid rgba(255,255,255,.12);border-radius:15px;background:linear-gradient(135deg,#1b1b1b,#101010 70%);text-align:left;transition:.22s ease}
 .ennie-projects-open:active{transform:scale(.985)}
-.ennie-projects-symbol{width:34px;height:34px;display:grid;place-items:center;border:1px solid #ffffff25;border-radius:11px;background:#ffffff0b;font-size:19px;color:#fff}
+.ennie-projects-symbol{width:34px;height:34px;display:grid;place-items:center;border:1px solid #ffffff25;border-radius:11px;background:#ffffff0b;font-size:19px;color:#fff} .ennie-projects-symbol svg{width:19px;height:19px}
 .ennie-projects-open strong,.ennie-projects-open small{display:block}
 .ennie-projects-open strong{font-size:12px;letter-spacing:.35px}
 .ennie-projects-open small{font-size:9px;color:#777;margin-top:4px}
@@ -1205,7 +1205,7 @@ body.light-theme .ennie-source-link{border-color:rgba(0,0,0,.13);background:rgba
 @keyframes ennieProjectsFade{from{opacity:0}to{opacity:1}}
 .ennie-projects-shell{width:min(1120px,100%);height:min(850px,100%);margin:auto;border:1px solid #ffffff18;border-radius:25px;background:radial-gradient(ellipse at 90% 0%,#242424 0%,transparent 38%),#0b0b0b;box-shadow:0 30px 100px #000b;display:flex;flex-direction:column;overflow:hidden;min-height:0}
 .ennie-projects-top{padding:24px 26px 18px;border-bottom:1px solid #ffffff12;display:flex;align-items:center;gap:18px}
-.ennie-projects-brandmark{width:43px;height:43px;border-radius:14px;border:1px solid #ffffff36;display:grid;place-items:center;font-size:21px;background:linear-gradient(145deg,#272727,#0e0e0e);box-shadow:inset 0 1px #ffffff12}
+.ennie-projects-brandmark{width:43px;height:43px;border-radius:14px;border:1px solid #ffffff36;display:grid;place-items:center;font-size:21px;background:linear-gradient(145deg,#272727,#0e0e0e);box-shadow:inset 0 1px #ffffff12} .ennie-projects-brandmark svg{width:23px;height:23px}
 .ennie-projects-heading{min-width:0;flex:1}
 .ennie-projects-kicker{font-size:9px;letter-spacing:2.4px;color:#888;font-weight:700}
 .ennie-projects-title{font-size:clamp(19px,3vw,25px);font-weight:750;letter-spacing:-.8px;margin-top:4px}
@@ -1241,7 +1241,7 @@ body.light-theme .ennie-source-link{border-color:rgba(0,0,0,.13);background:rgba
 .ennie-projects-projects{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
 .ennie-projects-project{min-height:145px;padding:17px;border:1px solid #ffffff15;border-radius:17px;background:linear-gradient(145deg,#202020,#101010 70%);text-align:left;display:flex;flex-direction:column;position:relative;overflow:hidden}
 .ennie-projects-project:before{content:"";position:absolute;width:110px;height:110px;border-radius:50%;right:-40px;top:-50px;background:radial-gradient(circle,#ffffff1b,transparent 70%)}
-.ennie-projects-project-icon{width:34px;height:34px;border:1px solid #ffffff20;border-radius:11px;display:grid;place-items:center;color:#ddd}
+.ennie-projects-project-icon{width:34px;height:34px;border:1px solid #ffffff20;border-radius:11px;display:grid;place-items:center;color:#ddd} .ennie-projects-project-icon svg{width:19px;height:19px}
 .ennie-projects-project-name{font-size:13px;font-weight:700;margin-top:16px}
 .ennie-projects-project-desc{font-size:10px;color:#888;margin-top:5px;line-height:1.5}
 .ennie-projects-project-foot{display:flex;justify-content:space-between;gap:8px;margin-top:auto;padding-top:14px;color:#777;font-size:9px}
@@ -1303,7 +1303,7 @@ body.light-theme .ennie-source-link{border-color:rgba(0,0,0,.13);background:rgba
 
 
     <button class="ennie-projects-open" id="ennieProjectsOpen" type="button">
-      <span class="ennie-projects-symbol">◇</span>
+      <span class="ennie-projects-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M3.8 9h16.4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></span>
       <span><strong>Проекты</strong><small>Твои идеи и рабочие пространства</small></span>
       <span class="ennie-projects-arrow">↗</span>
     </button>
@@ -6915,7 +6915,7 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
 <div class="ennie-projects-layer" id="ennieProjectsLayer" aria-hidden="true">
  <section class="ennie-projects-shell" role="dialog" aria-modal="true" aria-label="Проекты">
   <header class="ennie-projects-top">
-   <div class="ennie-projects-brandmark">◇</div>
+   <div class="ennie-projects-brandmark"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M3.8 9h16.4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></div>
    <div class="ennie-projects-heading"><div class="ennie-projects-kicker">TEHNOCELL WORKSPACE</div><div class="ennie-projects-title">Проекты</div><div class="ennie-projects-subtitle">Твои идеи и рабочие пространства</div></div>
    <button class="ennie-projects-close" id="ennieProjectsClose" aria-label="Закрыть">×</button>
   </header>
@@ -6962,7 +6962,7 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
   if(activeProject){
    const p=projects.find(x=>x.id===activeProject);if(!p){activeProject=null;return render();}
    const list=chats.filter(c=>c.project_id===activeProject);
-   content.innerHTML='<div class="ennie-projects-project-detail"><div class="ennie-projects-project-icon">◇</div><div><h3>'+esc(p.name)+'</h3><p>'+esc(p.description||"Рабочее пространство проекта")+'</p></div></div><button class="ennie-projects-back" id="ennieProjectsBack">← Все проекты</button><div class="ennie-projects-project-actions"><button class="ennie-projects-new" id="ennieProjectsAddCurrent">+ Добавить текущий диалог</button></div>'+chatMarkup(list);
+   content.innerHTML='<div class="ennie-projects-project-detail"><div class="ennie-projects-project-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M3.8 9h16.4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></div><div><h3>'+esc(p.name)+'</h3><p>'+esc(p.description||"Рабочее пространство проекта")+'</p></div></div><button class="ennie-projects-back" id="ennieProjectsBack">← Все проекты</button><div class="ennie-projects-project-actions"><button class="ennie-projects-new" id="ennieProjectsAddCurrent">+ Добавить текущий диалог</button></div>'+chatMarkup(list);
    $("ennieProjectsBack")?.addEventListener("click",()=>{activeProject=null;render();});
    $("ennieProjectsAddCurrent")?.addEventListener("click",async()=>{if(!currentChatId){showToast("Сначала открой диалог, который нужно добавить.","info");return;}const {error}=await supabaseClient.from("ennie_chats").update({project_id:activeProject}).eq("id",currentChatId).eq("user_id",currentUser.id);if(error){showError("Не удалось добавить диалог в проект.");return;}const c=chats.find(x=>x.id===currentChatId);if(c)c.project_id=activeProject;showToast("Диалог добавлен в проект","success");render();});
    content.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.open;close();openChat(id);}));
@@ -6970,7 +6970,7 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
   }
   const q=search.value.trim().toLowerCase();
   const list=projects.filter(p=>(p.name+" "+(p.description||"")).toLowerCase().includes(q));
-  content.innerHTML='<div class="ennie-projects-sectionhead"><div><h3>Твои проекты</h3><p>Отдельные пространства для больших идей и долгой работы.</p></div><span class="ennie-projects-count">'+list.length+' шт.</span></div>'+(list.length?'<div class="ennie-projects-projects">'+list.map(p=>'<button class="ennie-projects-project" data-project="'+p.id+'"><span class="ennie-projects-project-icon">◇</span><span class="ennie-projects-project-name">'+esc(p.name)+'</span><span class="ennie-projects-project-desc">'+esc(p.description||"Рабочее пространство проекта")+'</span><span class="ennie-projects-project-foot"><span>'+chats.filter(c=>c.project_id===p.id).length+' диалогов</span><span>Открыть ↗</span></span></button>').join("")+'</div>':empty("Создай первый проект","Здесь будут собраны твои большие идеи и текущая работа."));
+  content.innerHTML='<div class="ennie-projects-sectionhead"><div><h3>Твои проекты</h3><p>Отдельные пространства для больших идей и долгой работы.</p></div><span class="ennie-projects-count">'+list.length+' шт.</span></div>'+(list.length?'<div class="ennie-projects-projects">'+list.map(p=>'<button class="ennie-projects-project" data-project="'+p.id+'"><span class="ennie-projects-project-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M3.8 9h16.4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></span><span class="ennie-projects-project-name">'+esc(p.name)+'</span><span class="ennie-projects-project-desc">'+esc(p.description||"Рабочее пространство проекта")+'</span><span class="ennie-projects-project-foot"><span>'+chats.filter(c=>c.project_id===p.id).length+' диалогов</span><span>Открыть ↗</span></span></button>').join("")+'</div>':empty("Создай первый проект","Здесь будут собраны твои большие идеи и текущая работа."));
   content.querySelectorAll("[data-project]").forEach(b=>b.addEventListener("click",()=>{activeProject=b.dataset.project;render();}));
  }
  function showCreate(){
