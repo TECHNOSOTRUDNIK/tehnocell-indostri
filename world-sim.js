@@ -22,10 +22,15 @@ function create(){
  // Глубокое море — без декоративных полос и пересекающих остров линий.
  g.fillStyle(0x17466d,1).fillRect(0,0,world.width,world.height);
  // Многослойный сглаженный шум формирует естественную береговую линию.
- const cx=world.width/2,cy=world.height/2,noise=(x,y)=>{const n=Math.sin(x*127.1+y*311.7)*43758.5453;return(n-Math.floor(n))*2-1;};
- const smooth=(a,b,t)=>{t=t*t*(3-2*t);return a+(b-a)*t;};
- const valueNoise=(x,y)=>{const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy;return smooth(smooth(noise(ix,iy),noise(ix+1,iy),fx),smooth(noise(ix,iy+1),noise(ix+1,iy+1),fx),fy);};
- const fbm=(x,y)=>{let sum=0,amp=.55,freq=1,norm=0;for(let o=0;o<5;o++){sum+=valueNoise(x*freq,y*freq)*amp;norm+=amp;amp*=.5;freq*=2.05;}return sum/norm;};
+ const cx=world.width/2,cy=world.height/2;
+ const hash=(x,y)=>{let n=(x*374761393+y*668265263)|0;n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967295;};
+ const fade=t=>t*t*t*(t*(t*6-15)+10),lerp=(a,b,t)=>a+(b-a)*t;
+ const perlin=(x,y)=>{const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy;
+  const dot=(gx,gy,dx,dy)=>{const a=hash(gx,gy)*Math.PI*2;return Math.cos(a)*dx+Math.sin(a)*dy;};
+  const u=fade(fx),v=fade(fy),a=dot(ix,iy,fx,fy),b=dot(ix+1,iy,fx-1,fy),c=dot(ix,iy+1,fx,fy-1),d=dot(ix+1,iy+1,fx-1,fy-1);
+  return lerp(lerp(a,b,u),lerp(c,d,u),v)*1.65;
+ };
+ const fbm=(x,y)=>{let sum=0,amp=.55,freq=1,norm=0;for(let o=0;o<5;o++){sum+=perlin(x*freq,y*freq)*amp;norm+=amp;amp*=.5;freq*=2.05;}return sum/norm;};
  islandPolygon=[];
  const count=320;
  for(let i=0;i<count;i++){
