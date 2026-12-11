@@ -86,7 +86,7 @@ function spawnPerson(){if(world.people.length>=500){$("hint").textContent="До�
  const ring=sceneRef.add.graphics();ring.lineStyle(12,0xf0d58a,1).strokeEllipse(0,18,130,154);ring.setVisible(false);
  const sprite=sceneRef.add.container(p.x,p.y,[ring,body,label]).setSize(40,65).setDepth(p.y);sprite.setScale(1);sprite.setVisible(camera.zoom>=.012);sprite.setInteractive(new Phaser.Geom.Rectangle(-140,-140,280,300),Phaser.Geom.Rectangle.Contains);
  sprite.on("pointerdown",()=>selectPerson(p));
- p.sprite=sprite;world.people.push(p);startWander(p);$("hint").textContent=p.name+" появился в этом мире.";updateHud();}
+ p.sprite=sprite;world.people.push(p);startWander(p);camera.pan(p.x,p.y,550,"Sine.easeOut");$("hint").textContent=p.name+" появился на одном из островов.";updateHud();}
 function startWander(p){
  if(world.paused||!p.alive||!p.sprite||p.move?.isPlaying())return;
  if(p.energy<24){p.activity="отдыхает";p.energy=Math.min(100,p.energy+8);p.restTimer=sceneRef.time.delayedCall(2600,()=>{p.move=null;startWander(p);});return;}
