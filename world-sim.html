@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#090a0d">
 <title>TEHNOCELL GAME — World Simulation</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090a0d;color:#f4f2ec;font-family:Arial,sans-serif}#app,#game{position:fixed;inset:0}#game{background:#6d805b}canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}button,a,canvas{outline:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}button:focus,button:active{outline:none;box-shadow:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090a0d;color:#f4f2ec;font-family:Arial,sans-serif}#app,#game{position:fixed;inset:0}#game{background:#6d805b}canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 #top{position:absolute;z-index:5;top:env(safe-area-inset-top,0);left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:12px;pointer-events:none}#top>*{pointer-events:auto}.glass{background:#0c0e0ddf;border:1px solid #ffffff24;backdrop-filter:blur(12px);box-shadow:0 8px 28px #0003}.back{color:#e6e3d9;text-decoration:none;font-size:11px;padding:10px 12px}.brand{font-size:9px;letter-spacing:2px;font-weight:900;padding:11px;color:#f4f1e8}
 #clock{position:absolute;z-index:5;top:58px;left:12px;padding:9px 12px;font-size:11px;line-height:1.5;color:#e6e3d9}
 #bottom{position:absolute;z-index:6;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0));display:flex;gap:8px;align-items:flex-end;justify-content:space-between;pointer-events:none}#bottom>*{pointer-events:auto}
@@ -24,7 +24,7 @@ button.primary{background:#e9e5d9;color:#151711;border-color:#e9e5d9}button.acti
 <div id="clock" class="glass">ДЕНЬ 1 · 08:00<br>МИР АКТИВЕН</div>
 <div id="hint">Коснись «Создать жителя». Они начнут жить самостоятельно.</div>
 <section id="inspect" class="glass"><button id="close">×</button><h3 id="personName">Житель</h3><div id="personData"></div></section>
-<div id="bottom"><div id="stats" class="glass">Жителей: 0<br>Масштаб: 100%</div><div class="controls"><button id="pause">Ⅱ ПАУЗА</button><button id="speed">×1</button><button class="primary" id="spawn">＋ ЖИТЕЛЬ</button></div></div>
+<div id="bottom"><div id="stats" class="glass">Жителей: 0<br>Масштаб: 100%</div><div class="controls"><button id="zoomOut" aria-label="Отдалить карту">−</button><button id="zoomIn" aria-label="Приблизить карту">＋</button><button id="zoomFit">ОСТРОВ</button><button id="pause">Ⅱ ПАУЗА</button><button id="speed">×1</button><button class="primary" id="spawn">＋ ЖИТЕЛЬ</button></div></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script><script src="world-sim.js"></script>
 </body></html>
