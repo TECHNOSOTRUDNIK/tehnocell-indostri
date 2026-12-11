@@ -4,12 +4,15 @@ const SB_URL = Deno.env.get("SUPABASE_URL") || "";
 const ANON = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("ENNIE_SERVICE_ROLE_KEY") || "";
 const BUCKET = "ennie-attachments";
-const VERSION = "ENNIE VISION 6 — resilient multimodal fallback";
+const VERSION = "ENNIE VISION 7 — multimodal free-router fallback";
 const MODELS = [
   "nvidia/nemotron-3.5-super-vl:free",
   "google/gemma-4-31b-it:free",
   "google/gemma-4-26b-a4b-it:free",
   "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+  "meta/muse-ember-1.1:free",
+  // Dynamic router selects only free models that accept image input.
+  "openrouter/free",
 ];
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -80,7 +83,7 @@ Deno.serve(async (req: Request) => {
       try {
         response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
           method: "POST",
-          signal: AbortSignal.timeout(18000),
+          signal: AbortSignal.timeout(12000),
           headers: {
             Authorization: "Bearer " + key,
             "Content-Type": "application/json",
@@ -91,6 +94,7 @@ Deno.serve(async (req: Request) => {
             model,
             temperature: 0.2,
             max_tokens: 1200,
+            provider: { allow_fallbacks: true, sort: "throughput" },
             messages: [
               { role: "system", content: "Ты — модуль визуального анализа ENNIE. Твоя задача — точно описать изображение для другой AI-помощницы. Пиши по-русски. Отмечай конкретные объекты, людей без попытки установить личность, действия, окружение, цвета, расположение и читаемый текст. Если это скриншот интерфейса — объясни элементы и видимые ошибки. Если это документ — перепиши доступный текст и структуру. Не додумывай невидимые детали; явно укажи неопределённость. Не обращайся к пользователю и не имитируй характер ENNIE — верни только фактический визуальный разбор." },
               { role: "user", content: [
@@ -115,10 +119,10 @@ Deno.serve(async (req: Request) => {
         const analysis = typeof rawAnalysis === "string"
           ? rawAnalysis.trim()
           : Array.isArray(rawAnalysis)
-            ? rawAnalysis.map((part: any) => typeof part === "string" ? part : String(part?.text || "")).join("\\n").trim()
+            ? rawAnalysis.map((part: any) => typeof part === "string" ? part : String(part?.text || "")).join("\n").trim()
             : "";
         if (analysis) {
-          return reply({ success: true, analysis, model, version: VERSION });
+          return reply({ success: true, analysis, model: String(data?.model || model), version: VERSION });
         }
         lastStatus = 502;
         lastProviderMessage = "Модель вернула пустой ответ.";
@@ -136,7 +140,7 @@ Deno.serve(async (req: Request) => {
       if (response.status === 401 || response.status === 403 || response.status === 402) break;
     }
 
-    const allRateLimited = sawRateLimit && lastStatus === 429;
+    const allRateLimited = sawRateLimit && (lastStatus === 429 || lastStatus === 503);
     return reply({
       success: false,
       error: allRateLimited ? "VISION_RATE_LIMITED" : "VISION_PROVIDER_ERROR",
