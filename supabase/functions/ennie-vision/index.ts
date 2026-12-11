@@ -4,15 +4,10 @@ const SB_URL = Deno.env.get("SUPABASE_URL") || "";
 const ANON = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("ENNIE_SERVICE_ROLE_KEY") || "";
 const BUCKET = "ennie-attachments";
-const VERSION = "ENNIE VISION 7 — multimodal free-router fallback";
+const VERSION = "ENNIE VISION 8 — paid NVIDIA model only";
 const MODELS = [
-  "nvidia/nemotron-3.5-super-vl:free",
-  "google/gemma-4-31b-it:free",
-  "google/gemma-4-26b-a4b-it:free",
-  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-  "meta/muse-ember-1.1:free",
-  // Dynamic router selects only free models that accept image input.
-  "openrouter/free",
+  // Only the paid NVIDIA vision model. Never route to free models.
+  "nvidia/nemotron-3.5-super-vl",
 ];
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -75,7 +70,7 @@ Deno.serve(async (req: Request) => {
     const dataUrl = "data:" + mime + ";base64," + toBase64(bytes);
     const userPrompt = String(body.caption || "Подробно опиши, что изображено на фотографии.").slice(0, 2000);
     let lastStatus = 502;
-    let lastProviderMessage = "Все бесплатные модели временно недоступны.";
+    let lastProviderMessage = "Платная модель NVIDIA временно недоступна.";
     let sawRateLimit = false;
     for (const model of MODELS) {
       let response: Response;
@@ -145,8 +140,8 @@ Deno.serve(async (req: Request) => {
       success: false,
       error: allRateLimited ? "VISION_RATE_LIMITED" : "VISION_PROVIDER_ERROR",
       message: allRateLimited
-        ? "Бесплатные модели анализа фотографий сейчас достигли лимита. Попробуй ещё раз позже."
-        : "Не удалось получить анализ фотографии. ENNIE VISION проверила доступные модели, но они не ответили.",
+        ? "У платного провайдера NVIDIA временно ограничены запросы. Попробуй ещё раз позже."
+        : "Не удалось получить анализ фотографии через платную модель NVIDIA. Проверь доступность провайдера и баланс OpenRouter.",
       provider_status: lastStatus,
       provider_message: lastProviderMessage,
       version: VERSION,
