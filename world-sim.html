@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#090a0d">
 <title>TEHNOCELL GAME — World Simulation</title>
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}button,a,canvas{outline:none;-webkit-tap-highlight-color:transparent}canvas{touch-action:none}button:focus,button:active{outline:none;box-shadow:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090a0d;color:#f4f2ec;font-family:Arial,sans-serif}#app,#game{position:fixed;inset:0;width:100vw;height:100dvh}#game{background:#6d805b;overflow:hidden}canvas{display:block;width:100%;height:100%;max-width:100%;max-height:100%;image-rendering:auto;touch-action:none}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}button,a,canvas{outline:none;-webkit-tap-highlight-color:transparent}canvas{touch-action:none}button:focus,button:active{outline:none;box-shadow:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090a0d;color:#f4f2ec;font-family:Arial,sans-serif}html,body{min-height:100vh;min-height:100dvh}#app,#game{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;overflow:hidden}#game{background:#17466d}#game canvas{position:absolute;inset:0;display:block;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none;max-height:none;image-rendering:auto;touch-action:none}
 #top{position:absolute;z-index:5;top:env(safe-area-inset-top,0);left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:12px;pointer-events:none}#top>*{pointer-events:auto}.glass{background:#0c0e0ddf;border:1px solid #ffffff24;backdrop-filter:blur(12px);box-shadow:0 8px 28px #0003}.back{color:#e6e3d9;text-decoration:none;font-size:11px;padding:10px 12px}.brand{font-size:9px;letter-spacing:2px;font-weight:900;padding:11px;color:#f4f1e8}
 #clock{position:absolute;z-index:5;top:58px;left:12px;padding:9px 12px;font-size:11px;line-height:1.5;color:#e6e3d9}
 #bottom{position:absolute;z-index:6;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0));display:flex;gap:8px;align-items:flex-end;justify-content:space-between;pointer-events:none}#bottom>*{pointer-events:auto}
@@ -26,5 +26,5 @@ button.primary{background:#e9e5d9;color:#151711;border-color:#e9e5d9}button.acti
 <section id="inspect" class="glass"><button id="close">×</button><h3 id="personName">Житель</h3><div id="personData"></div></section>
 <div id="bottom"><div id="stats" class="glass">Жителей: 0<br>Масштаб: 100%</div><div class="controls"><button id="pause">Ⅱ ПАУЗА</button><button id="speed">×1</button><button class="primary" id="spawn">＋ ЖИТЕЛЬ</button></div></div>
 </div>
-<script type="module" src="world-sim.js?v=20261211-6"></script>
+<script type="module" src="world-sim.js?v=20261211-7"></script>
 </body></html>
