@@ -1,21 +1,37 @@
 (() => {
 "use strict";
 const $=id=>document.getElementById(id);
-const world={people:[],titans:[],width:4800,height:3200,day:1,minutes:480,paused:false,speed:1,selected:null};
+const world={people:[],titans:[],width:9000,height:6500,day:1,minutes:480,paused:false,speed:1,selected:null};
 const first=["Ари","Мика","Леон","Эли","Рен","Нора","Кай","Сена","Тео","Лина","Юн","Эмма","Итан","Мира","Ася","Даниэль","Рэй","Ирис","Марк","Лея","Том","Софи"];
 const last=["Вальд","Рейн","Келлер","Моро","Харт","Фогель","Линд","Бауэр","Кроу","Берн"];
 const jobs=["собиратель","охотник","ремесленник","земледелец","строитель","торговец","исследователь","без занятия"];
 const traits=["любознательный","осторожный","общительный","упрямый","спокойный","смелый","заботливый","замкнутый"];
 const goals=["найти безопасное место","создать семью","построить дом","стать известным","исследовать мир","найти друзей","выжить"];
 const cfg={type:Phaser.AUTO,parent:"game",backgroundColor:"#71845e",pixelArt:true,roundPixels:true,scale:{mode:Phaser.Scale.RESIZE,width:"100%",height:"100%"},render:{antialias:false,pixelArt:true},scene:{create,update}};
-const game=new Phaser.Game(cfg);let camera,peopleLayer,night,sceneRef,drag=null,lastTick=0;
-function create(){sceneRef=this;camera=this.cameras.main;camera.setBounds(0,0,world.width,world.height);camera.centerOn(world.width/2,world.height/2);
- const g=this.add.graphics();g.fillStyle(0x71845e,1).fillRect(0,0,world.width,world.height);
- for(let i=0;i<1000;i++){const x=Phaser.Math.Between(0,world.width),y=Phaser.Math.Between(0,world.height),r=Phaser.Math.Between(8,34);g.fillStyle(Phaser.Utils.Array.GetRandom([0x687e56,0x7d9065,0x77875b,0x84936a]),.65).fillRect(x,y,r,r);}
- for(let i=0;i<180;i++){const x=Phaser.Math.Between(35,world.width-35),y=Phaser.Math.Between(35,world.height-35);g.fillStyle(0x435c40,.9).fillCircle(x,y,Phaser.Math.Between(7,15));g.fillStyle(0x71885b,1).fillCircle(x-3,y-4,Phaser.Math.Between(5,10));}
- // A river gives the initially empty land a readable natural geography.
- g.lineStyle(34,0x587b82,.75);g.beginPath();g.moveTo(0,620);g.lineTo(900,850);g.lineTo(1700,720);g.lineTo(2600,1120);g.lineTo(3600,980);g.lineTo(4800,1250);g.strokePath();
- g.lineStyle(18,0x91a8a0,.55);g.beginPath();g.moveTo(0,620);g.lineTo(900,850);g.lineTo(1700,720);g.lineTo(2600,1120);g.lineTo(3600,980);g.lineTo(4800,1250);g.strokePath();
+const game=new Phaser.Game(cfg);let camera,peopleLayer,night,sceneRef,drag=null,lastTick=0,islandPolygon=[];
+function create(){sceneRef=this;camera=this.cameras.main;camera.setBounds(0,0,world.width,world.height);camera.centerOn(world.width/2,world.height/2);camera.setZoom(.08);
+ const g=this.add.graphics();
+ // Большой остров с береговой линией, морем и внутренними биомами.
+ g.fillStyle(0x294d59,1).fillRect(0,0,world.width,world.height);
+ for(let i=0;i<700;i++){const x=Phaser.Math.Between(0,world.width),y=Phaser.Math.Between(0,world.height);g.fillStyle(Phaser.Utils.Array.GetRandom([0x315967,0x38636b,0x244653]),.35).fillCircle(x,y,Phaser.Math.Between(18,90));}
+ const cx=world.width/2,cy=world.height/2;
+ islandPolygon=[];
+ for(let i=0;i<96;i++){const a=i/96*Math.PI*2,rough=1+Math.sin(a*5)*.055+Math.cos(a*9)*.035+Phaser.Math.FloatBetween(-.045,.045);islandPolygon.push({x:cx+Math.cos(a)*3900*rough,y:cy+Math.sin(a)*2700*rough});}
+ const drawPoly=(pts,color,alpha=1)=>{g.fillStyle(color,alpha);g.beginPath();g.moveTo(pts[0].x,pts[0].y);for(let i=1;i<pts.length;i++)g.lineTo(pts[i].x,pts[i].y);g.closePath();g.fillPath();};
+ drawPoly(islandPolygon,0xc4b58a,1);
+ const inner=islandPolygon.map(p=>({x:cx+(p.x-cx)*.972,y:cy+(p.y-cy)*.972}));
+ drawPoly(inner,0x71845e,1);
+ for(let i=0;i<520;i++){const x=Phaser.Math.Between(900,8100),y=Phaser.Math.Between(500,6000);if(!isOnIsland(x,y))continue;const r=Phaser.Math.Between(45,190);g.fillStyle(Phaser.Utils.Array.GetRandom([0x687e56,0x7d9065,0x77875b,0x84936a,0x8b936b]),.23);g.fillEllipse(x,y,r*1.5,r);}
+ // Горные гряды на севере и востоке.
+ for(let i=0;i<95;i++){const x=Phaser.Math.Between(3000,7500),y=Phaser.Math.Between(700,2400);if(!isOnIsland(x,y))continue;const r=Phaser.Math.Between(35,105);g.fillStyle(0x596653,.7).fillTriangle(x-r,y+r*.7,x,y-r,x+r,y+r*.7);g.fillStyle(0xb7b6a0,.65).fillTriangle(x-r*.35,y-r*.1,x,y-r,x+r*.25,y-r*.05);}
+ // Леса отдельными рощами.
+ for(let grove=0;grove<34;grove++){const gx=Phaser.Math.Between(700,8300),gy=Phaser.Math.Between(500,6000);if(!isOnIsland(gx,gy))continue;for(let j=0;j<Phaser.Math.Between(18,42);j++){const x=gx+Phaser.Math.Between(-260,260),y=gy+Phaser.Math.Between(-190,190);if(!isOnIsland(x,y))continue;const r=Phaser.Math.Between(10,23);g.fillStyle(0x354d36,.92).fillCircle(x,y,r);g.fillStyle(0x71885b,1).fillCircle(x-r*.25,y-r*.35,r*.65);}}
+ // Озёра и широкая извилистая река.
+ for(const lake of [{x:2700,y:3500,rx:260,ry:160},{x:6500,y:3900,rx:210,ry:130},{x:4700,y:1700,rx:150,ry:95}]){g.fillStyle(0x557e82,.95).fillEllipse(lake.x,lake.y,lake.rx*2,lake.ry*2);g.lineStyle(10,0xb6b58c,.75).strokeEllipse(lake.x,lake.y,lake.rx*2+12,lake.ry*2+12);}
+ const river=[{x:900,y:1900},{x:1700,y:2300},{x:2500,y:2150},{x:3300,y:2750},{x:4300,y:3000},{x:5200,y:3650},{x:6300,y:3500},{x:7350,y:4200},{x:8200,y:4350}];
+ g.lineStyle(58,0x496f75,.95);g.beginPath();g.moveTo(river[0].x,river[0].y);river.slice(1).forEach(p=>g.lineTo(p.x,p.y));g.strokePath();
+ g.lineStyle(27,0x83a5a0,.8);g.beginPath();g.moveTo(river[0].x,river[0].y);river.slice(1).forEach(p=>g.lineTo(p.x,p.y));g.strokePath();
+ for(let i=0;i<24;i++){const p=islandPolygon[i*4];g.fillStyle(0xd2c49a,.45).fillCircle(p.x,p.y,Phaser.Math.Between(25,65));}
  peopleLayer=this.add.container(0,0);night=this.add.rectangle(0,0,this.scale.width,this.scale.height,0x10152b,0).setOrigin(0).setScrollFactor(0).setDepth(2000);
  this.scale.on("resize",s=>night.setSize(s.width,s.height));
  this.input.on("pointerdown",p=>{if(p.y<48||p.y>this.scale.height-65)return;drag={x:p.x,y:p.y,sx:camera.scrollX,sy:camera.scrollY};});
@@ -23,15 +39,19 @@ function create(){sceneRef=this;camera=this.cameras.main;camera.setBounds(0,0,wo
  this.input.on("pointerup",()=>drag=null);
  this.input.on("wheel",(p,o,dx,dy)=>zoom(dy>0?.88:1.14));
  // Pinch-to-zoom for touchscreens.
+ this.input.addPointer(1);
  let pinchStart=0,pinchZoom=1;
  this.input.on("pointerdown",()=>{const a=this.input.pointer1,b=this.input.pointer2;if(a.isDown&&b.isDown){pinchStart=Phaser.Math.Distance.Between(a.x,a.y,b.x,b.y);pinchZoom=camera.zoom;}});
- this.input.on("pointermove",()=>{const a=this.input.pointer1,b=this.input.pointer2;if(a.isDown&&b.isDown&&pinchStart>0){const d=Phaser.Math.Distance.Between(a.x,a.y,b.x,b.y);camera.setZoom(Phaser.Math.Clamp(pinchZoom*d/pinchStart,.025,3));updateHud();}});
+ this.input.on("pointermove",()=>{const a=this.input.pointer1,b=this.input.pointer2;if(a.isDown&&b.isDown&&pinchStart>0){const d=Phaser.Math.Distance.Between(a.x,a.y,b.x,b.y);camera.setZoom(Phaser.Math.Clamp(pinchZoom*d/pinchStart,.008,3));updateHud();}});
  this.input.on("pointerup",()=>{pinchStart=0;});
- $("spawn").onclick=()=>spawnPerson();$("pause").onclick=togglePause;$("speed").onclick=cycleSpeed;$("close").onclick=()=>{$("inspect").classList.remove("show");world.selected=null;};
+ $("spawn").onclick=()=>spawnPerson();$("pause").onclick=togglePause;$("speed").onclick=cycleSpeed;$("zoomIn").onclick=()=>zoom(1.25);$("zoomOut").onclick=()=>zoom(.8);$("zoomFit").onclick=()=>{camera.centerOn(world.width/2,world.height/2);camera.setZoom(.08);updateHud();};$("close").onclick=()=>{$("inspect").classList.remove("show");world.selected=null;};
  updateHud();lastTick=this.time.now;
 }
+function pointInPoly(x,y,poly){let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if(((a.y>y)!==(b.y>y))&&(x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x))inside=!inside;}return inside;}
+function isOnIsland(x,y){return islandPolygon.length>0&&pointInPoly(x,y,islandPolygon);}
+function findSpawnPoint(){for(let i=0;i<100;i++){const x=Phaser.Math.Between(900,8100),y=Phaser.Math.Between(500,6000);if(isOnIsland(x,y))return{x,y};}return{x:world.width/2,y:world.height/2};}
 function spawnPerson(){if(world.people.length>=500){$("hint").textContent="Достигнут предел прототипа: 500 жителей.";return;}
- const p={id:world.people.length+1,name:Phaser.Utils.Array.GetRandom(first)+" "+Phaser.Utils.Array.GetRandom(last),age:Phaser.Math.Between(16,58),sex:Phaser.Utils.Array.GetRandom(["Мужчина","Женщина"]),job:Phaser.Utils.Array.GetRandom(jobs),trait:Phaser.Utils.Array.GetRandom(traits),goal:Phaser.Utils.Array.GetRandom(goals),x:Phaser.Math.Clamp(camera.scrollX+Phaser.Math.Between(70,Math.max(90,camera.width/camera.zoom-70)),40,world.width-40),y:Phaser.Math.Clamp(camera.scrollY+Phaser.Math.Between(90,Math.max(110,camera.height/camera.zoom-90)),40,world.height-40),hunger:Phaser.Math.Between(8,35),energy:Phaser.Math.Between(55,100),social:Phaser.Math.Between(15,75),friends:0,activity:"осматривается",alive:true,move:null,health:100,relationships:[],history:["Появился в этом мире."],subjectsOfYmir:Math.random()<.18,hasTitanPower:false};
+ const p={id:world.people.length+1,name:Phaser.Utils.Array.GetRandom(first)+" "+Phaser.Utils.Array.GetRandom(last),age:Phaser.Math.Between(16,58),sex:Phaser.Utils.Array.GetRandom(["Мужчина","Женщина"]),job:Phaser.Utils.Array.GetRandom(jobs),trait:Phaser.Utils.Array.GetRandom(traits),goal:Phaser.Utils.Array.GetRandom(goals),x:findSpawnPoint().x,y:findSpawnPoint().y,hunger:Phaser.Math.Between(8,35),energy:Phaser.Math.Between(55,100),social:Phaser.Math.Between(15,75),friends:0,activity:"осматривается",alive:true,move:null,health:100,relationships:[],history:["Появился в этом мире."],subjectsOfYmir:Math.random()<.18,hasTitanPower:false};
  const body=sceneRef.add.graphics();body.fillStyle(0x22251d,1).fillRect(-5,1,10,8);body.fillStyle(Phaser.Utils.Array.GetRandom([0xe2c49a,0xc58c68,0x9b694e,0xf0d7b2]),1).fillRect(-4,-5,8,7);body.fillStyle(0x29251f,1).fillRect(-4,-7,8,3);body.lineStyle(1,0x1d241b,1).strokeRect(-5,-7,10,16);
  const label=sceneRef.add.text(0,11,p.name,{fontFamily:"monospace",fontSize:"8px",color:"#fff7df",stroke:"#263020",strokeThickness:3}).setOrigin(.5,0);
  const sprite=sceneRef.add.container(p.x,p.y,[body,label]).setSize(18,26).setDepth(p.y);sprite.setInteractive(new Phaser.Geom.Rectangle(-9,-9,18,27),Phaser.Geom.Rectangle.Contains);
