@@ -6,22 +6,25 @@
 <meta name="theme-color" content="#090a0d">
 <title>TEHNOCELL GAME — World Simulation</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090a0d;color:#f4f2ec;font-family:Arial,sans-serif}
-#app{position:fixed;inset:0;background:#101510}#game{position:absolute;inset:0}canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
-#top{position:absolute;z-index:5;top:env(safe-area-inset-top,0);left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:12px 14px;pointer-events:none}
-#top>*{pointer-events:auto}.brand{font-size:10px;letter-spacing:2px;font-weight:900;color:#eee}.back{color:#c8c4b8;text-decoration:none;font-size:12px;background:#10130fc9;border:1px solid #ffffff22;padding:9px 12px}
-#panel{position:absolute;z-index:5;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0));display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none}
-#panel>*{pointer-events:auto}.info{font-size:10px;line-height:1.5;color:#d1d0c5;background:#10130fd9;border:1px solid #ffffff24;padding:9px 11px;backdrop-filter:blur(8px)}
-button{font:700 12px Arial;color:#111;background:#e8e5dc;border:0;padding:13px 16px;min-height:44px;cursor:pointer}
-#spawn{box-shadow:0 5px 24px #0008}#hint{position:absolute;z-index:4;top:58px;left:50%;transform:translateX(-50%);max-width:90%;text-align:center;color:#e5e0d2;background:#10130fc9;border:1px solid #ffffff20;padding:8px 12px;font-size:10px;white-space:nowrap}
-@media(min-width:760px){#panel{left:24px;right:24px;bottom:22px}#hint{top:72px}}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090a0d;color:#f4f2ec;font-family:Arial,sans-serif}#app,#game{position:fixed;inset:0}#game{background:#6d805b}canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+#top{position:absolute;z-index:5;top:env(safe-area-inset-top,0);left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:12px;pointer-events:none}#top>*{pointer-events:auto}.glass{background:#0c0e0ddf;border:1px solid #ffffff24;backdrop-filter:blur(12px);box-shadow:0 8px 28px #0003}.back{color:#e6e3d9;text-decoration:none;font-size:11px;padding:10px 12px}.brand{font-size:9px;letter-spacing:2px;font-weight:900;padding:11px;color:#f4f1e8}
+#clock{position:absolute;z-index:5;top:58px;left:12px;padding:9px 12px;font-size:11px;line-height:1.5;color:#e6e3d9}
+#bottom{position:absolute;z-index:6;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0));display:flex;gap:8px;align-items:flex-end;justify-content:space-between;pointer-events:none}#bottom>*{pointer-events:auto}
+#stats{font-size:10px;line-height:1.6;padding:10px 12px;color:#e3e0d5;min-width:105px}
+.controls{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+button{font:800 10px Arial;letter-spacing:.4px;min-height:42px;padding:0 13px;border:1px solid #ffffff28;background:#101310e8;color:#f5f2e9;cursor:pointer}
+button.primary{background:#e9e5d9;color:#151711;border-color:#e9e5d9}button.active{border-color:#e8e2ce;color:#fff}
+#inspect{position:absolute;z-index:7;right:12px;top:110px;width:min(245px,calc(100vw - 24px));padding:14px;display:none;color:#eeeae0;font-size:11px;line-height:1.65}#inspect.show{display:block}#inspect h3{font-size:15px;margin:0 0 8px}#inspect .muted{color:#a8a99d}#close{float:right;min-height:26px;padding:0 8px}
+#hint{position:absolute;z-index:4;top:110px;left:50%;transform:translateX(-50%);max-width:75%;text-align:center;color:#f0ecdf;background:#0c0e0dd9;border:1px solid #ffffff20;padding:8px 11px;font-size:10px;pointer-events:none}
+@media(max-width:420px){.brand{display:none}#bottom{align-items:stretch}#stats{min-width:92px;padding:8px;font-size:9px}.controls{max-width:68%}button{padding:0 9px;font-size:9px;min-height:40px}#clock{top:58px}}
 </style>
 </head>
 <body><div id="app"><div id="game"></div>
-<header id="top"><a class="back" href="game.html">← TEHNOCELL GAME</a><div class="brand">WORLD SIMULATION / PROTOTYPE</div></header>
-<div id="hint">Пустой мир. Создай первых жителей — они появляются случайно.</div>
-<div id="panel"><div class="info" id="stats">Жителей: 0<br>Масштаб: 100%</div><button id="spawn">＋ СПАВНИТЬ ЖИТЕЛЯ</button></div>
+<header id="top"><a class="back glass" href="game.html">← TEHNOCELL GAME</a><div class="brand glass">WORLD SIMULATION · DEVELOPMENT BUILD</div></header>
+<div id="clock" class="glass">ДЕНЬ 1 · 08:00<br>МИР АКТИВЕН</div>
+<div id="hint">Коснись «Создать жителя». Они начнут жить самостоятельно.</div>
+<section id="inspect" class="glass"><button id="close">×</button><h3 id="personName">Житель</h3><div id="personData"></div></section>
+<div id="bottom"><div id="stats" class="glass">Жителей: 0<br>Масштаб: 100%</div><div class="controls"><button id="pause">Ⅱ ПАУЗА</button><button id="speed">×1</button><button class="primary" id="spawn">＋ ЖИТЕЛЬ</button></div></div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
-<script src="world-sim.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script><script src="world-sim.js"></script>
 </body></html>
