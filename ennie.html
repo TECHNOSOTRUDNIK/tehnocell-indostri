@@ -2618,6 +2618,10 @@ function addMessage(role, text, imageUrl = null) {
 
   if (role === "assistant") body.append(author);
 
+  // Сначала помещаем текстовый контейнер в DOM: renderAttachedImage()
+  // вставляет изображение перед ним через insertBefore().
+  body.append(content);
+
   const renderAttachedImage = (url, altText = "Прикреплённое изображение") => {
     if (!url) return;
     const image = document.createElement("img");
@@ -2644,7 +2648,6 @@ function addMessage(role, text, imageUrl = null) {
       .catch(error => console.warn("ENNIE: не удалось загрузить изображение из истории:", error));
   }
 
-  body.append(content);
   if (role === "assistant") renderEnnieWidgets(body, rawText);
 
   if (role === "assistant" && visibleText) {
