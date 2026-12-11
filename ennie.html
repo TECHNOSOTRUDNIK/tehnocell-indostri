@@ -3335,7 +3335,13 @@ async function getImageForMessage() {
 
 /* TEHNOCELL WEATHER live bridge */
 const ENNIE_WEATHER_LOCATION_KEY="tehnocell_weather_current_location";
-function isWeatherQuestion(text){return /погод|температур|дожд|снег|ветер|осадк|прогноз|зонт|weather|temperature|rain|snow|wind|forecast/i.test(String(text||""));}
+function isWeatherQuestion(text){
+ const value=String(text||"").toLowerCase().replace(/ё/g,"е").trim();
+ // Упоминание погоды в жалобе или вопросе о прошлом показе — не запрос прогноза.
+ if(/(зачем|почему|откуда|с чего|я не просил|не просил|не просила|не спрашивал|не спрашивала|ты мне (?:уже )?показал|ты мне (?:уже )?показала|показал[аи]? (?:мне )?(?:эту )?погод|скинул[аи]? (?:мне )?(?:эту )?погод)/i.test(value)) return false;
+ const explicitRequest=/(какая|что за|покажи|скажи|узнай|посмотри|проверь|расскажи|дай|нужен|нужна|будет ли|ожидается ли|сколько градусов|температура сейчас|прогноз на|погода (?:сейчас|сегодня|завтра|на )|weather (?:now|today|tomorrow)|what is the weather|will it rain)/i.test(value);
+ return explicitRequest && /(погод|температур|дожд|снег|ветер|осадк|прогноз|зонт|weather|temperature|rain|snow|wind|forecast|градус)/i.test(value);
+}
 function ennieWeatherName(code){
  if(code===0)return "Ясно";if(code===1)return "Преимущественно ясно";if(code===2)return "Переменная облачность";if(code===3)return "Пасмурно";
  if([45,48].includes(code))return "Туман";if([51,53,55,56,57].includes(code))return "Морось";
