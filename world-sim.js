@@ -21,12 +21,17 @@ function create(){sceneRef=this;camera=this.cameras.main;camera.setBounds(0,0,wo
  this.input.on("pointerdown",p=>{if(p.y<48||p.y>this.scale.height-65)return;drag={x:p.x,y:p.y,sx:camera.scrollX,sy:camera.scrollY};});
  this.input.on("pointermove",p=>{if(drag&&p.isDown){camera.scrollX=drag.sx-(p.x-drag.x)/camera.zoom;camera.scrollY=drag.sy-(p.y-drag.y)/camera.zoom;}});
  this.input.on("pointerup",()=>drag=null);
- this.input.on("wheel",(p,o,dx,dy)=>zoom(dy>0?.9:1.1));
+ this.input.on("wheel",(p,o,dx,dy)=>zoom(dy>0?.88:1.14));
+ // Pinch-to-zoom for touchscreens.
+ let pinchStart=0,pinchZoom=1;
+ this.input.on("pointerdown",()=>{const a=this.input.pointer1,b=this.input.pointer2;if(a.isDown&&b.isDown){pinchStart=Phaser.Math.Distance.Between(a.x,a.y,b.x,b.y);pinchZoom=camera.zoom;}});
+ this.input.on("pointermove",()=>{const a=this.input.pointer1,b=this.input.pointer2;if(a.isDown&&b.isDown&&pinchStart>0){const d=Phaser.Math.Distance.Between(a.x,a.y,b.x,b.y);camera.setZoom(Phaser.Math.Clamp(pinchZoom*d/pinchStart,.025,3));updateHud();}});
+ this.input.on("pointerup",()=>{pinchStart=0;});
  $("spawn").onclick=()=>spawnPerson();$("pause").onclick=togglePause;$("speed").onclick=cycleSpeed;$("close").onclick=()=>{$("inspect").classList.remove("show");world.selected=null;};
  updateHud();lastTick=this.time.now;
 }
 function spawnPerson(){if(world.people.length>=500){$("hint").textContent="Достигнут предел прототипа: 500 жителей.";return;}
- const p={id:world.people.length+1,name:Phaser.Utils.Array.GetRandom(first)+" "+Phaser.Utils.Array.GetRandom(last),age:Phaser.Math.Between(16,58),sex:Phaser.Utils.Array.GetRandom(["Мужчина","Женщина"]),job:Phaser.Utils.Array.GetRandom(jobs),trait:Phaser.Utils.Array.GetRandom(traits),goal:Phaser.Utils.Array.GetRandom(goals),x:Phaser.Math.Between(180,world.width-180),y:Phaser.Math.Between(180,world.height-180),hunger:Phaser.Math.Between(8,35),energy:Phaser.Math.Between(55,100),social:Phaser.Math.Between(15,75),friends:0,activity:"осматривается",alive:true,move:null,health:100,relationships:[],history:["Появился в этом мире."],subjectsOfYmir:Math.random()<.18,hasTitanPower:false};
+ const p={id:world.people.length+1,name:Phaser.Utils.Array.GetRandom(first)+" "+Phaser.Utils.Array.GetRandom(last),age:Phaser.Math.Between(16,58),sex:Phaser.Utils.Array.GetRandom(["Мужчина","Женщина"]),job:Phaser.Utils.Array.GetRandom(jobs),trait:Phaser.Utils.Array.GetRandom(traits),goal:Phaser.Utils.Array.GetRandom(goals),x:Phaser.Math.Clamp(camera.scrollX+Phaser.Math.Between(70,Math.max(90,camera.width/camera.zoom-70)),40,world.width-40),y:Phaser.Math.Clamp(camera.scrollY+Phaser.Math.Between(90,Math.max(110,camera.height/camera.zoom-90)),40,world.height-40),hunger:Phaser.Math.Between(8,35),energy:Phaser.Math.Between(55,100),social:Phaser.Math.Between(15,75),friends:0,activity:"осматривается",alive:true,move:null,health:100,relationships:[],history:["Появился в этом мире."],subjectsOfYmir:Math.random()<.18,hasTitanPower:false};
  const body=sceneRef.add.graphics();body.fillStyle(0x22251d,1).fillRect(-5,1,10,8);body.fillStyle(Phaser.Utils.Array.GetRandom([0xe2c49a,0xc58c68,0x9b694e,0xf0d7b2]),1).fillRect(-4,-5,8,7);body.fillStyle(0x29251f,1).fillRect(-4,-7,8,3);body.lineStyle(1,0x1d241b,1).strokeRect(-5,-7,10,16);
  const label=sceneRef.add.text(0,11,p.name,{fontFamily:"monospace",fontSize:"8px",color:"#fff7df",stroke:"#263020",strokeThickness:3}).setOrigin(.5,0);
  const sprite=sceneRef.add.container(p.x,p.y,[body,label]).setSize(18,26).setDepth(p.y);sprite.setInteractive(new Phaser.Geom.Rectangle(-9,-9,18,27),Phaser.Geom.Rectangle.Contains);
@@ -68,7 +73,7 @@ function simulateNeeds(minutes){
 function selectPerson(p){world.selected=p;$("personName").textContent=p.name;$("personData").innerHTML=personDetails(p);$("inspect").classList.add("show");camera.pan(p.x,p.y,450,"Sine.easeOut");}
 function togglePause(){world.paused=!world.paused;if(world.paused){sceneRef.tweens.pauseAll();$("pause").textContent="▶ ПРОДОЛЖИТЬ";}else{sceneRef.tweens.resumeAll();$("pause").textContent="Ⅱ ПАУЗА";world.people.forEach(p=>{if(!p.move||!p.move.isPlaying())startWander(p);});}updateHud();}
 function cycleSpeed(){world.speed=world.speed===1?2:world.speed===2?4:1;$("speed").textContent="×"+world.speed;sceneRef.tweens.timeScale=world.speed;}
-function zoom(f){camera.setZoom(Phaser.Math.Clamp(camera.zoom*f,.35,3));updateHud();}
+function zoom(f){camera.setZoom(Phaser.Math.Clamp(camera.zoom*f,.025,3));updateHud();}
 function update(t){if(world.paused)return;if(t-lastTick>1000){const steps=Math.floor((t-lastTick)/1000);lastTick=t;world.minutes+=steps*10*world.speed;while(world.minutes>=1440){world.minutes-=1440;world.day++;}if(world.selected){$("personData").innerHTML=personDetails(world.selected);}simulateNeeds(steps*10*world.speed);updateHud();}}
 function updateHud(){const h=String(Math.floor(world.minutes/60)).padStart(2,"0"),m=String(world.minutes%60).padStart(2,"0");$("clock").innerHTML="ДЕНЬ "+world.day+" · "+h+":"+m+"<br>"+(world.paused?"СИМУЛЯЦИЯ ПРИОСТАНОВЛЕНА":"МИР АКТИВЕН");$("stats").innerHTML="Жителей: "+world.people.filter(p=>p.alive).length+"<br>Титаны: "+world.titans.length+"<br>Масштаб: "+Math.round((camera?.zoom||1)*100)+"%";}
 })();
