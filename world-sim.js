@@ -1,7 +1,7 @@
 (() => {
 "use strict";
 const $=id=>document.getElementById(id);
-const world={people:[],width:4800,height:3200,day:1,minutes:480,paused:false,speed:1,selected:null};
+const world={people:[],titans:[],width:4800,height:3200,day:1,minutes:480,paused:false,speed:1,selected:null};
 const first=["Ари","Мика","Леон","Эли","Рен","Нора","Кай","Сена","Тео","Лина","Юн","Эмма","Итан","Мира","Ася","Даниэль","Рэй","Ирис","Марк","Лея","Том","Софи"];
 const last=["Вальд","Рейн","Келлер","Моро","Харт","Фогель","Линд","Бауэр","Кроу","Берн"];
 const jobs=["собиратель","охотник","ремесленник","земледелец","строитель","торговец","исследователь","без занятия"];
@@ -26,18 +26,49 @@ function create(){sceneRef=this;camera=this.cameras.main;camera.setBounds(0,0,wo
  updateHud();lastTick=this.time.now;
 }
 function spawnPerson(){if(world.people.length>=500){$("hint").textContent="Достигнут предел прототипа: 500 жителей.";return;}
- const p={id:world.people.length+1,name:Phaser.Utils.Array.GetRandom(first)+" "+Phaser.Utils.Array.GetRandom(last),age:Phaser.Math.Between(16,58),sex:Phaser.Utils.Array.GetRandom(["Мужчина","Женщина"]),job:Phaser.Utils.Array.GetRandom(jobs),trait:Phaser.Utils.Array.GetRandom(traits),goal:Phaser.Utils.Array.GetRandom(goals),x:Phaser.Math.Between(180,world.width-180),y:Phaser.Math.Between(180,world.height-180),hunger:Phaser.Math.Between(8,35),energy:Phaser.Math.Between(55,100),social:Phaser.Math.Between(15,75),friends:0,activity:"осматривается",alive:true,move:null};
+ const p={id:world.people.length+1,name:Phaser.Utils.Array.GetRandom(first)+" "+Phaser.Utils.Array.GetRandom(last),age:Phaser.Math.Between(16,58),sex:Phaser.Utils.Array.GetRandom(["Мужчина","Женщина"]),job:Phaser.Utils.Array.GetRandom(jobs),trait:Phaser.Utils.Array.GetRandom(traits),goal:Phaser.Utils.Array.GetRandom(goals),x:Phaser.Math.Between(180,world.width-180),y:Phaser.Math.Between(180,world.height-180),hunger:Phaser.Math.Between(8,35),energy:Phaser.Math.Between(55,100),social:Phaser.Math.Between(15,75),friends:0,activity:"осматривается",alive:true,move:null,health:100,relationships:[],history:["Появился в этом мире."],subjectsOfYmir:Math.random()<.18,hasTitanPower:false};
  const body=sceneRef.add.graphics();body.fillStyle(0x22251d,1).fillRect(-5,1,10,8);body.fillStyle(Phaser.Utils.Array.GetRandom([0xe2c49a,0xc58c68,0x9b694e,0xf0d7b2]),1).fillRect(-4,-5,8,7);body.fillStyle(0x29251f,1).fillRect(-4,-7,8,3);body.lineStyle(1,0x1d241b,1).strokeRect(-5,-7,10,16);
  const label=sceneRef.add.text(0,11,p.name,{fontFamily:"monospace",fontSize:"8px",color:"#fff7df",stroke:"#263020",strokeThickness:3}).setOrigin(.5,0);
  const sprite=sceneRef.add.container(p.x,p.y,[body,label]).setSize(18,26).setDepth(p.y);sprite.setInteractive(new Phaser.Geom.Rectangle(-9,-9,18,27),Phaser.Geom.Rectangle.Contains);
  sprite.on("pointerdown",pointer=>{if(drag&&Math.abs(pointer.downX-pointer.x)+Math.abs(pointer.downY-pointer.y)>8)return;selectPerson(p);});
  p.sprite=sprite;world.people.push(p);startWander(p);$("hint").textContent=p.name+" появился в этом мире.";updateHud();}
-function startWander(p){if(world.paused||!p.alive||!p.sprite)return;const dx=Phaser.Math.Between(-260,260),dy=Phaser.Math.Between(-220,220),x=Phaser.Math.Clamp(p.x+dx,40,world.width-40),y=Phaser.Math.Clamp(p.y+dy,40,world.height-40);p.activity=p.energy<25?"отдыхает":p.hunger>75?"ищет еду":p.social>80?"ищет общения":"исследует окрестности";
- const duration=Phaser.Math.Between(3500,7500);p.move=sceneRef.tweens.add({targets:p.sprite,x,y,duration,ease:"Sine.easeInOut",onUpdate:()=>{p.x=p.sprite.x;p.y=p.sprite.y;p.sprite.setDepth(p.y);},onComplete:()=>{p.x=x;p.y=y;if(!world.paused){p.energy=Math.max(0,p.energy-Phaser.Math.Between(2,6));p.hunger=Math.min(100,p.hunger+Phaser.Math.Between(2,5));p.social=Math.min(100,p.social+Phaser.Math.Between(1,4));startWander(p);}}});}
-function selectPerson(p){world.selected=p;$("personName").textContent=p.name;$("personData").innerHTML="Возраст: "+p.age+" лет<br>Пол: "+p.sex+"<br>Занятие: "+p.job+"<br>Характер: "+p.trait+"<br>Цель: "+p.goal+"<hr style='border:0;border-top:1px solid #ffffff22'>Состояние: "+p.activity+"<br>Голод: "+Math.round(p.hunger)+"%<br>Энергия: "+Math.round(p.energy)+"%<br>Общение: "+Math.round(100-p.social)+"%";$("inspect").classList.add("show");camera.pan(p.x,p.y,450,"Sine.easeOut");}
+function startWander(p){
+ if(world.paused||!p.alive||!p.sprite)return;
+ let dx=Phaser.Math.Between(-220,220),dy=Phaser.Math.Between(-180,180);
+ if(p.energy<22){dx=Phaser.Math.Between(-45,45);dy=Phaser.Math.Between(-45,45);p.activity="ищет место для отдыха";}
+ else if(p.hunger>72){dx=Phaser.Math.Between(-90,90);dy=Phaser.Math.Between(-90,90);p.activity="ищет пищу";}
+ else if(p.social>78){const other=world.people.find(q=>q!==p&&q.alive&&Phaser.Math.Distance.Between(p.x,p.y,q.x,q.y)<500);if(other){dx=other.x-p.x;dy=other.y-p.y;p.activity="ищет общения";}else p.activity="исследует окрестности";}
+ else p.activity="исследует окрестности";
+ const x=Phaser.Math.Clamp(p.x+dx,40,world.width-40),y=Phaser.Math.Clamp(p.y+dy,40,world.height-40);
+ const duration=Phaser.Math.Between(3500,7500);
+ p.move=sceneRef.tweens.add({targets:p.sprite,x,y,duration,ease:"Sine.easeInOut",onUpdate:()=>{p.x=p.sprite.x;p.y=p.sprite.y;p.sprite.setDepth(p.y);},onComplete:()=>{p.x=x;p.y=y;if(!world.paused)startWander(p);}});
+}
+function personDetails(p){return "Возраст: "+p.age+" лет<br>Пол: "+p.sex+"<br>Занятие: "+p.job+"<br>Характер: "+p.trait+"<br>Цель: "+p.goal+"<hr>Состояние: "+p.activity+"<br>Голод: "+Math.round(p.hunger)+"%<br>Энергия: "+Math.round(p.energy)+"%<br>Общение: "+Math.round(100-p.social)+"%<br>Здоровье: "+Math.round(p.health)+"%<br>Происхождение: "+(p.subjectsOfYmir?"Подданный Имир":"Иная линия") + "<br>Сила титана: Нет<br><br>"+p.history.slice(-3).join("<br>");}
+function simulateNeeds(minutes){
+ const night=world.minutes>=1260||world.minutes<360;
+ for(const p of world.people){if(!p.alive)continue;
+  p.hunger=Math.min(100,p.hunger+minutes*.055);
+  p.social=Math.min(100,p.social+minutes*.025);
+  if(night){p.energy=Math.min(100,p.energy+minutes*.13);if(p.energy<90)p.activity="спит";}
+  else p.energy=Math.max(0,p.energy-minutes*(p.activity==="отдыхает"?.018:.045));
+  if(p.hunger>85){p.health=Math.max(0,p.health-minutes*.018);p.activity="сильно голоден";}
+  if(p.hunger<30&&p.health<100)p.health=Math.min(100,p.health+minutes*.008);
+  if(p.energy<8&&p.health>0)p.health=Math.max(0,p.health-minutes*.02);
+  if(p.health<=0){p.alive=false;p.activity="умер";p.history.push("Умер в день "+world.day+".");p.sprite.setAlpha(.35);}
+ }
+ const living=world.people.filter(p=>p.alive);
+ for(let i=0;i<living.length;i++)for(let j=i+1;j<living.length;j++){
+  const a=living[i],b=living[j];
+  if(Phaser.Math.Distance.Between(a.x,a.y,b.x,b.y)<34&&Math.random()<.025){
+   if(!a.relationships.includes(b.id)){a.relationships.push(b.id);b.relationships.push(a.id);a.friends++;b.friends++;a.history.push("Познакомился с "+b.name+".");b.history.push("Познакомился с "+a.name+".");}
+   a.social=Math.max(0,a.social-5);b.social=Math.max(0,b.social-5);
+  }
+ }
+}
+function selectPerson(p){world.selected=p;$("personName").textContent=p.name;$("personData").innerHTML=personDetails(p);$("inspect").classList.add("show");camera.pan(p.x,p.y,450,"Sine.easeOut");}
 function togglePause(){world.paused=!world.paused;if(world.paused){sceneRef.tweens.pauseAll();$("pause").textContent="▶ ПРОДОЛЖИТЬ";}else{sceneRef.tweens.resumeAll();$("pause").textContent="Ⅱ ПАУЗА";world.people.forEach(p=>{if(!p.move||!p.move.isPlaying())startWander(p);});}updateHud();}
 function cycleSpeed(){world.speed=world.speed===1?2:world.speed===2?4:1;$("speed").textContent="×"+world.speed;sceneRef.tweens.timeScale=world.speed;}
 function zoom(f){camera.setZoom(Phaser.Math.Clamp(camera.zoom*f,.35,3));updateHud();}
-function update(t){if(world.paused)return;if(t-lastTick>1000){const steps=Math.floor((t-lastTick)/1000);lastTick=t;world.minutes+=steps*10*world.speed;while(world.minutes>=1440){world.minutes-=1440;world.day++;}for(const p of world.people){p.age+=0; if(world.selected===p){$("personData").innerHTML="Возраст: "+p.age+" лет<br>Пол: "+p.sex+"<br>Занятие: "+p.job+"<br>Характер: "+p.trait+"<br>Цель: "+p.goal+"<hr style='border:0;border-top:1px solid #ffffff22'>Состояние: "+p.activity+"<br>Голод: "+Math.round(p.hunger)+"%<br>Энергия: "+Math.round(p.energy)+"%<br>Общение: "+Math.round(100-p.social)+"%";}}updateHud();}}
-function updateHud(){const h=String(Math.floor(world.minutes/60)).padStart(2,"0"),m=String(world.minutes%60).padStart(2,"0");$("clock").innerHTML="ДЕНЬ "+world.day+" · "+h+":"+m+"<br>"+(world.paused?"СИМУЛЯЦИЯ ПРИОСТАНОВЛЕНА":"МИР АКТИВЕН");$("stats").innerHTML="Жителей: "+world.people.length+"<br>Масштаб: "+Math.round((camera?.zoom||1)*100)+"%";}
+function update(t){if(world.paused)return;if(t-lastTick>1000){const steps=Math.floor((t-lastTick)/1000);lastTick=t;world.minutes+=steps*10*world.speed;while(world.minutes>=1440){world.minutes-=1440;world.day++;}if(world.selected){$("personData").innerHTML=personDetails(world.selected);}simulateNeeds(steps*10*world.speed);updateHud();}}
+function updateHud(){const h=String(Math.floor(world.minutes/60)).padStart(2,"0"),m=String(world.minutes%60).padStart(2,"0");$("clock").innerHTML="ДЕНЬ "+world.day+" · "+h+":"+m+"<br>"+(world.paused?"СИМУЛЯЦИЯ ПРИОСТАНОВЛЕНА":"МИР АКТИВЕН");$("stats").innerHTML="Жителей: "+world.people.filter(p=>p.alive).length+"<br>Титаны: "+world.titans.length+"<br>Масштаб: "+Math.round((camera?.zoom||1)*100)+"%";}
 })();
