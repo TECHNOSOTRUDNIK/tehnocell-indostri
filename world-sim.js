@@ -37,7 +37,7 @@ function create(){sceneRef=this;camera=this.cameras.main;const worldRoot=this.ad
  peopleLayer=this.add.container(0,0);worldRoot.add(peopleLayer);night=this.add.rectangle(0,0,this.scale.width,this.scale.height,0x10152b,0).setOrigin(0).setScrollFactor(0).setDepth(2000);
  this.scale.on("resize",s=>night.setSize(s.width,s.height));
  installTouchCamera(this);
- this.input.on("wheel",(p,o,dx,dy)=>zoom(dy>0?.88:1.14));
+ // Масштаб меняется только кнопками + и −.
  $("spawn").onclick=()=>spawnPerson();$("pause").onclick=togglePause;$("speed").onclick=cycleSpeed;$("close").onclick=()=>{$("inspect").classList.remove("show");world.selected=null;};$("zoomIn").onclick=()=>zoom(1.2);$("zoomOut").onclick=()=>zoom(1/1.2);$("weather").onclick=cycleWeather;$("daynight").onclick=()=>{world.minutes=world.minutes<720?1200:480;updateHud();};$("bless").onclick=()=>{world.people.filter(p=>p.alive).forEach(p=>{p.health=100;p.hunger=10;p.energy=100;});if(world.selected)$("personData").innerHTML=personDetails(world.selected);$("hint").textContent="Божественное благословение восстановило жителей.";};
  updateHud();lastTick=this.time.now;
 }
