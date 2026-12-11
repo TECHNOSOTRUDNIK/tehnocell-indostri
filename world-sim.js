@@ -7,7 +7,7 @@ const last=["Вальд","Рейн","Келлер","Моро","Харт","Фог
 const jobs=["собиратель","охотник","ремесленник","земледелец","строитель","торговец","исследователь","без занятия"];
 const traits=["любознательный","осторожный","общительный","упрямый","спокойный","смелый","заботливый","замкнутый"];
 const goals=["найти безопасное место","создать семью","построить дом","стать известным","исследовать мир","найти друзей","выжить"];
-const cfg={type:Phaser.AUTO,parent:"game",backgroundColor:"#71845e",pixelArt:true,roundPixels:true,scale:{mode:Phaser.Scale.RESIZE,width:window.innerWidth,height:window.innerHeight},render:{antialias:false,pixelArt:true},scene:{create,update}};
+const cfg={type:Phaser.AUTO,parent:"game",backgroundColor:"#71845e",pixelArt:false,roundPixels:false,scale:{mode:Phaser.Scale.RESIZE,width:window.innerWidth,height:window.innerHeight},render:{antialias:true,pixelArt:false},scene:{create,update}};
 const game=new Phaser.Game(cfg);let camera,peopleLayer,night,sceneRef,drag=null,lastTick=0,islandPolygon=[];
 function create(){sceneRef=this;camera=this.cameras.main;const perspectiveY=.84;const worldRoot=this.add.container(0,0).setScale(1,perspectiveY);camera.setBounds(0,0,world.width,world.height*perspectiveY);camera.centerOn(world.width/2,world.height*perspectiveY/2);const fitZoom=Math.min(this.scale.width/(world.width*1.06),this.scale.height/(world.height*perspectiveY*1.08));camera.setZoom(Phaser.Math.Clamp(fitZoom,.012,.15));
  const g=worldRoot.add(this.add.graphics());
