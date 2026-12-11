@@ -2523,29 +2523,36 @@ function renderEnnieWebsiteArtifact(contentElement,rawText){
   actions.append(preview,download,share,copyCode);
   card.append(head,actions,codeView,note);contentElement.append(card);
 }
-function pickEnnieStickerIndex(messageText) {
-  const text = String(messageText || "").toLowerCase();
+function pickEnnieStickerIndex(userMessage, assistantMessage) {
+  const userText = String(userMessage || "").toLowerCase();
+  const replyText = String(assistantMessage || "").toLowerCase();
+  const text = userText + "\n" + replyText;
   const has = pattern => pattern.test(text);
+  const replyHas = pattern => pattern.test(replyText);
 
-  // Атлас 3×3: 0 — спокойная реакция, 1 — радость, 2 — злость,
-  // 3 — вопрос, 4 — нежность, 5 — уверенность/шутка,
-  // 6 — сонливость, 7 — удивление, 8 — игривость.
-  if (has(/(злюсь|злиться|раздраж|бесит|сердит|ревную|ревность|обиделась|обиделся|дурак|идиот)|😠|😡|🤬/i)) return 2;
-  if (has(/(люблю тебя|обнимаю|обнимаш|скучаю|дорог(ой|ая)|мил(ый|ая)|нежност|забочусь|держись|я рядом|поддерживаю)/i) || /❤️|💕|🥰|😘/.test(text)) return 4;
+  // Не выбираем нейтральный стикер «наугад»: если в диалоге нет
+  // понятной эмоции или темы, реакция просто не показывается.
+  if (has(/(злюсь|злиться|раздраж|бесит|сердит|ревную|ревность|обиделась|обиделся|обидно|дурак|идиот)/i) || /😠|😡|🤬/.test(text)) return 2;
+  if (has(/(люблю тебя|обнимаю|обнимаш|скучаю|дорог(ой|ая)|мил(ый|ая)|нежност|забочусь|держись|я рядом|поддерживаю|горжусь тобой)/i) || /❤️|💕|🥰|😘/.test(text)) return 4;
   if (has(/(флирт|подмиг|соблазн|красавчик|красотк|целую|поцелу|нравишься|симпатич|заигрыва)/i) || /😉|😏|💋/.test(text)) return 8;
-  if (has(/(ха-ха|ахах|смешно|шутк|прикол|угар|лол|забавно|подкол|ирони)/i) || /😂|🤣|😎/.test(text)) return 5;
+  if (has(/(ха-ха|ахах|смешно|шутк|прикол|угар|лол|забавно|подкол|ирони|рассмеш)/i) || /😂|🤣|😎/.test(text)) return 5;
   if (has(/(спать|сонн|устал|устала|пора спать|доброй ночи|спокойной ночи|высыпайся)/i) || /😴|💤/.test(text)) return 6;
   if (has(/(ого|ничего себе|неожидан|удивитель|вот это|не может быть|серьёзно\?|серьезно\?)/i) || /😲|😮|🤯|‼️/.test(text)) return 7;
-  if (has(/(рецепт|приготов|ингредиент|шашлык|торт|пирог|ужин|обед|завтрак|вкусн|еда|блюдо|запек|жарк|варить)/i)) return 1;
-  if (has(/(\?|почему|зачем|как именно|что значит|не понимаю|непонятно|уточни|интересно)/i)) return 3;
-  return 0;
+  // Тематические реакции определяем прежде всего по самому ответу ENNIE,
+  // чтобы одно слово в вопросе пользователя не перетягивало выбор.
+  if (replyHas(/(рецепт|приготов|ингредиент|шашлык|торт|пирог|ужин|обед|завтрак|вкусн|блюдо|запек|жарк|варить|выпек)/i)) return 1;
+  if (replyHas(/(уточни|что именно ты имеешь в виду|давай разберёмся|давай уточним|какой именно вариант|можешь пояснить)/i) && /\?/.test(replyText)) return 3;
+  if (has(/(привет|доброе утро|добрый вечер|рад тебя видеть|рада тебя видеть|с возвращением)/i)) return 1;
+  return -1;
 }
 
 let ennieCornerStickerTimer = null;
-function showEnnieCornerSticker(messageText) {
-  const text = String(messageText || "").toLowerCase();
-  const newYearContext = /(нов(ый|ого)\s*год|новогод|рождеств|дед\s*мороз|снегуроч|ёлк|елк|курант|бой\s*курантов|подарк|санта|christmas|new\s*year)/i.test(text);
-  const stickerIndex = pickEnnieStickerIndex(messageText);
+function showEnnieCornerSticker(userMessage, assistantMessage) {
+  const contextText = String(userMessage || "") + " " + String(assistantMessage || "");
+  const newYearContext = /(нов(ый|ого)\s*год|новогод|рождеств|дед\s*мороз|снегуроч|ёлк|елк|курант|бой\s*курантов|подарк|санта|christmas|new\s*year)/i.test(contextText);
+  const stickerIndex = pickEnnieStickerIndex(userMessage, assistantMessage);
+  if (stickerIndex < 0) return;
+
   const sticker = document.createElement("div");
   sticker.className = "ennie-corner-sticker";
   sticker.setAttribute("role", "img");
@@ -2561,9 +2568,9 @@ function showEnnieCornerSticker(messageText) {
   document.querySelector(".ennie-corner-sticker")?.remove();
   if (ennieCornerStickerTimer) clearTimeout(ennieCornerStickerTimer);
 
-  // Стикер свободно «плавает» в зоне над полем ввода, смещаясь по горизонтали.
-  const rightOffset = 10 + Math.round(Math.random() * 92);
-  const liftOffset = 3 + Math.round(Math.random() * 13);
+  // Стикер заметнее прежнего, но остаётся за пределами текста сообщения.
+  const rightOffset = 12 + Math.round(Math.random() * 72);
+  const liftOffset = 8 + Math.round(Math.random() * 10);
   sticker.style.right = rightOffset + "px";
   sticker.style.bottom = "calc(100% - " + liftOffset + "px)";
   composerArea.appendChild(sticker);
@@ -3627,7 +3634,7 @@ async function sendMessage() {
     // Реакции ENNIE: настройка хранится локально на этом устройстве.
     const stickerReactionsEnabled = localStorage.getItem("ennie_sticker_reactions") !== "false";
     if (stickerReactionsEnabled && Math.random() < 0.25) {
-      showEnnieCornerSticker(getEnnieVisibleText(assistantStoredContent), assistantMessageElement);
+      showEnnieCornerSticker(visibleText, getEnnieVisibleText(assistantStoredContent));
     }
     if(weatherContext?.available)renderEnnieWeatherCard(assistantMessageElement,weatherContext);
     const asksForSources = /(?:на каких ресурсах|какие ресурсы|какие сайты|покажи источники|покажи ссылки|дай источники|ссылки на источники|откуда (?:эта )?информация|источники информации|источники\b|источник\b|\bsources?\b)/i.test(visibleText);
@@ -4460,7 +4467,7 @@ button {
 .ennie-corner-sticker {
   position: absolute;
   z-index: 82;
-  width: min(86px, 23vw);
+  width: min(116px, 31vw);
   aspect-ratio: 1;
   background-repeat: no-repeat;
   background-size: 300% 300%;
