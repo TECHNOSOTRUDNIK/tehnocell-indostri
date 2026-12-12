@@ -1186,7 +1186,7 @@ async function loadMivoHits(){return}
 async function fetchArtistDiscography(name){const found=await deezerJSONP("/search/artist?q="+encodeURIComponent(name)+"&limit=20"),artists=found.data||[],q=normMusic(name),artist=artists.find(x=>normMusic(x.name)===q)||artists.find(x=>normMusic(x.name).includes(q)||q.includes(normMusic(x.name)));if(!artist?.id)return [];const data=await deezerJSONP("/artist/"+artist.id+"/top?limit=100");return (data.data||[]).map(deezerTrack)}
 async function searchWorldwideSongs(query){const status=$("emptyState"),sequence=++searchSequence;if(searchController)searchController.abort();searchController=new AbortController();status.style.display="block";status.textContent="Ищем музыку…";try{const data=await deezerJSONP("/search?q="+encodeURIComponent(query)+"&limit=100");if(sequence!==searchSequence)return;catalogTracks=(data.data||[]).map(deezerTrack);persistCatalog();renderSearchSuggestions(catalogTracks,query);render([...catalogTracks,...localTracks]);renderMixes();status.textContent=catalogTracks.length?"Найдено композиций: "+catalogTracks.length:"Ничего не найдено. Попробуй другой запрос.";status.style.display=catalogTracks.length||localTracks.length?"none":"block"}catch(err){if(sequence!==searchSequence)return;catalogTracks=[];renderSearchSuggestions([],query,"Не удалось подключиться к музыкальному каталогу.");render(localTracks);status.style.display=localTracks.length?"none":"block";status.textContent="Не удалось подключиться к музыкальному каталогу. Проверь интернет и попробуй ещё раз."}}
 $("searchInput").addEventListener("input",e=>{
- const q=e.target.value.trim();clearTimeout(searchTimer);
+ const q=e.target.value.trim();searchSequence++;clearTimeout(searchTimer);
  if(!q){searchSequence++;if(searchController)searchController.abort();catalogTracks=[];$("searchSuggestions").classList.remove("open");render(allTracks());renderMixes();return}
  searchTimer=setTimeout(()=>searchWorldwideSongs(q),450);
 });
@@ -1646,10 +1646,11 @@ render(allTracks());renderLocal();renderMixes();renderPlaylists();
  const all=()=>allTracks();
  const safeText=s=>String(s||"");
  function activate(name){
+  const wasActive=(pages[name]||pages.home).classList.contains("active");
   Object.values(pages).forEach(p=>p.classList.remove("active"));
   (pages[name]||pages.home).classList.add("active");
   nav.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name));
-  if(!(pages[name]||pages.home).classList.contains("active"))window.scrollTo({top:0,behavior:"instant"});
+  if(!wasActive)window.scrollTo({top:0,behavior:"instant"});
   if(name==="wave"){renderMixes();renderWaveShelves()}
  }
  async function renderArtist(name){let tracks=all().filter(t=>(t.artist||"").toLowerCase()===name.toLowerCase());if(tracks.length<40){try{const extra=await fetchArtistDiscography(name);extra.forEach(t=>{if(!catalogTracks.some(x=>trackKey(x)===trackKey(t)))catalogTracks.push(t)});persistCatalog();tracks=all().filter(t=>(t.artist||"").toLowerCase()===name.toLowerCase())}catch(_){}}tracks=[...new Map(tracks.map(t=>[trackKey(t),t])).values()];
@@ -1778,6 +1779,7 @@ render(allTracks());renderLocal();renderMixes();renderPlaylists();
  function deezerTrack(x){const art=x.album?.cover_xl||x.album?.cover_big||x.album?.cover_medium||"";return{id:"deezer:"+x.id,title:x.title||x.title_short||"Без названия",artist:x.artist?.name||"Неизвестный исполнитель",genre:"Музыка",collectionName:x.album?.title||"",artworkUrl100:art,trackViewUrl:x.link||"",url:x.preview||"",previewUrl:x.preview||"",duration:x.duration||0,rank:x.rank||0,releaseDate:x.release_date||"",symbol:"♪",style:"c1"}}
  async function fetchDeezerCisChart(){const qs=["русская музыка хиты","русский рэп","поп музыка Россия","музыка СНГ"],batches=await Promise.all(qs.map(q=>deezerJSONP("/search?q="+encodeURIComponent(q)+"&limit=100").catch(()=>({data:[]})))),map=new Map();batches.forEach((batch,qi)=>(batch.data||[]).forEach((x,i)=>{const t=deezerTrack(x);if(!/[а-яё]/i.test(t.title+" "+t.artist))return;const score=(+x.rank||0)+300-i*2+[80,60,40,20][qi],old=map.get(t.id);if(!old||score>old.score)map.set(t.id,{track:t,score})}));return[...map.values()].sort((a,b)=>b.score-a.score).map(x=>x.track).slice(0,60)}
  async function fetchFreshReleases(){const qs=["русская музыка 2026","русский рэп 2026","поп музыка Россия 2026","музыка СНГ 2026"],batches=await Promise.all(qs.map(q=>deezerJSONP("/search?q="+encodeURIComponent(q)+"&limit=100").catch(()=>({data:[]})))),out=new Map();batches.forEach(batch=>(batch.data||[]).forEach(x=>{const t=deezerTrack(x),date=x.release_date||x.album?.release_date||"";if(!date||!/[а-яё]/i.test(t.title+" "+t.artist))return;const dt=new Date(date);if(dt>Date.now()+86400000||dt<Date.now()-180*86400000)return;t.releaseDate=date;out.set(t.id,t)}));return[...out.values()].sort((a,b)=>new Date(b.releaseDate)-new Date(a.releaseDate)).slice(0,60)}
+ window.deezerJSONP=deezerJSONP;window.deezerTrack=deezerTrack;window.normMusic=normMusic;
  async function buildFreshReleaseShelf(){
   const home=document.getElementById("mivoPageHome");if(!home)return;
   let section=document.getElementById("mivoFreshReleases");
