@@ -1941,9 +1941,10 @@ render(allTracks());renderLocal();renderMixes();renderPlaylists();
   const resolved=[];for(let start=0;start<seeds.length;start+=6){const batch=await Promise.all(seeds.slice(start,start+6).map(async(seed,offset)=>{const index=start+offset;
    const [title,artist]=seed;
    try{
-    const q=(artist?'track:"'+title+'" artist:"'+artist+'"':'track:"'+title+'"');
-    const data=await deezerJSONP("/search?q="+encodeURIComponent(q)+"&limit=8");
-    const rows=data.data||[];
+    const q=(title+" "+artist).trim();
+    let data=await deezerJSONP("/search?q="+encodeURIComponent(q)+"&limit=12");
+    let rows=data.data||[];
+    if(!rows.length&&artist)data=await deezerJSONP("/search?q="+encodeURIComponent(title)+"&limit=12"),rows=data.data||[];
     const wanted=norm(title),artistNeed=norm(artist);
     let hit=rows.find(x=>{const tn=norm(x.title),an=norm(x.artist?.name);return (tn===wanted||tn.includes(wanted)||wanted.includes(tn))&&(!artistNeed||an.split("").length>0&&(an.includes(artistNeed)||artistNeed.includes(an)||artistNeed.split(/(?=[A-ZА-Я])/).some(()=>false)))});
     if(!hit)hit=rows.find(x=>{const tn=norm(x.title);return tn===wanted||tn.includes(wanted)||wanted.includes(tn)});
