@@ -1932,7 +1932,7 @@ render(allTracks());renderLocal();renderMixes();renderPlaylists();
  function deezerJSONP(path){return new Promise((resolve,reject)=>{const callback="__mivoDeezer"+(++deezerJsonpId)+"_"+Date.now(),script=document.createElement("script");let settled=false;const timer=setTimeout(()=>finish(new Error("Тайм-аут музыкального каталога")),12000);function finish(error,data){if(settled)return;settled=true;clearTimeout(timer);delete window[callback];script.remove();error?reject(error):resolve(data)}window[callback]=data=>{if(data?.error)finish(new Error(data.error.message||"Ошибка каталога"));else finish(null,data)};script.onerror=()=>finish(new Error("Не удалось загрузить каталог"));script.src="https://api.deezer.com"+path+(path.includes("?")?"&":"?")+"output=jsonp&callback="+callback;document.head.appendChild(script)})}
  function deezerTrack(x){const art=x.album?.cover_xl||x.album?.cover_big||x.album?.cover_medium||"";return{id:"deezer:"+x.id,previewFetchedAt:Date.now(),title:x.title||x.title_short||"Без названия",artist:x.artist?.name||"Неизвестный исполнитель",genre:"Музыка",collectionName:x.album?.title||"",artworkUrl100:art,trackViewUrl:x.link||"",url:x.preview||"",previewUrl:x.preview||"",duration:x.duration||0,rank:x.rank||0,releaseDate:x.release_date||"",symbol:"♪",style:"c1"}}
  async function fetchDeezerCisChart(){
-  const priority=["не виновен","династия","flowerinahurricane","земляк","gtavi","кисю","украстьтебя","сгореть","знак","шадэ","пьяный","порезына руках","репит","трилогия","jealous","igotlove","purosangue","gaz","всигаретномдыму","феникс","первыйраз","лампочки","омут","тынебойсяночи","банк","сайга","международная","божьякоровка","суперфреш20","молодость","отмели","снегидет","шелк","несвятая","здравствуй","redflag","весьэтотмир","отношения","быланебыла","мы","матушка","пожар","отражение"];
+  const priority=["не виновен","династия","flowerinahurricane","земляк","gtavi","кисю","украстьтебя","сгореть","знак","шадэ","пьяный","порезынаруках","репит","трилогия","jealous","igotlove","purosangue","gaz","всигаретномдыму","феникс","первыйраз","лампочки","омут","тынебойсяночи","банк","сайга","международная","божьякоровка","суперфреш20","молодость","отмели","снегидет","шелк","несвятая","здравствуй","redflag","весьэтотмир","отношения","быланебыла","мы","матушка","пожар","отражение"];
   const norm=s=>String(s||"").toLowerCase().replace(/ё/g,"е").replace(/[^a-z0-9а-я]/gi,"");
   const queries=["GTA VI Big Baby Tape","Flower In A Hurricane Justice Tame Impala SZA","FORTUNA 812","Репит","хиты СНГ 2026","русский рэп 2026"];
   const batches=await Promise.all(queries.map(q=>deezerJSONP("/search?q="+encodeURIComponent(q)+"&limit=100").catch(()=>({data:[]}))));
@@ -1959,7 +1959,7 @@ render(allTracks());renderLocal();renderMixes();renderPlaylists();
    const key="mivo_cis_ranked_chart_v3",cached=readStore(key,null);let tracks=null,source="";
    if(!force&&cached?.tracks?.length&&Date.now()-cached.savedAt<10*60*1000){tracks=cached.tracks;source=cached.source}
    else{
-    tracks=await fetchDeezerCisChart();source="Сводный чарт СНГ · VK / Яндекс / Apple Music / Shazam"
+    tracks=await fetchDeezerCisChart();source="Подборка популярных хитов СНГ"
     if(!tracks.length&&cached?.tracks?.length){tracks=cached.tracks;source=cached.source}
     if(tracks.length)writeStore(key,{savedAt:Date.now(),tracks,source});
    }
