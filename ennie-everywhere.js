@@ -161,6 +161,13 @@
     #ennie-everywhere-root .ee-head-sub:before{display:none!important;content:none!important}
     #ennie-everywhere-root .ee-head{gap:10px!important}
 `;
+
+  /* ENNIE MINI: remove decorative online-status header elements */
+  style.textContent += `
+    #ennie-everywhere-root .ee-head-orb{display:none!important}
+    #ennie-everywhere-root .ee-head-sub{display:none!important}
+    #ennie-everywhere-root .ee-head{gap:10px!important}
+  `;
   document.head.appendChild(style);
 
   const launch = document.createElement("button");
