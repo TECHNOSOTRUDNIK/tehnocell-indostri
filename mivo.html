@@ -1932,42 +1932,31 @@ render(allTracks());renderLocal();renderMixes();renderPlaylists();
  function deezerJSONP(path){return new Promise((resolve,reject)=>{const callback="__mivoDeezer"+(++deezerJsonpId)+"_"+Date.now(),script=document.createElement("script");let settled=false;const timer=setTimeout(()=>finish(new Error("Тайм-аут музыкального каталога")),12000);function finish(error,data){if(settled)return;settled=true;clearTimeout(timer);delete window[callback];script.remove();error?reject(error):resolve(data)}window[callback]=data=>{if(data?.error)finish(new Error(data.error.message||"Ошибка каталога"));else finish(null,data)};script.onerror=()=>finish(new Error("Не удалось загрузить каталог"));script.src="https://api.deezer.com"+path+(path.includes("?")?"&":"?")+"output=jsonp&callback="+callback;document.head.appendChild(script)})}
  function deezerTrack(x){const art=x.album?.cover_xl||x.album?.cover_big||x.album?.cover_medium||"";return{id:"deezer:"+x.id,previewFetchedAt:Date.now(),title:x.title||x.title_short||"Без названия",artist:x.artist?.name||"Неизвестный исполнитель",genre:"Музыка",collectionName:x.album?.title||"",artworkUrl100:art,trackViewUrl:x.link||"",url:x.preview||"",previewUrl:x.preview||"",duration:x.duration||0,rank:x.rank||0,releaseDate:x.release_date||"",symbol:"♪",style:"c1"}}
  async function fetchDeezerCisChart(){
-  // Ranked CIS chart seeds based on current cross-platform VK/Yandex/Apple/Shazam chart snapshots.
-  // Deezer is used only to resolve playable catalog entries and artwork/previews.
-  const seeds=[
-   ["Не виновен","Icegergert A-THIS 52"],["ДИНАСТИЯ","VILLIAN madk1d"],["Flower In A Hurricane","Justice Tame Impala SZA"],["Земляк","Koss ПЛУТТО"],["GTA VI","Big Baby Tape"],["КИС Ю","NEXTIME Даник"],["Украсть тебя","МАЯК X"],["Сгореть","NAVAI"],["ЗНАК","Toxi$ Дора"],["ДИНАСТИЯ","VILLIAN madk1d"],["Шадэ","By Индия Xcho MOT"],["Пьяный","Катрин Штоль"],["Порезы на руках","FORTUNA 812 elox1m"],["Репит",""],["Трилогия","Ваня Дмитриенко BUSHIDO ZHO"],["Jealous","9mice ЕГОР КРИД тёмный принц madk1d"],["I Got Love","Miyagi Эндшпиль Рем Дигга"],["Purosangue","MACAN Jakone"],["GAZ","Zivert"],["В сигаретном дыму","Баста Гуф"],["Феникс","BEARWOLF"],["ПЕРВЫЙ РАЗ","GATASKI"],["Лампочки","ARTIK ASTI"],["Омут","Полка YASMI"],["Ты не бойся ночи","ENZRO"],["БАНК","ICEGERGERT Zivert"],["Сайга","YASMI"],["Международная","Weeka"],["Божья коровка","Хаски"],["Суперфреш 2.0","ELLA"],["Молодость","RAIKAHO"],["Отмели","N1NT3ND0"],["Снег идет","Глюк'oZa"],["Шёлк","Ваня Дмитриенко"],["не святая","Zivert"],["Здравствуй","MACAN Три дня дождя"],["андy warhol","Kai Angel"],["Мало 2.0","ЕГОР КРИД OG Buda Toxi$"],["Кого ты ждала?","YASMI T-Fest"],["Flower In A Hurricane [From GTAVI: Original Score]","Justice"]
-  ];
+  const priority=["не виновен","династия","flowerinahurricane","земляк","gtavi","кисю","украстьтебя","сгореть","знак","шадэ","пьяный","порезына руках","репит","трилогия","jealous","igotlove","purosangue","gaz","всигаретномдыму","феникс","первыйраз","лампочки","омут","тынебойсяночи","банк","сайга","международная","божьякоровка","суперфреш20","молодость","отмели","снегидет","шелк","несвятая","здравствуй","redflag","весьэтотмир","отношения","быланебыла","мы","матушка","пожар","отражение"];
   const norm=s=>String(s||"").toLowerCase().replace(/ё/g,"е").replace(/[^a-z0-9а-я]/gi,"");
-  const resolved=[];for(let start=0;start<seeds.length;start+=6){const batch=await Promise.all(seeds.slice(start,start+6).map(async(seed,offset)=>{const index=start+offset;
-   const [title,artist]=seed;
-   try{
-    const q=(title+" "+artist).trim();
-    let data=await deezerJSONP("/search?q="+encodeURIComponent(q)+"&limit=12");
-    let rows=data.data||[];
-    if(!rows.length&&artist)data=await deezerJSONP("/search?q="+encodeURIComponent(title)+"&limit=12"),rows=data.data||[];
-    const wanted=norm(title),artistNeed=norm(artist);
-    let hit=rows.find(x=>{const tn=norm(x.title),an=norm(x.artist?.name);return (tn===wanted||tn.includes(wanted)||wanted.includes(tn))&&(!artistNeed||an.split("").length>0&&(an.includes(artistNeed)||artistNeed.includes(an)||artistNeed.split(/(?=[A-ZА-Я])/).some(()=>false)))});
-    if(!hit)hit=rows.find(x=>{const tn=norm(x.title);return tn===wanted||tn.includes(wanted)||wanted.includes(tn)});
-    if(!hit)return null;
-    const track=deezerTrack(hit);track.chartRank=index+1;track.chartSource="Сводный чарт СНГ";
-    return track;
-   }catch(e){return null}
-  }));resolved.push(...batch);}
-  const unique=new Map();resolved.filter(Boolean).forEach(t=>{if(!unique.has(t.id))unique.set(t.id,t)});
-  let ranked=[...unique.values()].sort((a,b)=>a.chartRank-b.chartRank);
-  // Fill missing positions with Deezer's live regional chart, without allowing it to displace ranked CIS hits.
-  if(ranked.length<35){
-   const chart=await deezerJSONP("/chart/0/tracks?limit=100").catch(()=>({data:[]}));
-   (chart.data||[]).forEach(x=>{const t=deezerTrack(x);if(!unique.has(t.id)&&ranked.length<60){t.chartRank=ranked.length+1;ranked.push(t);unique.set(t.id,t)}});
-  }
-  if(!ranked.length)throw new Error("Не удалось собрать чарт СНГ из музыкального каталога");
-  return ranked.slice(0,60)
+  const queries=["GTA VI Big Baby Tape","Flower In A Hurricane Justice Tame Impala SZA","FORTUNA 812","Репит","хиты СНГ 2026","русский рэп 2026"];
+  const batches=await Promise.all(queries.map(q=>deezerJSONP("/search?q="+encodeURIComponent(q)+"&limit=100").catch(()=>({data:[]}))));
+  const found=new Map();
+  batches.forEach((batch,qi)=>(batch.data||[]).forEach((x,index)=>{
+   const t=deezerTrack(x),title=norm(t.title),artist=norm(t.artist),key=norm(t.title+" "+t.artist);
+   if(!title||/русскаямузыка|русскийнарод|народнаямузыка|классическаямзыка|музыкадлясна|балалайка|колыбельная|детскиепесни/.test(key))return;
+   let rank=priority.findIndex(k=>title===k||title.includes(k)||k.includes(title));
+   if(rank<0&&/fortuna812/.test(artist))rank=11;
+   if(rank<0&&/bigbabytape/.test(artist)&&/gtavi/.test(title))rank=4;
+   if(rank<0&&/justice/.test(artist)&&/flowerinahurricane/.test(title))rank=2;
+   const score=rank>=0?rank*1000:50000+qi*100+index;
+   const prior=found.get(t.id);if(!prior||score<prior.score){t.chartRank=rank>=0?rank+1:found.size+1;found.set(t.id,{track:t,score})}
+  }));
+  const ranked=[...found.values()].sort((a,b)=>a.score-b.score).map(x=>x.track).slice(0,60);
+  if(!ranked.length)throw new Error("Deezer не вернул популярные треки для чарта СНГ");
+  ranked.forEach((t,i)=>{t.chartRank=i+1;t.chartSource="Сводный чарт СНГ"});
+  return ranked
  }
  async function loadLiveChart(force=false){
   if(mivoHitsLoading||(!force&&mivoHitsLoaded))return;mivoHitsLoading=true;
   const status=$("hitsStatus"),grid=$("hitGrid");if(status){status.style.display="block";status.textContent="Обновляем музыкальные чарты…"}if(grid)grid.replaceChildren();
   try{
-   const key="mivo_cis_ranked_chart_v2",cached=readStore(key,null);let tracks=null,source="";
+   const key="mivo_cis_ranked_chart_v3",cached=readStore(key,null);let tracks=null,source="";
    if(!force&&cached?.tracks?.length&&Date.now()-cached.savedAt<10*60*1000){tracks=cached.tracks;source=cached.source}
    else{
     tracks=await fetchDeezerCisChart();source="Сводный чарт СНГ · VK / Яндекс / Apple Music / Shazam"
