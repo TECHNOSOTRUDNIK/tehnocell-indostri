@@ -155,6 +155,12 @@
       #ennie-everywhere-root .ee-close{width:28px!important;height:28px!important}
     }
   `;
+  style.textContent += `
+    /* Remove the decorative online/status caption from ENNIE MINI header */
+    #ennie-everywhere-root .ee-head-sub{display:none!important}
+    #ennie-everywhere-root .ee-head-sub:before{display:none!important;content:none!important}
+    #ennie-everywhere-root .ee-head{gap:10px!important}
+`;
   document.head.appendChild(style);
 
   const launch = document.createElement("button");
