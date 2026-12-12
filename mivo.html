@@ -1021,7 +1021,7 @@ body.mivo-no-ambient .np-backdrop:after{display:none!important}
 <audio id="audio" preload="none"></audio>
 
 <script>
-let localTracks=[],catalogTracks=readStore("mivo_catalog_cache_v1",[]),hitTracks=[],queue=[],current=-1,currentTrackKey=null,searchTimer=null,searchController=null,searchSequence=0,liked=new Set(readStore("mivo_liked_v1",[])),recent=readStore("mivo_recent_v1",[]),playlists=readStore("mivo_playlists_v1",[]),repeat=false,shuffle=false;
+let localTracks=[],catalogTracks=readStore("mivo_catalog_cache_deezer_v1",[]),hitTracks=[],queue=[],current=-1,currentTrackKey=null,searchTimer=null,searchController=null,searchSequence=0,liked=new Set(readStore("mivo_liked_v1",[])),recent=readStore("mivo_recent_v1",[]),playlists=readStore("mivo_playlists_v1",[]),repeat=false,shuffle=false;
 if(!Array.isArray(catalogTracks))catalogTracks=[];else catalogTracks=catalogTracks.filter(t=>t&&typeof t==="object"&&t.genre!=="Local");if(!Array.isArray(recent))recent=[];if(!Array.isArray(playlists))playlists=[];playlists=playlists.filter(p=>p&&typeof p==="object").map(p=>({...p,tracks:Array.isArray(p.tracks)?p.tracks.filter(k=>typeof k==="string"):[],items:Array.isArray(p.items)?p.items.filter(t=>t&&typeof t==="object"):[]}));
 function readStore(key,fallback){try{const value=JSON.parse(localStorage.getItem(key)||"null");return value??fallback}catch(_){return fallback}}
 function writeStore(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch(_){toast("Не удалось сохранить данные в этом браузере")}}
@@ -1065,7 +1065,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshMiv
 function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").classList.remove("show"),2400)}
 function allTracks(){return [...localTracks,...catalogTracks,...hitTracks]}
 function trackSnapshot(t){return {id:t.id,title:t.title,artist:t.artist,genre:t.genre,collectionName:t.collectionName,artworkUrl100:t.artworkUrl100,trackViewUrl:t.trackViewUrl,url:t.genre==="Local"?"":t.url,releaseDate:t.releaseDate,chartRank:t.chartRank,symbol:t.symbol,style:t.style}}
-function persistCatalog(){const saved=readStore("mivo_catalog_cache_v1",[]),old=Array.isArray(saved)?saved:[],map=new Map();[...old,...catalogTracks].forEach(t=>{if(t&&t.id&&t.genre!=="Local")map.set(t.id,trackSnapshot(t))});writeStore("mivo_catalog_cache_v1",[...map.values()].slice(-100))}
+function persistCatalog(){const saved=readStore("mivo_catalog_cache_deezer_v1",[]),old=Array.isArray(saved)?saved:[],map=new Map();[...old,...catalogTracks].forEach(t=>{if(t&&t.id&&t.genre!=="Local")map.set(t.id,trackSnapshot(t))});writeStore("mivo_catalog_cache_deezer_v1",[...map.values()].slice(-100))}
 function restoreHistoryTracks(){
  const history=readStore("mivo_recent_tracks_v1",{}),savedLikes=readStore("mivo_liked_tracks_v1",{}),known=new Set(catalogTracks.map(trackKey));
  [...recent,...liked].forEach(key=>{const t=history[key]||savedLikes[key];if(t&&t.genre!=="Local"&&!known.has(trackKey(t))){catalogTracks.push(t);known.add(trackKey(t))}});
