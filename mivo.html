@@ -1926,35 +1926,38 @@ render(allTracks());renderLocal();renderMixes();renderPlaylists();
 (function(){
  const norm=s=>String(s||"").toLowerCase().replace(/ё/g,"е").replace(/[^a-z0-9а-я]/gi,"");
  const fallback=[
+ ["Порезы на руках","FORTUNA 812"],["Flower In A Hurricane","Justice, Tame Impala, SZA"],["GTA VI","Big Baby Tape"],["Репит",""],
  ["Земляк","Koss, ПЛУТТО"],["КИС Ю","NEXTIME, Даник"],["ДИНАСТИЯ","VILLIAN, madk1d"],["Украсть тебя","МАЯК X"],["Ледяное сердце","Татьяна Буланова"],["А её демоны имба","NoНейма, ANAKIRA"],["ЗНАК","Toxi$, Дора"],["Танцуешь на поминках","АлСми"],["Ты не бойся ночи","ENZRO"],["Омут","Полка, YASMI"],["ПЕРВЫЙ РАЗ","GATASKI"],["Лампочки","ARTIK & ASTI"],["Была, не была","Jakone, Kiliana"],["andy warhol","Kai Angel"],["Феникс","BEARWOLF"],["Позывной Келин","eneshka soul"],["Отпускаю","BRVZ"],["Пьяный","Катрин Штоль"],["Санта Лючия","GAYAZOV$ BROTHER$"],["ты в моих мыслях навсегда","урал гайсин, снялцепи"],["Весь этот мир","NEMIGA, Дорогой Дневник"],["GAZ","Zivert"],["Шадэ","By Индия, Xcho, MOT"],["BAD TIMES","Imael Angel"],["Магнит","Xassa"],["Мальборо","SAYAN"],["Родная сторона","Ramila"],["Дофамин x Oohc","YungMeechy, Kanatbek"],["Мои слёзы","Света"],["БАНК","ICEGERGERT, Zivert"],["ЭКСПОНАТ","MIA BOYKA"],["Любовная","Akmal'"],["Сгореть","NAVAI"],["так по***","madk1d"],["В сигаретном дыму","Баста, Гуф"],["I Got Love","Miyagi & Эндшпиль feat. Рем Дигга"],["Purosangue","MACAN, Jakone"],["Я ТЕБЯ МОГНУ","ЦУЕФА, Вирсавия, Милана Некрасова"],["Отмели","N1NT3ND0"],["Счастье вокруг","Руслан Добрый"],["Ненавидеть","МИЛЕНА MIBREOO, Давид Туров"],["Не звони мне","ALMARY, A.V.G"],["Молодость","RAIKAHO"],["Мой дом","Лирида"],["Бит шатает голову","Хаски"],["В сигаретном дыму","Баста, Гуф"],["Мутный тип","Jakone, Kiliana, Вектор А"],["Тону","HOLLYFLAME"],["Сайга","YASMI"],["Письмо домой","ГУФ"]
  ];
  const normMusic=norm;let deezerJsonpId=0;
  function deezerJSONP(path){return new Promise((resolve,reject)=>{const callback="__mivoDeezer"+(++deezerJsonpId)+"_"+Date.now(),script=document.createElement("script");let settled=false;const timer=setTimeout(()=>finish(new Error("Тайм-аут музыкального каталога")),12000);function finish(error,data){if(settled)return;settled=true;clearTimeout(timer);delete window[callback];script.remove();error?reject(error):resolve(data)}window[callback]=data=>{if(data?.error)finish(new Error(data.error.message||"Ошибка каталога"));else finish(null,data)};script.onerror=()=>finish(new Error("Не удалось загрузить каталог"));script.src="https://api.deezer.com"+path+(path.includes("?")?"&":"?")+"output=jsonp&callback="+callback;document.head.appendChild(script)})}
  function deezerTrack(x){const art=x.album?.cover_xl||x.album?.cover_big||x.album?.cover_medium||"";return{id:"deezer:"+x.id,previewFetchedAt:Date.now(),title:x.title||x.title_short||"Без названия",artist:x.artist?.name||"Неизвестный исполнитель",genre:"Музыка",collectionName:x.album?.title||"",artworkUrl100:art,trackViewUrl:x.link||"",url:x.preview||"",previewUrl:x.preview||"",duration:x.duration||0,rank:x.rank||0,releaseDate:x.release_date||"",symbol:"♪",style:"c1"}}
+ // Export immediately so the search script can use the same Deezer bridge.
+ window.deezerJSONP=deezerJSONP;window.deezerTrack=deezerTrack;window.normMusic=norm;
  async function fetchDeezerCisChart(){
   const norm=s=>String(s||"").toLowerCase().replace(/ё/g,"е").replace(/[^a-z0-9а-я]/gi,"");
   const queries=["FORTUNA 812","Flower In A Hurricane","GTA VI Big Baby Tape","Репит"];
   const found=new Map();
-  // Query one at a time: avoid Deezer rate limits and JSONP timeouts on mobile.
-  for(const q of queries){
-   try{
-    const data=await deezerJSONP("/search?q="+encodeURIComponent(q)+"&limit=35");
-    (data.data||[]).forEach(x=>{
-     const t=deezerTrack(x),title=norm(t.title),artist=norm(t.artist),key=norm(t.title+" "+t.artist);
-     if(!title||/русскаямузыка|русскийнарод|народнаямузыка|классическаямзыка|музыкадлясна|балалайка|колыбельная|детскиепесни/.test(key))return;
-     let rank=90;
-     if(/fortuna812/.test(artist))rank=1;
-     else if(/flowerinahurricane/.test(title))rank=2;
-     else if(/gtavi/.test(title)||(/bigbabytape/.test(artist)&&/gta/.test(title)))rank=3;
-     else if(/репит/.test(title))rank=4;
-     const old=found.get(t.id);if(!old||rank<old.rank)found.set(t.id,{track:t,rank});
-    });
-   }catch(error){console.warn("[MIVO] chart query failed:",q,error)}
-  }
-  // Fill the list with the actual Deezer chart if the focused CIS searches return too few tracks.
+  const online=Promise.allSettled(queries.map(q=>deezerJSONP("/search?q="+encodeURIComponent(q)+"&limit=35")));
+  const timeout=new Promise(resolve=>setTimeout(()=>resolve(null),14500));
+  const results=await Promise.race([online,timeout]);
+  if(results)results.forEach((result,qi)=>{
+   if(result.status!=="fulfilled")return;
+   (result.value.data||[]).forEach(x=>{
+    const t=deezerTrack(x),title=norm(t.title),artist=norm(t.artist),key=norm(t.title+" "+t.artist);
+    if(!title||/русскаямузыка|русскийнарод|народнаямузыка|классическаямзыка|музыкадлясна|балалайка|колыбельная|детскиепесни/.test(key))return;
+    let rank=100+qi;
+    if(/fortuna812/.test(artist))rank=1;
+    else if(/flowerinahurricane/.test(title))rank=2;
+    else if(/gtavi/.test(title)||(/bigbabytape/.test(artist)&&/gta/.test(title)))rank=3;
+    else if(/репит/.test(title))rank=4;
+    const old=found.get(t.id);if(!old||rank<old.rank)found.set(t.id,{track:t,rank});
+   });
+  });
+  // Try the live regional chart once; never let a failed provider leave the section empty.
   if(found.size<20){
    try{
-    const data=await deezerJSONP("/chart/0/tracks?limit=100");
+    const data=await Promise.race([deezerJSONP("/chart/0/tracks?limit=100"),new Promise((_,reject)=>setTimeout(()=>reject(new Error("chart timeout")),14500))]);
     (data.data||[]).forEach((x,index)=>{
      const t=deezerTrack(x),key=norm(t.title+" "+t.artist);
      if(/русскаямузыка|русскийнарод|народнаямузыка|классическаямзыка|музыкадлясна|балалайка|колыбельная|детскиепесни/.test(key))return;
@@ -1962,16 +1965,18 @@ render(allTracks());renderLocal();renderMixes();renderPlaylists();
     });
    }catch(error){console.warn("[MIVO] regional chart fallback failed",error)}
   }
-  const ranked=[...found.values()].sort((a,b)=>a.rank-b.rank).map(x=>x.track).slice(0,60);
-  if(!ranked.length)throw new Error("Музыкальный каталог не вернул треки");
-  ranked.forEach((t,i)=>{t.chartRank=i+1;t.chartSource="Популярные треки и чарт Deezer"});
+  let ranked=[...found.values()].sort((a,b)=>a.rank-b.rank).map(x=>x.track).slice(0,60);
+  if(!ranked.length){
+   ranked=fallback.map((row,index)=>({id:"mivo-cis-fallback-"+index,title:row[0],artist:row[1],genre:"СНГ",collectionName:"Хиты СНГ",artworkUrl100:"",trackViewUrl:"",url:"",previewUrl:"",duration:0,rank:0,symbol:"♪",style:"c1",chartRank:index+1}));
+  }
+  ranked.forEach((t,i)=>{t.chartRank=i+1;t.chartSource="Подборка популярных хитов СНГ"});
   return ranked
  }
  async function loadLiveChart(force=false){
   if(mivoHitsLoading||(!force&&mivoHitsLoaded))return;mivoHitsLoading=true;
   const status=$("hitsStatus"),grid=$("hitGrid");if(status){status.style.display="block";status.textContent="Обновляем музыкальные чарты…"}if(grid)grid.replaceChildren();
   try{
-   const key="mivo_cis_ranked_chart_v3",cached=readStore(key,null);let tracks=null,source="";
+   const key="mivo_cis_ranked_chart_v4",cached=readStore(key,null);let tracks=null,source="";
    if(!force&&cached?.tracks?.length&&Date.now()-cached.savedAt<10*60*1000){tracks=cached.tracks;source=cached.source}
    else{
     tracks=await fetchDeezerCisChart();source="Подборка популярных хитов СНГ"
