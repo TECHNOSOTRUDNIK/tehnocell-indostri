@@ -1077,8 +1077,11 @@ function restorePlaybackState(){
  queue=Array.isArray(saved.queue)?saved.queue.filter(k=>typeof k==="string").slice(0,200):[];
  currentTrackKey=typeof saved.currentTrackKey==="string"?saved.currentTrackKey:null;
  pendingResumeTime=Number.isFinite(saved.currentTime)&&saved.currentTime>0?Math.min(saved.currentTime,86400):0;
- repeat=!!saved.repeat;shuffle=!!saved.shuffle;
+ repeat=!!saved.repeat;shuffle=!!saved.shuffle;audio.loop=repeat;
  if(Number.isFinite(saved.volume))audio.volume=Math.max(0,Math.min(1,saved.volume));
+ const volumeValue=Number.isFinite(saved.volume)?audio.volume:.8;audio.volume=volumeValue;
+ if($("volume"))$("volume").value=volumeValue;if($("npVolume"))$("npVolume").value=volumeValue;
+ if($("repeat"))$("repeat").style.color=repeat?"var(--accent)":"#888";if($("shuffle"))$("shuffle").style.color=shuffle?"var(--accent)":"#888";
 }
 function persistPlaybackState(){const t=getCurrentTrack();if(!t)return;writeStore("mivo_playback_state_v1",{version:1,currentTrackKey:trackKey(t),currentTime:Number.isFinite(audio.currentTime)?audio.currentTime:0,queue:queue.slice(0,200),repeat,shuffle,volume:audio.volume,savedAt:Date.now()});}
 function hydratePlaylistLibrary(){
