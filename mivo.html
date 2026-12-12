@@ -1960,11 +1960,11 @@ render(allTracks());renderLocal();renderMixes();renderPlaylists();
     const old=found.get(t.id);if(!old||rank<old.rank)found.set(t.id,{track:t,rank});
    });
   });
-  const ranked=[...found.values()].sort((a,b)=>a.rank-b.rank).map(x=>x.track);
-  const seen=new Set(ranked.map(t=>norm(t.title+" "+t.artist)));
+  const ranked=[],seenTitles=new Set();
+  [...found.values()].sort((a,b)=>a.rank-b.rank).forEach(({track})=>{const titleKey=norm(track.title);if(!titleKey||seenTitles.has(titleKey))return;seenTitles.add(titleKey);ranked.push(track)});
   fallback.forEach((row,index)=>{
-   const key=norm(row[0]+" "+row[1]);if(seen.has(key))return;
-   seen.add(key);
+   const key=norm(row[0]);if(seenTitles.has(key))return;
+   seenTitles.add(key);
    ranked.push({id:"mivo-cis-fallback-"+index,title:row[0],artist:row[1],genre:"СНГ",collectionName:"Хиты СНГ",artworkUrl100:"",trackViewUrl:"",url:"",previewUrl:"",duration:0,rank:0,symbol:"♪",style:"c1"});
   });
   ranked.slice(0,60).forEach((t,i)=>{t.chartRank=i+1;t.chartSource="Подборка популярных хитов СНГ"});
