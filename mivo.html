@@ -1920,6 +1920,8 @@ render(allTracks());renderLocal();renderMixes();renderPlaylists();
  document.querySelectorAll(".catalog-tabs [data-catalog-tab]").forEach(btn=>btn.addEventListener("click",()=>{const tab=btn.dataset.catalogTab;document.querySelectorAll(".catalog-tabs [data-catalog-tab]").forEach(x=>x.classList.toggle("active",x===btn));if(tab==="mixes"||tab==="wave"){activate("wave");renderWaveShelves();fillWave()}else{activate("catalog");$("trackGrid").hidden=tab!=="tracks";$("releaseGrid").hidden=tab!=="releases";$("catalogHint").hidden=tab!=="releases";if(tab==="releases")renderReleases();else if(tab==="tracks")render(allTracks())}}));
  activate("home");
  const startPref=window.MIVO_UI_PREFS?.().start;const startMap={home:"home",wave:"wave",discover:"catalog",library:"collection",settings:"settings"};if(startPref&&startMap[startPref])activate(startMap[startPref]);
+ // The chart bridge is bootstrapped after parsing, so it cannot be skipped by a stale inline-script cache.
+ document.addEventListener("DOMContentLoaded",()=>{const chartScript=[...document.scripts].find(s=>s.textContent.includes("async function fetchDeezerCisChart"));if(chartScript&&!window.__MIVO_CHART_BOOTED){try{(0,eval)(chartScript.textContent)}catch(error){console.error("[MIVO] chart bootstrap failed",error)}}},{once:true});
 })();
 </script>
 <script>
@@ -2007,6 +2009,7 @@ render(allTracks());renderLocal();renderMixes();renderPlaylists();
  window.deezerJSONP=deezerJSONP;
  window.deezerTrack=deezerTrack;
  window.normMusic=norm;
+ window.__MIVO_CHART_BOOTED=true;
 
 })();
 </script>
