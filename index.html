@@ -909,6 +909,107 @@ body.tc-privacy-locked{overflow:hidden}
 @media(max-width:480px){.tc-privacy-card{border-radius:15px}.tc-privacy-actions{display:grid}.tc-privacy-continue,.tc-privacy-read{width:100%}}
 @media(prefers-reduced-motion:no-preference){.tc-privacy-card{animation:tcPrivacyIn .22s ease-out}@keyframes tcPrivacyIn{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}}
 
+
+/* TEHNOCELL — premium corporate identity */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Libre+Baskerville:wght@400;700&display=swap');
+:root{
+  --tc-ink:#11110f;--tc-paper:#f7f6f2;--tc-muted:#77756f;
+  --tc-line:rgba(17,17,15,.13);--tc-display:'Libre Baskerville',Georgia,serif;
+  --tc-body:'DM Sans','Helvetica Neue',Arial,sans-serif;
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--tc-body);letter-spacing:-.015em;background:var(--tc-paper);color:var(--tc-ink)}
+header{height:82px;background:rgba(247,246,242,.94);border-bottom:1px solid var(--tc-line);backdrop-filter:blur(18px)}
+.brand{gap:14px}
+.brand-symbol{width:39px;height:39px;border-radius:2px;background:var(--tc-ink);font-family:var(--tc-display);font-size:23px;font-weight:400}
+.brand-text{font-size:12px;letter-spacing:2px;font-weight:700}
+.brand-text span{font-size:8px;letter-spacing:3.2px;color:#8a8881}
+nav{gap:30px}
+nav a{font-size:11px;font-weight:600;letter-spacing:.02em;color:#55534e}
+.profile-link{border-radius:2px;background:var(--tc-ink);padding:6px 15px 6px 7px;font-size:11px}
+.profile-link:hover{background:#34332f;transform:translateY(-1px)}
+.profile-avatar{border-radius:1px}
+.hero{min-height:690px;background:#11110f}
+.hero:before{opacity:.18;background-image:linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:120px 100%;mask-image:linear-gradient(90deg,#000,transparent 78%)}
+.hero:after{width:760px;height:760px;right:-260px;top:-150px;background:radial-gradient(circle,rgba(207,199,181,.14),transparent 68%)}
+.hero-content{max-width:900px;padding:125px 0 105px}
+.eyebrow{font-size:9px;letter-spacing:4px;color:#c6c1b6;margin-bottom:35px}
+.eyebrow:before{width:38px;height:1px;background:#b7ad99}
+.hero h1{font-family:var(--tc-display);font-size:clamp(48px,8.5vw,106px);font-weight:400;line-height:1.04;letter-spacing:-.065em;margin-bottom:32px}
+.hero h1 span{color:#aaa69c}
+.hero-description{font-size:15px;line-height:1.9;max-width:480px;color:#b8b5ad;letter-spacing:.005em}
+.button{border-radius:2px;padding:17px 25px;font-size:10px;letter-spacing:1.3px;font-weight:700}
+.button-white{background:var(--tc-paper);color:#171714}
+.button-white:hover{background:#dedbd2}
+.button-outline{border-color:rgba(255,255,255,.36);color:#eee}
+.hero-bottom{max-width:720px;margin-top:100px;padding-top:24px;border-color:rgba(255,255,255,.2);gap:clamp(22px,6vw,72px)}
+.hero-bottom strong{font-size:10px;letter-spacing:1.7px;font-weight:600}
+.hero-bottom span{font-size:9px;letter-spacing:1.1px;color:#8f8c84}
+section{padding:118px 0}
+.section-label{font-size:9px;letter-spacing:2.8px;color:#8d8a82;font-weight:700}
+.section-title{font-family:var(--tc-display);font-weight:400;font-size:clamp(32px,4.7vw,54px);line-height:1.18;letter-spacing:-.055em}
+.section-description{font-size:13px;line-height:1.9;color:#77746d}
+.platform{background:var(--tc-paper)}
+.platform-mark{border-radius:2px;border-color:#d8d5cd}
+.platform-mark span{font-family:var(--tc-display);font-weight:400;letter-spacing:-4px}
+.platform-mark i,.platform-mark b{border-radius:2px}
+.platform-feature{background:transparent;border:1px solid #dedbd3;border-radius:2px;padding:24px;min-height:220px}
+.platform-feature:hover{transform:translateY(-4px);border-color:#77736a;background:#fff}
+.platform-feature-icon{border-radius:2px;background:#171714;font-family:var(--tc-display);font-weight:400}
+.platform-feature h3,.division-card h3{font-family:var(--tc-display);font-weight:400;letter-spacing:-.035em}
+.platform-feature h3{font-size:19px}
+.platform-feature p{font-size:11px;line-height:1.8}
+.divisions{background:#eeede8}
+.divisions-header{margin-bottom:62px}
+.division-grid{gap:1px;background:#d9d6ce;border:1px solid #d9d6ce}
+.division-card{border:0;border-radius:0;background:#f8f7f3;padding:30px;min-height:265px}
+.division-card:hover{transform:none;background:#fff;border-color:transparent;box-shadow:inset 0 0 0 1px #77736a}
+.division-icon{border-radius:2px;background:#171714;font-family:var(--tc-display);font-weight:400}
+.division-number{font-size:9px;letter-spacing:1.8px}
+.division-card h3{font-size:20px}
+.division-card p{font-size:11px;line-height:1.85;color:#77746d}
+.status{font-size:8px;letter-spacing:1.2px}
+.projects{background:#141411}
+.projects .section-title{font-family:var(--tc-display);font-weight:400}
+.project-feature{border:1px solid rgba(255,255,255,.22);border-radius:2px;background:linear-gradient(115deg,rgba(255,255,255,.055),transparent 70%);padding:55px;min-height:285px}
+.project-tag{font-size:9px;letter-spacing:2.5px}
+.project-feature h3{font-family:var(--tc-display);font-weight:400;letter-spacing:-.045em;line-height:1.2}
+.project-feature p{font-size:12px;line-height:1.9}
+.project-arrow{border-radius:2px}
+.about-visual{background:#171714;border-radius:2px}
+.about-visual:before,.about-visual:after{border-radius:0;border-color:#55534b;transform:rotate(45deg);width:245px;height:245px}
+.about-visual:after{width:345px;height:345px}
+.about-logo{font-family:var(--tc-display);font-weight:400;letter-spacing:-.08em}
+.about-logo span{color:#aaa69c}
+.about-text p{font-size:13px;line-height:2;color:#77746d}
+.about-line{height:1px;width:62px;background:#171714}
+.contact{background:#eeede8}
+.contact-box{background:#171714;border-radius:2px;padding:clamp(32px,6vw,70px)}
+.contact-box h2{font-family:var(--tc-display);font-weight:400;letter-spacing:-.05em}
+.contact-box p{font-size:12px;line-height:1.9}
+.contact-button{border-radius:2px;font-size:10px;letter-spacing:1.2px}
+footer{background:#0d0d0b;padding:42px 0}
+.footer-brand{font-size:11px;letter-spacing:1.8px}
+.footer-brand span{font-size:8px;letter-spacing:2.3px}
+.footer-copy,.footer-links{font-size:9px;letter-spacing:.3px}
+@media(max-width:650px){
+ header{height:68px}
+ .hero{min-height:0}
+ .hero-content{padding:90px 0 65px}
+ .hero h1{font-size:clamp(43px,12vw,68px);letter-spacing:-.06em}
+ .hero-description{font-size:13px}
+ .hero-bottom{margin-top:68px;gap:23px}
+ section{padding:78px 0}
+ .divisions-header{margin-bottom:34px}
+ .division-grid{gap:1px}
+ .division-card{min-height:220px;padding:23px}
+ .project-feature{padding:30px 24px;min-height:230px}
+ .about-visual:before{width:190px;height:190px}
+ .about-visual:after{width:270px;height:270px}
+ .contact-box{padding:36px 25px}
+}
+@media(prefers-reduced-motion:reduce){.hero,.division-card,.platform-feature{transition:none!important}}
+
 </style>
 
 </head>
