@@ -1924,6 +1924,7 @@ render(allTracks());renderLocal();renderMixes();renderPlaylists();
 </script>
 <script>
 (function(){
+ const $=id=>document.getElementById(id);
  const norm=s=>String(s||"").toLowerCase().replace(/ё/g,"е").replace(/[^a-z0-9а-я]/gi,"");
  const fallback=[
  ["Порезы на руках","FORTUNA 812"],["Flower In A Hurricane","Justice, Tame Impala, SZA"],["GTA VI","Big Baby Tape"],["Репит",""],
