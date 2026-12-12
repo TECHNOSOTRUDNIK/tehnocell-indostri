@@ -1938,7 +1938,7 @@ render(allTracks());renderLocal();renderMixes();renderPlaylists();
    ["Не виновен","Icegergert A-THIS 52"],["ДИНАСТИЯ","VILLIAN madk1d"],["Flower In A Hurricane","Justice Tame Impala SZA"],["Земляк","Koss ПЛУТТО"],["GTA VI","Big Baby Tape"],["КИС Ю","NEXTIME Даник"],["Украсть тебя","МАЯК X"],["Сгореть","NAVAI"],["ЗНАК","Toxi$ Дора"],["ДИНАСТИЯ","VILLIAN madk1d"],["Шадэ","By Индия Xcho MOT"],["Пьяный","Катрин Штоль"],["Порезы на руках","FORTUNA 812 elox1m"],["Репит",""],["Трилогия","Ваня Дмитриенко BUSHIDO ZHO"],["Jealous","9mice ЕГОР КРИД тёмный принц madk1d"],["I Got Love","Miyagi Эндшпиль Рем Дигга"],["Purosangue","MACAN Jakone"],["GAZ","Zivert"],["В сигаретном дыму","Баста Гуф"],["Феникс","BEARWOLF"],["ПЕРВЫЙ РАЗ","GATASKI"],["Лампочки","ARTIK ASTI"],["Омут","Полка YASMI"],["Ты не бойся ночи","ENZRO"],["БАНК","ICEGERGERT Zivert"],["Сайга","YASMI"],["Международная","Weeka"],["Божья коровка","Хаски"],["Суперфреш 2.0","ELLA"],["Молодость","RAIKAHO"],["Отмели","N1NT3ND0"],["Снег идет","Глюк'oZa"],["Шёлк","Ваня Дмитриенко"],["не святая","Zivert"],["Здравствуй","MACAN Три дня дождя"],["андy warhol","Kai Angel"],["Мало 2.0","ЕГОР КРИД OG Buda Toxi$"],["Кого ты ждала?","YASMI T-Fest"],["Flower In A Hurricane [From GTAVI: Original Score]","Justice"]
   ];
   const norm=s=>String(s||"").toLowerCase().replace(/ё/g,"е").replace(/[^a-z0-9а-я]/gi,"");
-  const resolved=await Promise.all(seeds.map(async(seed,index)=>{
+  const resolved=[];for(let start=0;start<seeds.length;start+=6){const batch=await Promise.all(seeds.slice(start,start+6).map(async(seed,offset)=>{const index=start+offset;
    const [title,artist]=seed;
    try{
     const q=(artist?'track:"'+title+'" artist:"'+artist+'"':'track:"'+title+'"');
@@ -1951,7 +1951,7 @@ render(allTracks());renderLocal();renderMixes();renderPlaylists();
     const track=deezerTrack(hit);track.chartRank=index+1;track.chartSource="Сводный чарт СНГ";
     return track;
    }catch(e){return null}
-  }));
+  }));resolved.push(...batch);}
   const unique=new Map();resolved.filter(Boolean).forEach(t=>{if(!unique.has(t.id))unique.set(t.id,t)});
   let ranked=[...unique.values()].sort((a,b)=>a.chartRank-b.chartRank);
   // Fill missing positions with Deezer's live regional chart, without allowing it to displace ranked CIS hits.
