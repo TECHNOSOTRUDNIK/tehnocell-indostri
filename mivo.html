@@ -1961,7 +1961,7 @@ render(allTracks());renderLocal();renderMixes();renderPlaylists();
    });
   });
   const ranked=[],seenTitles=new Set();
-  [...found.values()].sort((a,b)=>a.rank-b.rank).forEach(({track})=>{const titleKey=norm(track.title);if(!titleKey||/(slowed|extended|metalversion|epicversion|dnbmix|dubstep|remix|instrumental|speedup|supermix|nightcore)/.test(titleKey))return;const dedupKey=titleKey.includes("flowerinahurricane")?"flowerinahurricane":titleKey;if(seenTitles.has(dedupKey))return;seenTitles.add(dedupKey);ranked.push(track)});
+  [...found.values()].sort((a,b)=>a.rank-b.rank).forEach(({track})=>{const titleKey=norm(track.title);if(!titleKey||/(slowed|extended|metalversion|epicversion|alternativeversion|dnbmix|dubstep|remix|instrumental|speedup|supermix|nightcore)/.test(titleKey))return;const dedupKey=titleKey.includes("flowerinahurricane")?"flowerinahurricane":titleKey;if(seenTitles.has(dedupKey))return;seenTitles.add(dedupKey);ranked.push(track)});
   fallback.forEach((row,index)=>{
    const key=norm(row[0]);if(seenTitles.has(key))return;
    seenTitles.add(key);
