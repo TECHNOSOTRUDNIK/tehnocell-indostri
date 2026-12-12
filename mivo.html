@@ -1038,7 +1038,7 @@ const $=id=>document.getElementById(id);
 /* TEHNOCELL ID — shared Supabase session */
 const MIVO_SUPABASE_URL="https://jvagiuiregvlrfooxdao.supabase.co";
 const MIVO_SUPABASE_KEY="sb_publishable_BIv_yX4jprXgeEpauZyjtA_lr0Weo8X";
-const mivoDb=window.supabase.createClient(MIVO_SUPABASE_URL,MIVO_SUPABASE_KEY);
+const mivoDb=window.supabase?.createClient?window.supabase.createClient(MIVO_SUPABASE_URL,MIVO_SUPABASE_KEY):null;
 function paintMivoAuth(user){
  const button=$("authButton"),label=$("authLabel"),dot=$("authDot");
  if(!button||!label||!dot)return;
@@ -1055,11 +1055,12 @@ function paintMivoAuth(user){
  }
 }
 async function refreshMivoAuth(){
+ if(!mivoDb){paintMivoAuth(null);return}
  try{const {data,error}=await mivoDb.auth.getSession();if(error)throw error;paintMivoAuth(data.session?.user||null)}
  catch(e){paintMivoAuth(null)}
 }
 refreshMivoAuth();
-mivoDb.auth.onAuthStateChange((_event,session)=>paintMivoAuth(session?.user||null));
+if(mivoDb?.auth?.onAuthStateChange)mivoDb.auth.onAuthStateChange((_event,session)=>paintMivoAuth(session?.user||null));
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshMivoAuth()});
 
 function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").classList.remove("show"),2400)}
@@ -1987,7 +1988,7 @@ render(allTracks());renderLocal();renderMixes();renderPlaylists();
     if(tracks.length)writeStore(key,{savedAt:Date.now(),tracks,source});
    }
    hitTracks=tracks||[];
-   buildFreshReleaseShelf();
+   if(typeof buildFreshReleaseShelf==="function")buildFreshReleaseShelf();
    grid?.replaceChildren();
    hitTracks.slice(0,50).forEach((t,i)=>{const node=card(t,i);node.dataset.chartRank=String(t.chartRank||i+1);const rank=document.createElement("span");rank.className="hit-rank";rank.textContent="#"+(t.chartRank||i+1);node.querySelector(".cover")?.append(rank);grid?.append(node)});
    if(status){status.textContent=hitTracks.length?source+" · "+hitTracks.length+" композиций · список обновляется автоматически":"Не удалось загрузить чарт. Попробуй позже.";status.style.display="block"}
