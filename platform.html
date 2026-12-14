@@ -2610,7 +2610,7 @@ function tcCloseEnnieAction(){const modal=$("tcEnnieActionModal");modal.classLis
 let tcEnnieReplyAudio=null,tcEnnieReplyAudioUrl=null;
 async function tcSpeakEnnieReply(text){
  if(localStorage.getItem("ennie_voice_output")==="false"||localStorage.getItem("ennie-voice")==="false")return;
- if(!tcCurrentAccessToken){const session=await db.auth.getSession();tcCurrentAccessToken=session.data.session?.access_token||"";}
+ const session=await db.auth.getSession();tcCurrentAccessToken=session.data.session?.access_token||tcCurrentAccessToken;
  if(!tcCurrentAccessToken)throw new Error("Не удалось получить сессию для голоса ENNIE.");
  const response=await fetch(SUPABASE_URL+"/functions/v1/ennie-voice",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+tcCurrentAccessToken},body:JSON.stringify({text:String(text||"").slice(0,180),latency:"low"})});
  if(!response.ok){let message="Голосовой сервер ENNIE вернул ошибку "+response.status;try{const data=await response.json();if(data.error)message=data.error;}catch(_){}throw new Error(message);}
@@ -2622,7 +2622,7 @@ async function tcSpeakEnnieReply(text){
  tcEnnieReplyAudio=audio;
  audio.onended=()=>{if(tcEnnieReplyAudio===audio){tcEnnieReplyAudio=null;URL.revokeObjectURL(tcEnnieReplyAudioUrl);tcEnnieReplyAudioUrl=null;}};
  audio.onerror=()=>{if(tcEnnieReplyAudio===audio){tcEnnieReplyAudio=null;if(tcEnnieReplyAudioUrl)URL.revokeObjectURL(tcEnnieReplyAudioUrl);tcEnnieReplyAudioUrl=null;}};
- await audio.play();
+ try{await audio.play();}catch(error){if(tcEnnieReplyAudio===audio)tcEnnieReplyAudio=null;if(tcEnnieReplyAudioUrl){URL.revokeObjectURL(tcEnnieReplyAudioUrl);tcEnnieReplyAudioUrl=null;}throw error;}
 }
 async function tcEnnieHelpReply(messageId,button){
  const target=chatMessagesCache.find(item=>item.id===messageId);if(!target||target.sender_id===currentUser?.id||target.deleted_at||target.message_type!=="text")return;
