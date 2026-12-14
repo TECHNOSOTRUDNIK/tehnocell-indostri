@@ -58,7 +58,7 @@ async function createPoll(event){
  const btn=$x("tcPollSubmit");btn.disabled=true;btn.textContent="Создаём…";$x("tcPollStatus").textContent="Публикуем опрос…";
  let messageId=null;
  try{
-  const {data:msg,error:msgError}=await db.from("tc_direct_messages").insert({sender_id:currentUser.id,receiver_id:activeChatId,body:"",message_type:"poll"}).select("id").single();
+  const {data:msg,error:msgError}=await db.from("tc_direct_messages").insert({sender_id:currentUser.id,receiver_id:activeChatId,body:"Опрос",message_type:"poll"}).select("id").single();
   if(msgError||!msg)throw msgError||new Error("Не удалось создать сообщение опроса.");messageId=msg.id;
   const {data:poll,error:pollError}=await db.from("tc_chat_polls").insert({message_id:messageId,creator_id:currentUser.id,question,multi_select:$x("tcPollMulti").checked}).select("id").single();
   if(pollError||!poll)throw pollError||new Error("Не удалось сохранить опрос.");
