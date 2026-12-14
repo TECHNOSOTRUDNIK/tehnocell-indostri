@@ -71,7 +71,7 @@ async function createPoll(event){
   $x("tcPollStatus").textContent=error?.message||"Не удалось создать опрос.";
  }finally{btn.disabled=false;btn.textContent="Создать опрос";}
 }
-async function hydratePolls(){
+async function hydratePolls(force=false){
  if(!activeChatId||!$x("chatThread"))return;
  const messages=(chatMessagesCache||[]).filter(m=>m.message_type==="poll"&&!m.deleted_at);
  if(!messages.length)return;
@@ -87,7 +87,7 @@ async function hydratePolls(){
  if(optRes.error||voteRes.error){console.warn("Poll options:",optRes.error?.message||voteRes.error?.message);return;}
  const options=optRes.data||[],votes=voteRes.data||[];
  list.forEach(p=>{
-  const message=messages.find(m=>m.id===p.message_id),bubble=$x("chatThread").querySelector('[data-message-body="'+p.message_id+'"]');if(!message||!bubble)return;
+  const message=messages.find(m=>m.id===p.message_id),bubble=$x("chatThread").querySelector('[data-message-body="'+p.message_id+'"]');if(!message||!bubble)return;if(!force&&bubble.querySelector("[data-poll-card]"))return;
   const own=votes.filter(v=>v.poll_id===p.id&&v.user_id===currentUser.id),choices=options.filter(o=>o.poll_id===p.id),total=votes.filter(v=>v.poll_id===p.id).length;
   bubble.innerHTML='<div class="tc-poll-card" data-poll-card="'+p.id+'"><div class="tc-poll-kicker">TEHNOCELL · ОПРОС</div><div class="tc-poll-question">'+esc(p.question)+'</div>'+choices.map(o=>{const count=votes.filter(v=>v.option_id===o.id).length,pct=total?Math.round(count/total*100):0,selected=own.some(v=>v.option_id===o.id);return '<button type="button" class="tc-poll-choice '+(selected?"selected":"")+'" data-poll-vote="'+o.id+'" data-poll-id="'+p.id+'" style="--poll-pct:'+pct+'%"><span>'+esc(o.option_text)+'</span><small>'+count+' · '+pct+'%</small></button>';}).join("")+'<div class="tc-poll-foot"><span>'+total+' голосов</span><span>'+(p.multi_select?"Можно выбрать несколько":"Один вариант")+'</span></div></div>';
  });
@@ -105,7 +105,7 @@ async function votePoll(button){
   const {error}=await db.from("tc_chat_poll_votes").insert({poll_id:pollId,option_id:optionId,user_id:currentUser.id});
   if(error&&error.code!=="23505"){showNotice("Не удалось проголосовать: "+error.message);return;}
  }
- await hydratePolls();
+ await hydratePolls(true);
 }
 async function loadGroupList(){
  if(groupLoading||!currentUser)return;groupLoading=true;
@@ -156,7 +156,7 @@ async function loadGroupMessages(){
  box.scrollTop=box.scrollHeight;
 }
 async function openGroupChat(id,name){
- activeGroupId=id;activeGroupName=name;$x("tcGroupChatName").textContent=name;$x("tcGroupChatMeta").textContent="Групповой чат TEHNOCELL";openModal("tcGroupChatOverlay");$x("tcGroupOverlay").hidden=false;
+ activeGroupId=id;activeGroupName=name;$x("tcGroupChatName").textContent=name;$x("tcGroupChatMeta").textContent="Групповой чат TEHNOCELL";
  $x("tcGroupChatOverlay").hidden=false;document.body.style.overflow="hidden";
  await loadGroupMessages();
  if(groupChannel)await db.removeChannel(groupChannel);
@@ -212,7 +212,7 @@ function setup(){
   refreshChatMessageReactions=async function(id){await originalRefresh(id);};
  }
  if(!pollRealtime&&currentUser){
-  pollRealtime=db.channel("tc-chat-polls-"+currentUser.id).on("postgres_changes",{event:"*",schema:"public",table:"tc_chat_poll_votes"},()=>{if(activeChatId)hydratePolls();}).subscribe();
+  pollRealtime=db.channel("tc-chat-polls-"+currentUser.id).on("postgres_changes",{event:"*",schema:"public",table:"tc_chat_poll_votes"},()=>{if(activeChatId)hydratePolls(true);}).subscribe();
  }
  window.addEventListener("beforeunload",()=>{if(groupChannel)db.removeChannel(groupChannel);if(pollRealtime)db.removeChannel(pollRealtime);});
 }
