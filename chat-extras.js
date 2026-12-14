@@ -3,7 +3,7 @@
 "use strict";
 const $x=id=>document.getElementById(id);
 const esc=value=>typeof escapeHtml==="function"?escapeHtml(String(value??"")):String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let activeGroupId=null,activeGroupName="",groupChannel=null,pollRealtime=null,groupLoading=false;
+let activeGroupId=null,activeGroupName="",groupChannel=null,pollRealtime=null,groupMemberRealtime=null,groupLoading=false;
 const pollCache=new Map();
 function addStyle(){
  if($x("tcChatExtrasStyle"))return;
@@ -212,9 +212,10 @@ function setup(){
   refreshChatMessageReactions=async function(id){await originalRefresh(id);};
  }
  if(!pollRealtime&&currentUser){
-  pollRealtime=db.channel("tc-chat-polls-"+currentUser.id).on("postgres_changes",{event:"*",schema:"public",table:"tc_chat_poll_votes"},()=>{if(activeChatId)hydratePolls(true);}).subscribe();
+  pollRealtime=db.channel("tc-chat-polls-"+currentUser.id).on("postgres_changes",{event:"*",schema:"public",table:"tc_chat_polls"},()=>{if(activeChatId)hydratePolls(true);}).on("postgres_changes",{event:"*",schema:"public",table:"tc_chat_poll_options"},()=>{if(activeChatId)hydratePolls(true);}).on("postgres_changes",{event:"*",schema:"public",table:"tc_chat_poll_votes"},()=>{if(activeChatId)hydratePolls(true);}).subscribe();
+  groupMemberRealtime=db.channel("tc-group-members-"+currentUser.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"tc_group_members",filter:"user_id=eq."+currentUser.id},()=>{if(!$x("tcGroupContacts").hidden)loadGroupList();}).subscribe();
  }
- window.addEventListener("beforeunload",()=>{if(groupChannel)db.removeChannel(groupChannel);if(pollRealtime)db.removeChannel(pollRealtime);});
+ window.addEventListener("beforeunload",()=>{if(groupChannel)db.removeChannel(groupChannel);if(pollRealtime)db.removeChannel(pollRealtime);if(groupMemberRealtime)db.removeChannel(groupMemberRealtime);});
 }
 function waitForPlatform(){
  if(typeof db==="undefined"||typeof currentUser==="undefined"||!currentUser){setTimeout(waitForPlatform,350);return;}
