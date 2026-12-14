@@ -188,22 +188,20 @@ function setup(){
  $x("tcGroupBack").addEventListener("click",closeGroupChat);
  $x("tcGroupCompose").addEventListener("submit",sendGroupMessage);
  $x("tcPollForm").addEventListener("submit",createPoll);
+ document.addEventListener("tc:open-poll",()=>{if(!activeChatId)return;$x("tcPollForm").reset();$x("tcPollStatus").textContent="";$x("tcPollOptions").innerHTML="";addPollOption();addPollOption();openModal("tcPollModal");});
  $x("tcPollAddOption").addEventListener("click",()=>{if($x("tcPollOptions").children.length<6)addPollOption();});
  $x("tcPollOptions").innerHTML="";addPollOption();addPollOption();
  document.addEventListener("click",e=>{
   const close=e.target.closest("[data-close-extra]");if(close){closeModal(close.dataset.closeExtra);return;}
-  const openPoll=e.target.closest("#tcPollOpen");if(openPoll){$x("tcPollForm").reset();$x("tcPollStatus").textContent="";$x("tcPollOptions").innerHTML="";addPollOption();addPollOption();openModal("tcPollModal");return;}
   const vote=e.target.closest("[data-poll-vote]");if(vote){votePoll(vote);}
   const group=e.target.closest("[data-open-group]");if(group){const title=group.querySelector("strong")?.textContent||"Группа";openGroupChat(group.dataset.openGroup,title);}
  });
- const compose=$x("chatForm");
- if(compose&&!$x("tcPollOpen")){const btn=document.createElement("button");btn.type="button";btn.id="tcPollOpen";btn.className="secondary-btn chat-tool-btn";btn.textContent="▤";btn.title="Создать опрос";btn.setAttribute("aria-label","Создать опрос");const send=$x("chatSend");compose.insertBefore(btn,send);btn.disabled=!activeChatId;}
+
  const thread=$x("chatThread");
  if(thread&&typeof MutationObserver!=="undefined"){
   let timer=null;const observer=new MutationObserver(()=>{clearTimeout(timer);timer=setTimeout(hydratePolls,160);});
   observer.observe(thread,{childList:true,subtree:true});
  }
- if(typeof openChat==="function"){const originalOpenChat=openChat;openChat=async function(...args){const result=await originalOpenChat(...args);const pollButton=$x("tcPollOpen");if(pollButton)pollButton.disabled=!activeChatId;return result;};}
  if(typeof loadChatThread==="function"){
   const original=loadChatThread;
   loadChatThread=async function(options){const result=await original(options);await hydratePolls();return result;};
