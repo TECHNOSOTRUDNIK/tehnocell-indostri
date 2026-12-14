@@ -224,9 +224,9 @@ async function loadGroupList(){
   if(error)throw error;
   const ids=(members||[]).map(x=>x.group_id);
   if(!ids.length){$x("tcGroupContacts").innerHTML='<div class="chat-empty">Пока нет групп. Создайте первую и пригласите друзей.</div>';return;}
-  const {data:groups,error:groupError}=await db.from("tc_group_chats").select("id,name,description,created_at").in("id",ids).order("created_at",{ascending:false});
+  const {data:groups,error:groupError}=await db.from("tc_group_chats").select("id,name,description,avatar_path,created_at").in("id",ids).order("created_at",{ascending:false});
   if(groupError)throw groupError;
-  $x("tcGroupContacts").innerHTML=(groups||[]).map(g=>'<button type="button" class="tc-group-contact" data-open-group="'+g.id+'"><span class="tc-group-contact-mark">'+esc(g.name.slice(0,1).toUpperCase())+'</span><span class="tc-group-contact-copy"><strong>'+esc(g.name)+'</strong><small>'+esc(g.description||"Групповой чат TEHNOCELL")+'</small></span></button>').join("")||'<div class="chat-empty">Пока нет групп.</div>';
+  $x("tcGroupContacts").innerHTML=(groups||[]).map(g=>{const p=g.avatar_path||"",url=p.startsWith("http")?p:(p?db.storage.from("profile-avatars").getPublicUrl(p).data.publicUrl:"");return '<button type="button" class="tc-group-contact" data-open-group="'+g.id+'"><span class="tc-group-contact-mark">'+(url?'<img src="'+esc(url)+'" alt="">':esc(g.name.slice(0,1).toUpperCase()))+'</span><span class="tc-group-contact-copy"><strong>'+esc(g.name)+'</strong><small>'+esc(g.description||"Групповой чат TEHNOCELL")+'</small></span></button>';}).join("")||'<div class="chat-empty">Пока нет групп.</div>';
  }catch(error){$x("tcGroupContacts").innerHTML='<div class="chat-empty">Не удалось загрузить группы: '+esc(error.message)+'</div>';}
  finally{groupLoading=false;}
 }
