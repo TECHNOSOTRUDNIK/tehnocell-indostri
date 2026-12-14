@@ -298,7 +298,7 @@ function setup(){
  create?.addEventListener("click",async()=>{ $x("tcGroupCreateForm").reset();$x("tcGroupCreateStatus").textContent="";$x("tcGroupAvatarPreview").textContent="＋";$x("tcGroupSelectedCount").textContent="0 выбрано";$x("tcGroupDescriptionCount").textContent="0 / 240";openModal("tcGroupCreateModal");await loadFriendPicker();});
  $x("tcGroupCreateForm").addEventListener("submit",createGroup);
  $x("tcGroupAvatarPick").addEventListener("click",()=>$x("tcGroupAvatarInput").click());
- $x("tcGroupAvatarInput").addEventListener("change",()=>{const file=$x("tcGroupAvatarInput").files?.[0];if(!file)return;if(!/^image\\/(png|jpeg|webp)$/.test(file.type)||file.size>5*1024*1024){$x("tcGroupCreateStatus").textContent="Выберите PNG, JPG или WebP до 5 МБ.";return;}const url=URL.createObjectURL(file);$x("tcGroupAvatarPreview").innerHTML='<img src="'+url+'" alt="">';});
+ $x("tcGroupAvatarInput").addEventListener("change",()=>{const file=$x("tcGroupAvatarInput").files?.[0];if(!file)return;if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>5*1024*1024){$x("tcGroupCreateStatus").textContent="Выберите PNG, JPG или WebP до 5 МБ.";return;}const url=URL.createObjectURL(file);$x("tcGroupAvatarPreview").innerHTML='<img src="'+url+'" alt="">';});
  $x("tcGroupFriendPicker").addEventListener("change",()=>{$x("tcGroupSelectedCount").textContent=$x("tcGroupFriendPicker").querySelectorAll("input:checked").length+" выбрано";});
  $x("tcGroupDescription").addEventListener("input",()=>{$x("tcGroupDescriptionCount").textContent=$x("tcGroupDescription").value.length+" / 240";});
  $x("tcGroupBack").addEventListener("click",closeGroupChat);
