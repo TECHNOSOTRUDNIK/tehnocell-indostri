@@ -772,7 +772,11 @@ body.dark-theme.birthday-mode .card,body.dark-theme.birthday-mode .panel{border-
 .tc-frame-demo.crimsonwave:before{inset:-8px;border:2px solid #a86aff;box-shadow:0 0 7px #9b4dff,0 0 24px #5a19a8;animation:none}.tc-frame-demo.crimsonwave:after{inset:-14px;background:repeating-conic-gradient(from 0deg,transparent 0 8deg,#b77aff 9deg 10deg,transparent 11deg 24deg);mask:radial-gradient(circle,transparent 65%,#000 67%);filter:drop-shadow(0 0 4px #9d4bff);animation:none}
 .tc-frame-demo.redcore:before{inset:-7px;border:2px solid #d5ad55;box-shadow:0 0 0 2px #73501a,0 0 15px #b98a32;animation:none}.tc-frame-demo.redcore:after{inset:-13px;border:2px dotted #f2d58c;outline:1px solid #86652d;outline-offset:3px;animation:none}
 @keyframes tcFrameWhirl{to{transform:rotate(360deg)}}@keyframes tcLiquidFlow{0%{transform:rotate(0deg) scale(.98);filter:drop-shadow(0 0 3px #9d0018)}100%{transform:rotate(32deg) scale(1.05);filter:drop-shadow(0 0 9px #e00026)}}@keyframes tcCrystalTurn{to{transform:rotate(-360deg)}}@keyframes tcVioletPulse{0%,100%{filter:brightness(.75);transform:scale(.98)}50%{filter:brightness(1.65);transform:scale(1.04)}}@keyframes tcGearPulse{0%,100%{filter:brightness(.8);transform:rotate(0) scale(.98)}50%{filter:brightness(1.45);transform:rotate(3deg) scale(1.03)}}
-@media(max-width:480px){.tc-frame-gallery{gap:10px;padding-left:1px;padding-right:1px}}.tc-nickname-crop{display:grid;grid-template-columns:104px minmax(0,1fr);gap:14px;align-items:center;margin:12px 0}.tc-nickname-crop[hidden]{display:none!important}.tc-nickname-crop-stage{width:104px;height:104px;border-radius:15px;overflow:hidden;border:1px solid #555;background:#080808;position:relative}.tc-nickname-crop-stage img,.tc-nickname-crop-stage video{width:100%;height:100%;object-fit:cover;object-position:50% 50%;transform-origin:center;display:block}.tc-nickname-crop-controls{display:grid;gap:4px}.tc-nickname-crop-controls label{font-size:10px;color:#aaa}.tc-nickname-crop-controls input{width:100%;accent-color:#fff}.tc-nickname-icon-settings>button{margin-top:8px}@media(max-width:420px){.tc-nickname-crop{grid-template-columns:88px minmax(0,1fr)}.tc-nickname-crop-stage{width:88px;height:88px}}</style>
+@media(max-width:480px){.tc-frame-gallery{gap:10px;padding-left:1px;padding-right:1px}}.tc-nickname-crop{display:grid;grid-template-columns:104px minmax(0,1fr);gap:14px;align-items:center;margin:12px 0}.tc-nickname-crop[hidden]{display:none!important}.tc-nickname-crop-stage{width:104px;height:104px;border-radius:15px;overflow:hidden;border:1px solid #555;background:#080808;position:relative}.tc-nickname-crop-stage img,.tc-nickname-crop-stage video{width:100%;height:100%;object-fit:cover;object-position:50% 50%;transform-origin:center;display:block}.tc-nickname-crop-controls{display:grid;gap:4px}.tc-nickname-crop-controls label{font-size:10px;color:#aaa}.tc-nickname-crop-controls input{width:100%;accent-color:#fff}.tc-nickname-icon-settings>button{margin-top:8px}@media(max-width:420px){.tc-nickname-crop{grid-template-columns:88px minmax(0,1fr)}.tc-nickname-crop-stage{width:88px;height:88px}}
+.tc-privacy-panel{margin:16px 0;padding:20px;border:1px solid #303030;border-radius:17px;background:linear-gradient(145deg,#171717,#0d0d0d)}
+.tc-privacy-heading{display:flex;justify-content:space-between;align-items:center}.tc-privacy-heading small{font-size:9px;letter-spacing:1.5px;color:#929292}.tc-privacy-heading h3{margin:6px 0 0;color:#f4f4f4}.tc-privacy-mark{width:38px;height:38px;display:grid;place-items:center;border:1px solid #444;border-radius:12px;color:#eee;font-size:21px}
+.tc-privacy-option{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 0;border-top:1px solid #292929;cursor:pointer}.tc-privacy-option:first-of-type{margin-top:12px}.tc-privacy-option span{display:grid;gap:5px}.tc-privacy-option strong{font-size:13px;color:#eee}.tc-privacy-option small{max-width:520px;color:#888;font-size:11px;line-height:1.5}.tc-privacy-option input{appearance:none;-webkit-appearance:none;flex:0 0 44px;width:44px;height:25px;border:1px solid #555;border-radius:20px;background:#292929;position:relative;cursor:pointer;transition:.2s}.tc-privacy-option input:before{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#aaa;transition:.2s}.tc-privacy-option input:checked{background:#e8e8e8;border-color:#e8e8e8}.tc-privacy-option input:checked:before{left:22px;background:#111}
+</style>
 </head>
 <body>
 <div class="tc-ny-overlay tc-ny-account" aria-hidden="true"></div><header class="header"><div class="logo">
@@ -972,6 +976,14 @@ body.dark-theme.birthday-mode .card,body.dark-theme.birthday-mode .panel{border-
 <div class="birthday-picker"><label>День</label><button class="birthday-picker-trigger" type="button" id="birthdayDayTrigger" aria-expanded="false"><span id="birthdayDayLabel">Выберите день</span><span class="picker-chevron">⌄</span></button><div class="birthday-picker-menu" id="birthdayDayMenu" hidden></div><input type="hidden" id="birthdayDay"></div>
 <div class="birthday-picker"><label>Месяц</label><button class="birthday-picker-trigger" type="button" id="birthdayMonthTrigger" aria-expanded="false"><span id="birthdayMonthLabel">Выберите месяц</span><span class="picker-chevron">⌄</span></button><div class="birthday-picker-menu" id="birthdayMonthMenu" hidden></div><input type="hidden" id="birthdayMonth"></div>
 </div><div class="birthday-save-row"><button class="action" id="saveBirthday" type="button">Сохранить дату</button></div><p class="message birthday-saved-message" id="birthdaySavedText">Дата ещё не указана.</p></div>
+<div class="panel tc-privacy-panel" id="tcPrivacyPanel">
+ <div class="tc-privacy-heading"><div><small>TEHNOCELL ID · PRIVACY</small><h3>Приватность и активность</h3></div><span class="tc-privacy-mark">◈</span></div>
+ <p class="photo-note">Управляйте тем, какие сведения о вашем присутствии видят другие участники платформы.</p>
+ <label class="tc-privacy-option"><span><strong>Показывать, когда я в сети</strong><small>Если выключить, вы исчезнете из списка пользователей онлайн и ваш статус в чатах станет скрытым.</small></span><input type="checkbox" id="privacyShowOnline" checked></label>
+ <label class="tc-privacy-option"><span><strong>Показывать мою активность</strong><small>Разрешает отображать дополнительные сведения об активности в TEHNOCELL там, где эта функция поддерживается.</small></span><input type="checkbox" id="privacyShowActivity" checked></label>
+ <button class="action" type="button" id="savePrivacySettings">Сохранить настройки приватности</button>
+ <p class="message" id="privacySavedText" aria-live="polite"></p>
+</div>
 
 
     <!-- ПРОФИЛЬ -->
@@ -1343,6 +1355,7 @@ function readSoundTags(file){
 }
 function setBannerPreview(url,isVideo=false){const box=$("profileBannerPreview");if(!box)return;box.replaceChildren();box.style.backgroundImage=url&&!isVideo?`url("${url}")`:"linear-gradient(135deg,#292929,#090909)";box.classList.toggle("has-image",!!url);if(!url){box.innerHTML="<span>Баннер ещё не установлен</span>";return;}if(isVideo){const v=document.createElement("video");v.src=url;v.autoplay=true;v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute("playsinline","");v.setAttribute("muted","");v.preload="metadata";v.style.cssText="width:100%;height:100%;object-fit:cover;display:block";box.append(v);const p=v.play();if(p&&p.catch)p.catch(()=>{});}}
 let presenceChannel = null;
+let tcPresencePrivacy={showOnline:true,showActivity:true};
 
 
 /* =====================================
@@ -1526,16 +1539,11 @@ function setOnlineStatus(online) {
 
 async function startPresence(user) {
 
-    if (presenceChannel) {
-        await db.removeChannel(presenceChannel);
-    }
+    if (presenceChannel) await db.removeChannel(presenceChannel);
+    if (!tcPresencePrivacy.showOnline) { setOnlineStatus(false); presenceChannel=null; return; }
 
     presenceChannel = db.channel("tehnocell-online", {
-        config: {
-            presence: {
-                key: user.id
-            }
-        }
+        config: { presence: { key: user.id } }
     });
 
     presenceChannel.subscribe(async status => {
@@ -1543,14 +1551,10 @@ async function startPresence(user) {
         if (status === "SUBSCRIBED") {
 
             await presenceChannel.track({
-
                 user_id: user.id,
-
-                display_name:
-                    user.user_metadata?.display_name || "Пользователь",
-
+                display_name: user.user_metadata?.display_name || "Пользователь",
+                show_activity: tcPresencePrivacy.showActivity,
                 online_at: new Date().toISOString()
-
             });
 
             setOnlineStatus(true);
@@ -1683,7 +1687,7 @@ async function loadAccount() {
     // Метаданные Auth остаются резервным вариантом для старых аккаунтов.
     const { data: savedProfile, error: profileLoadError } = await db
         .from("profiles")
-        .select("id,display_name,username,bio,status_text,avatar_path,profile_banner_path,profile_theme,profile_music_url,profile_sound_path,profile_sound_title,profile_sound_artist,profile_sound_cover_path,profile_sound_palette,profile_nickname_sticker,profile_nickname_sticker_type,profile_nickname_sticker_position,profile_game,profile_status,selected_avatar_frame_id,created_at")
+        .select("id,display_name,username,bio,status_text,avatar_path,profile_banner_path,profile_theme,profile_music_url,profile_sound_path,profile_sound_title,profile_sound_artist,profile_sound_cover_path,profile_sound_palette,profile_nickname_sticker,profile_nickname_sticker_type,profile_nickname_sticker_position,profile_game,profile_status,selected_avatar_frame_id,show_online,show_activity,created_at")
         .eq("id", currentUser.id)
         .maybeSingle();
 
@@ -1698,7 +1702,7 @@ async function loadAccount() {
         const { data: createdProfile, error: createProfileError } = await db
             .from("profiles")
             .upsert({ id: currentUser.id, profile_theme: "mono" }, { onConflict: "id", ignoreDuplicates: true })
-            .select("id,display_name,username,bio,status_text,avatar_path,profile_banner_path,profile_theme,profile_music_url,profile_sound_path,profile_sound_title,profile_sound_artist,profile_sound_cover_path,profile_sound_palette,profile_nickname_sticker,profile_nickname_sticker_type,profile_nickname_sticker_position,profile_game,profile_status,selected_avatar_frame_id,created_at")
+            .select("id,display_name,username,bio,status_text,avatar_path,profile_banner_path,profile_theme,profile_music_url,profile_sound_path,profile_sound_title,profile_sound_artist,profile_sound_cover_path,profile_sound_palette,profile_nickname_sticker,profile_nickname_sticker_type,profile_nickname_sticker_position,profile_game,profile_status,selected_avatar_frame_id,show_online,show_activity,created_at")
             .maybeSingle();
         if (createProfileError) {
             console.error("[TEHNOCELL ID] Не удалось создать профиль:", createProfileError);
@@ -1759,6 +1763,9 @@ async function loadAccount() {
     currentSoundPath = activeProfile?.profile_sound_path || null;
     currentSoundCoverPath = activeProfile?.profile_sound_cover_path || null;
     $("profileGameInput").value = activeProfile?.profile_game || "";
+    tcPresencePrivacy={showOnline:activeProfile?.show_online!==false,showActivity:activeProfile?.show_activity!==false};
+    $("privacyShowOnline").checked=tcPresencePrivacy.showOnline;
+    $("privacyShowActivity").checked=tcPresencePrivacy.showActivity;
      window.dispatchEvent(new Event("tc-profile-loaded"));
     currentBannerPath = activeProfile?.profile_banner_path || null;
     setBannerPreview(currentBannerPath ? db.storage.from(AVATAR_BUCKET).getPublicUrl(currentBannerPath).data.publicUrl : null,!!currentBannerPath&&/\.(mp4|webm)$/i.test(currentBannerPath));
@@ -1873,6 +1880,21 @@ document.querySelectorAll("[data-page]").forEach(button => {
 /* =====================================
    СОХРАНЕНИЕ ПРОФИЛЯ
 ===================================== */
+
+$("savePrivacySettings").addEventListener("click",async()=>{
+ if(!currentUser)return;
+ const button=$("savePrivacySettings"),saved=$("privacySavedText");
+ button.disabled=true;saved.textContent="Сохраняем настройки…";
+ const next={show_online:$("privacyShowOnline").checked,show_activity:$("privacyShowActivity").checked};
+ try{
+  const {error}=await db.from("profiles").update(next).eq("id",currentUser.id);
+  if(error)throw error;
+  tcPresencePrivacy={showOnline:next.show_online,showActivity:next.show_activity};
+  saved.textContent="Настройки приватности сохранены.";
+  await startPresence(currentUser);
+ }catch(error){saved.textContent="Не удалось сохранить: "+(error.message||"ошибка базы данных");}
+ finally{button.disabled=false;}
+});
 
 $("saveProfile").addEventListener("click",async()=>{
  if(!currentUser)return;const name=$("nameInput").value.trim(),bio=$("bioInput").value.trim();
