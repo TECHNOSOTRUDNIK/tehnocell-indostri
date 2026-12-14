@@ -1275,6 +1275,19 @@ button,a,[role="button"],input,select,textarea,label,[tabindex]{-webkit-tap-high
 @media(max-width:380px){.chat-hold-reactions.tc-standard-reactions{gap:3px}.chat-hold-reactions.tc-standard-reactions button{height:39px;font-size:20px}.tc-reaction-grid{gap:3px}.tc-extra-reactions button{height:37px;font-size:19px}}
 @media(prefers-reduced-motion:reduce){.tc-reaction-categories,.tc-reaction-grid button,.tc-reaction-fx,.chat-reactions .chat-reaction.tc-reaction-arrive{animation:none!important;transition:none!important}}
 </style>
+<style id="tc-voice-message-compact-v4">
+/* Голосовое — самостоятельный компактный элемент, без внешней плашки и заголовка */
+.chat-bubble:has(.tc-voice-player){padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;max-width:100%!important}
+.chat-message-row:has(.tc-voice-player){max-width:min(76%,390px)!important}
+.tc-voice-player{width:min(100%,310px)!important;min-height:64px!important;padding:8px 10px!important;grid-template-columns:36px minmax(0,1fr)!important;gap:0 9px!important;border-radius:15px!important}
+.tc-voice-play{width:34px!important;height:34px!important}
+.tc-voice-play svg{width:14px!important;height:14px!important}
+.tc-voice-track{grid-template-rows:25px 14px!important}
+.tc-voice-wave{height:25px!important;gap:2px!important}
+.tc-voice-wave i{max-width:4px!important}
+.tc-voice-meta{font-size:9px!important}
+@media(max-width:650px){.chat-message-row:has(.tc-voice-player){max-width:76%!important}.tc-voice-player{width:min(100%,290px)!important;min-height:60px!important;padding:7px 9px!important;grid-template-columns:33px minmax(0,1fr)!important;gap:0 8px!important}.tc-voice-play{width:32px!important;height:32px!important}.tc-voice-track{grid-template-rows:23px 13px!important}.tc-voice-wave{height:23px!important}}
+</style>
 </head>
 <body>
 <div class="tc-ny-overlay tc-ny-platform" aria-hidden="true"></div>
@@ -2304,7 +2317,7 @@ function rebuildChatDayDividers(box){
  });
 }
 function renderChatMessage(m,reactions,replyMap,attachmentUrls,momentMap=new Map()){
- const mine=m.sender_id===currentUser.id,deleted=!!m.deleted_at,isNewYearSticker=m.message_type==="sticker"&&String(m.body||"").startsWith("ENNIE_NEWYEAR_STICKER:"),stickerIndex=m.message_type==="sticker"?Number(String(m.body||"").replace(/^ENNIE_(?:NEWYEAR_)?STICKER:/,"")):-1,body=deleted?"Сообщение удалено":(m.message_type==="sticker"||m.message_type==="video_note"||tcMomentMessageId(m.body)||m.message_type==="game_invite"?"":m.body),time=new Date(m.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}),reply=m.reply_to_id?replyMap.get(m.reply_to_id):null;
+ const mine=m.sender_id===currentUser.id,deleted=!!m.deleted_at,isNewYearSticker=m.message_type==="sticker"&&String(m.body||"").startsWith("ENNIE_NEWYEAR_STICKER:"),stickerIndex=m.message_type==="sticker"?Number(String(m.body||"").replace(/^ENNIE_(?:NEWYEAR_)?STICKER:/,"")):-1,body=deleted?"Сообщение удалено":(m.message_type==="sticker"||m.message_type==="video_note"||m.message_type==="audio"||tcMomentMessageId(m.body)||m.message_type==="game_invite"?"":m.body),time=new Date(m.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}),reply=m.reply_to_id?replyMap.get(m.reply_to_id):null;
  const quote=reply?'<div class="chat-reply-quote">'+escapeHtml(reply.deleted_at?"Сообщение удалено":reply.body.slice(0,140))+'</div>':"";
  const status=mine?(m.read_at?"Прочитано":m.delivered_at?"Доставлено":"Отправлено"):"",react=reactions.filter(x=>x.message_id===m.id),grouped=new Map();
  react.forEach(x=>{const v=grouped.get(x.emoji)||{count:0,mine:false};v.count++;if(x.user_id===currentUser.id)v.mine=true;grouped.set(x.emoji,v);});
