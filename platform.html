@@ -1255,7 +1255,7 @@ button,a,[role="button"],input,select,textarea,label,[tabindex]{-webkit-tap-high
 .chat-hold-reactions.tc-standard-reactions .tc-reaction-expand{font-family:Arial,sans-serif;font-size:26px;color:#bdbdbd;background:#1a1a1a;border-color:#ffffff12;transition:transform .22s ease,background .16s}
 .chat-hold-reactions.tc-standard-reactions .tc-reaction-expand[aria-expanded="true"]{transform:rotate(180deg);background:#303030;color:#fff}
 .tc-extra-reactions{display:block;max-height:0;overflow:hidden;padding:0 1px;margin:0;border-bottom:0;transition:max-height .25s ease,padding .2s ease}
-.tc-extra-reactions:not([hidden]){max-height:265px;overflow-y:auto;overscroll-behavior:contain;padding:7px 1px 10px;border-bottom:1px solid #303030;margin:0 0 8px}
+.tc-extra-reactions[hidden]{display:none!important}.tc-extra-reactions:not([hidden]){max-height:265px;overflow-y:auto;overscroll-behavior:contain;padding:7px 1px 10px;border-bottom:1px solid #303030;margin:0 0 8px}
 .tc-reaction-categories{position:sticky;top:0;z-index:2;display:flex;gap:6px;overflow-x:auto;padding:2px 0 9px;background:#111;scrollbar-width:none}
 .tc-reaction-categories::-webkit-scrollbar{display:none}
 .tc-reaction-categories button{flex:0 0 auto;height:29px;padding:0 11px;border:1px solid #ffffff12;border-radius:18px;background:#1b1b1b;color:#999;font-size:10px;font-weight:700}
@@ -1267,7 +1267,7 @@ button,a,[role="button"],input,select,textarea,label,[tabindex]{-webkit-tap-high
 /* Effects happen on the message after the reaction is saved */
 .chat-reactions .chat-reaction.tc-reaction-arrive{animation:tcReactionBadgeArrive .55s cubic-bezier(.16,.85,.25,1.2) both}
 @keyframes tcReactionBadgeArrive{0%{transform:scale(.35);opacity:.2;filter:brightness(2)}55%{transform:scale(1.24);opacity:1}78%{transform:scale(.92)}100%{transform:scale(1);opacity:1;filter:none}}
-.tc-reaction-fx{position:absolute;z-index:8;left:50%;top:45%;width:0;height:0;pointer-events:none}
+[data-message-row]{position:relative}.tc-reaction-fx{position:absolute;z-index:8;left:50%;top:45%;width:0;height:0;pointer-events:none}
 .tc-reaction-fx i{position:absolute;display:block;font-style:normal;line-height:1;text-shadow:0 2px 9px #0009}
 .tc-reaction-fx.heart i{color:#ff5573;font-size:23px;animation:tcFxHeart .85s ease-out both}
 @keyframes tcFxHeart{0%{opacity:0;transform:translate(-50%,0) scale(.3)}25%{opacity:1}100%{opacity:0;transform:translate(var(--dx),-62px) rotate(var(--rot)) scale(1.2)}}
