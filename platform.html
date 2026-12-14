@@ -2613,7 +2613,26 @@ async function tcEnnieHelpReply(messageId,button){
  const context=recent.map(item=>(item.sender_id===currentUser.id?"Я":"Собеседник")+": "+String(item.body||"").slice(0,900)).join("\\n");
  const prompt="Ты — ENNIE, помощница TEHNOCELL. Помоги мне ответить собеседнику в личной переписке. Учитывай контекст, не выдумывай факты и не отправляй сообщение самостоятельно. Предложи один естественный вариант ответа на русском, без вступления и пояснений. Если уместно, можешь дать короткий альтернативный вариант.\\n\\nПоследние сообщения переписки:\\n"+context+"\\n\\nНа какое сообщение нужно ответить:\\n"+String(target.body||"").slice(0,1500);
  const old=button.textContent;button.disabled=true;button.textContent="ENNIE думает…";
- try{const {data,error}=await db.functions.invoke("ennie-core-v10",{body:{messages:[{role:"user",content:prompt}]}});if(error||!data?.success||!data.answer)throw new Error(data?.message||error?.message||"ENNIE не смогла подготовить ответ.");closeChatHoldMenu();await tcShowEnnieAction("Помощь с ответом",data.answer,true);}
+ try{const {data,error}=await db.functions.invoke("ennie-core-v10",{body:{messages:[{role:"user",content:prompt}]}});if(error||!data?.success||!data.answer)throw new Error(data?.message||error?.message||"ENNIE не смогла подготовить ответ.");closeChatHoldMenu();
+  const input=$("chatInput");
+  const answer=String(data.answer||"").trim();
+  if(!input||!answer)throw new Error("ENNIE вернула пустой ответ.");
+  input.value=answer;
+  input.dispatchEvent(new Event("input",{bubbles:true}));
+  input.focus();
+  const phrases=["Такое устраивает?","Как тебе такой вариант?","Может, так ответим?","Ну что, отправим так или немного изменим?","Подойдёт такой ответ?","Хочешь, я ещё немного его подправлю?"];
+  const phrase=phrases[Math.floor(Math.random()*phrases.length)];
+  if("speechSynthesis" in window){
+   try{
+    window.speechSynthesis.cancel();
+    const utterance=new SpeechSynthesisUtterance(phrase);
+    utterance.lang="ru-RU";utterance.rate=0.96;utterance.pitch=1.08;utterance.volume=0.9;
+    const voices=window.speechSynthesis.getVoices();
+    const russian=voices.find(v=>/^ru(-|$)/i.test(v.lang));
+    if(russian)utterance.voice=russian;
+    window.speechSynthesis.speak(utterance);
+   }catch(_){}
+  }}
  catch(error){showNotice(error?.message||"Не удалось связаться с ENNIE.");}
  finally{button.disabled=false;button.textContent=old;}
 }
