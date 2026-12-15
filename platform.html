@@ -1505,7 +1505,6 @@ async function openPersonProfile(id){
  const aliasResult=id!==currentUser.id?await db.from("tc_contact_aliases").select("alias").eq("user_id",currentUser.id).eq("contact_id",id).maybeSingle():{data:null};
  const name=aliasResult.data?.alias||originalName;
  const username=safeUsername(data.username);
- if(id!==currentUser.id)action+='<button type="button" class="secondary-btn" data-edit-contact-alias="'+id+'">✎ Изменить имя</button>';
  let action="";
  if(id===currentUser.id){action='<a class="secondary-btn" href="'+(isVerified(id)?"account.html":"account-user.html")+'">Настройки профиля</a>';}
  else{
@@ -1519,6 +1518,7 @@ async function openPersonProfile(id){
   else if(relation?.status==="pending") action='<button class="primary-btn" data-accept-request="'+relation.id+'">Принять заявку</button><button class="secondary-btn" data-decline-request="'+relation.id+'">Отклонить</button>';
   else action='<button class="primary-btn" data-send-friend="'+id+'">＋ Добавить в друзья</button>';
  }
+ if(id!==currentUser.id)action+='<button type="button" class="secondary-btn" data-edit-contact-alias="'+id+'">✎ Изменить имя</button>';
  currentProfileId=id;
  $("publicProfileContent").dataset.theme=data.profile_theme||"mono";
  const bannerUrl=data.profile_banner_path?db.storage.from("profile-avatars").getPublicUrl(data.profile_banner_path).data.publicUrl:null;
