@@ -2000,7 +2000,7 @@ $("tcMultiSongFiles")?.addEventListener("change",async e=>{
  for(let n=0;n<files.length;n++){
   const file=files[n];if(!file.type.startsWith("audio/")||file.size>20*1024*1024){status.textContent="Пропущен файл "+file.name+": нужен аудиофайл до 20 МБ.";continue;}
   status.textContent="Загружаем "+(n+1)+" из "+files.length+"…";
-  const tags=await readSoundTags(file);const title=tags?.title||file.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").trim()||"Без названия";const artist=tags?.artist||"";
+  const tags=await readSoundTags(file);const title=tags?.title||file.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").trim()||"Без названия";const artist=tags?.artist||"";const composer=tags?.composer||$("tcMultiSongComposer")?.value.trim()||"";
   let cover=null;if(tags?.picture?.data){const pic=tags.picture,mime=pic.format||"image/jpeg";cover=new File([new Uint8Array(pic.data)],"cover."+(mime.split("/").pop()||"jpg"),{type:mime});}if($("tcMultiSongCover")?.files?.[0])cover=$("tcMultiSongCover").files[0];if(!cover)cover=await makeIdentityCover(title,artist||"TEHNOCELL");
   const ext=file.name.split(".").pop().toLowerCase(),base=currentUser.id+"/profile-songs/"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
   const audioPath=base+"."+ext,coverPath=base+"-cover.jpg";
