@@ -1801,6 +1801,45 @@ function showError(message) {
   showToast(message, "error");
 }
 
+let ennieQuotaNotice = null;
+function showEnnieQuotaNotice(quota = {}) {
+  if (!ennieQuotaNotice) {
+    const overlay = document.createElement("div");
+    overlay.className = "ennie-quota-overlay";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-labelledby", "ennieQuotaTitle");
+    overlay.innerHTML = `
+      <section class="ennie-quota-card">
+        <div class="ennie-quota-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        </div>
+        <div class="ennie-quota-kicker">ENNIE · DAILY LIMIT</div>
+        <h2 id="ennieQuotaTitle">Лимит на сегодня исчерпан</h2>
+        <p class="ennie-quota-description">Сегодня мы уже использовали все доступные сообщения. Я сохраню наш диалог, а продолжить общение можно будет после обновления лимита.</p>
+        <div class="ennie-quota-count" id="ennieQuotaCount">50 из 50 сообщений</div>
+        <button class="ennie-quota-button" type="button" id="ennieQuotaClose">Понятно</button>
+      </section>`;
+    document.body.appendChild(overlay);
+    const close = () => {
+      overlay.classList.remove("ennie-quota-visible");
+      document.removeEventListener("keydown", onKey);
+    };
+    const onKey = event => { if (event.key === "Escape") close(); };
+    overlay.addEventListener("click", event => { if (event.target === overlay) close(); });
+    overlay.querySelector("#ennieQuotaClose").addEventListener("click", close);
+    ennieQuotaNotice = { overlay, close };
+  }
+  const used = Number.isFinite(Number(quota.used)) ? Number(quota.used) : 50;
+  const limit = Number.isFinite(Number(quota.limit)) ? Number(quota.limit) : 50;
+  const count = ennieQuotaNotice.overlay.querySelector("#ennieQuotaCount");
+  count.textContent = used + " из " + limit + " сообщений";
+  ennieQuotaNotice.overlay.classList.add("ennie-quota-visible");
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") ennieQuotaNotice?.close();
+  }, { once: true });
+}
+
 
 /* ==========================================
    ПРИВЕТСТВИЯ
@@ -3574,18 +3613,24 @@ async function sendMessage() {
       console.error("ENNIE function invoke error:", functionError);
 
       let serverMessage = "";
+      let errorPayload = null;
 
       try {
         const context = functionError.context;
         if (context && typeof context.json === "function") {
-          const payload = await context.json();
+          errorPayload = await context.json();
           serverMessage =
-            payload?.error ||
-            payload?.message ||
+            errorPayload?.error ||
+            errorPayload?.message ||
             "";
         }
       } catch {
         // Если ответ не JSON, используем сообщение SDK.
+      }
+
+      if (errorPayload?.error === "DAILY_LIMIT_REACHED") {
+        showEnnieQuotaNotice(errorPayload.quota || {});
+        return;
       }
 
       throw new Error(
@@ -4761,6 +4806,99 @@ button {
 .modal-visible .modal {
   transform: translateY(0);
 }
+
+/* Компактное уведомление о дневном лимите ENNIE */
+.ennie-quota-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(0,0,0,.62);
+  backdrop-filter: blur(9px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .22s ease, visibility .22s ease;
+}
+.ennie-quota-overlay.ennie-quota-visible {
+  opacity: 1;
+  visibility: visible;
+}
+.ennie-quota-card {
+  width: min(100%, 340px);
+  padding: 25px 22px 20px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--panel);
+  color: var(--text);
+  text-align: center;
+  box-shadow: 0 24px 80px rgba(0,0,0,.32);
+  transform: translateY(10px) scale(.98);
+  transition: transform .22s ease;
+}
+.ennie-quota-visible .ennie-quota-card {
+  transform: translateY(0) scale(1);
+}
+.ennie-quota-icon {
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 15px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: var(--panel2);
+}
+.ennie-quota-icon svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ennie-quota-kicker {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .16em;
+}
+.ennie-quota-card h2 {
+  margin: 9px 0 8px;
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -.025em;
+}
+.ennie-quota-description {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.65;
+}
+.ennie-quota-count {
+  margin: 17px 0 15px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel2);
+  font-size: 11px;
+  font-weight: 600;
+}
+.ennie-quota-button {
+  width: 100%;
+  min-height: 43px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--text);
+  color: var(--panel);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.ennie-quota-button:active { transform: scale(.985); }
 
 .modal-header {
   display: flex;
