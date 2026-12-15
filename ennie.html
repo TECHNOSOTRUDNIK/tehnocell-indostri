@@ -2619,6 +2619,24 @@ function showEnnieCornerSticker(userMessage, assistantMessage) {
   }, 4200);
 }
 
+function renderEnnieFileArtifact(body, rawText) {
+  const match = String(rawText || "").match(/<ENNIE_FILE\\s+name=["']([^"'<>]{1,180})["']\\s*>([\\s\\S]*?)<\\/ENNIE_FILE>/i);
+  if (!match) return false;
+  const filename = String(match[1]).split(/[\\\\/]/).pop().replace(/[\\u0000-\\u001f<>:"|?*]/g, "_").slice(0, 120) || "ennie-edited-file.txt";
+  const fileContent = match[2].replace(/^\\r?\\n/, "").replace(/\\r?\\n$/, "");
+  const ext = (filename.split(".").pop() || "txt").toLowerCase();
+  const mime = ({html:"text/html",htm:"text/html",css:"text/css",js:"text/javascript",mjs:"text/javascript",ts:"text/plain",json:"application/json",csv:"text/csv",xml:"application/xml",svg:"image/svg+xml",md:"text/markdown",py:"text/x-python",sql:"application/sql",yml:"text/yaml",yaml:"text/yaml"})[ext] || "text/plain";
+  const card = document.createElement("section"); card.className = "ennie-file-artifact";
+  const icon = document.createElement("span"); icon.className = "ennie-file-artifact-icon"; icon.textContent = ext.toUpperCase().slice(0, 4);
+  const meta = document.createElement("span"); meta.className = "ennie-file-artifact-meta";
+  const name = document.createElement("strong"); name.textContent = filename;
+  const info = document.createElement("small"); info.textContent = "Готовая копия · " + fileContent.length.toLocaleString("ru-RU") + " символов";
+  meta.append(name, info);
+  const button = document.createElement("button"); button.type = "button"; button.className = "ennie-file-artifact-download"; button.textContent = "Скачать";
+  button.addEventListener("click", () => { const blob = new Blob([fileContent], { type: mime + ";charset=utf-8" }); const url = URL.createObjectURL(blob); const link = document.createElement("a"); link.href = url; link.download = filename; document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); });
+  card.append(icon, meta, button); body.append(card); return true;
+}
+
 function addMessage(role, text, imageUrl = null) {
   const wrapper = document.createElement("div");
   wrapper.className = "message message-" + role;
@@ -2650,12 +2668,14 @@ function addMessage(role, text, imageUrl = null) {
     }
   }
 
+  const fileArtifactMatch = role === "assistant" ? rawText.match(/<ENNIE_FILE\\s+name=["'][^"'<>]{1,180}["']\\s*>[\\s\\S]*?<\\/ENNIE_FILE>/i) : null;
   const visibleText = role === "assistant"
-    ? getEnnieVisibleText(rawText)
+    ? getEnnieVisibleText(fileArtifactMatch ? rawText.replace(fileArtifactMatch[0], "").trim() : rawText)
     : rawText.split("[ENNIE_IMAGE_CONTEXT]")[0].replace(imageMatch?.[0] || "", "").trim();
   if (role === "assistant") { renderEnnieWebsiteArtifact(content, text); renderEnnieVision(content, text); } else content.textContent = visibleText;
 
   if (role === "assistant") body.append(author);
+  if (role === "assistant") renderEnnieFileArtifact(body, rawText);
 
   // Сначала помещаем текстовый контейнер в DOM: renderAttachedImage()
   // вставляет изображение перед ним через insertBefore().
@@ -3309,8 +3329,8 @@ $("#imageInput").addEventListener("change", async (event) => {
     const isImage = ["image/jpeg", "image/png", "image/webp"].includes(file.type);
     const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
     const isDocx = file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || /\.docx$/i.test(file.name);
-    const allowedText = /\.(txt|md|csv|json)$/i.test(file.name) ||
-      ["text/plain", "text/markdown", "text/csv", "application/json"].includes(file.type);
+    const allowedText = /\.(txt|md|csv|json|html|htm|css|js|mjs|cjs|ts|tsx|jsx|py|java|kt|cpp|c|h|hpp|cs|go|rs|php|sql|xml|yml|yaml|toml|ini|sh|bat|ps1)$/i.test(file.name) ||
+      ["text/plain", "text/markdown", "text/csv", "application/json", "text/html", "text/css", "text/javascript", "application/javascript", "application/xml", "text/xml"].includes(file.type);
 
     if (file.size > 5 * 1024 * 1024) throw new Error("Максимальный размер файла — 5 МБ.");
 
@@ -3323,10 +3343,10 @@ $("#imageInput").addEventListener("change", async (event) => {
     } else if (allowedText || isPdf || isDocx) {
       const content = await extractDocumentText(file, { isPdf, isDocx });
       if (!content.trim()) throw new Error("Не удалось извлечь текст. Возможно, документ пустой или состоит из сканов.");
-      if (content.length > 12000) throw new Error("Из документа извлечено слишком много текста. Пока ограничение — 12 000 символов.");
+      if (content.length > 30000) throw new Error("Файл слишком большой для безопасного редактирования. Пока ограничение — 30 000 символов.");
       attachedTextFile = { name: file.name, content };
     } else {
-      throw new Error("Поддерживаются фото JPG, PNG, WEBP и документы TXT, MD, CSV, JSON, PDF, DOCX.");
+      throw new Error("Поддерживаются фото JPG, PNG, WEBP и файлы TXT, MD, CSV, JSON, HTML, CSS, JS, TS, Python, SQL, XML, YAML, PDF, DOCX.");
     }
 
     let selected = null;
@@ -4535,6 +4555,12 @@ button {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+
+
+.ennie-file-artifact{display:flex;align-items:center;gap:12px;margin:12px 0 2px;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--panel2);max-width:100%}
+.ennie-file-artifact-icon{width:38px;height:38px;flex:none;display:grid;place-items:center;border:1px solid var(--border);border-radius:11px;font-size:10px;font-weight:850;letter-spacing:.5px;background:var(--panel)}
+.ennie-file-artifact-meta{min-width:0;flex:1}.ennie-file-artifact-meta strong{display:block;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ennie-file-artifact-meta small{display:block;margin-top:4px;color:var(--muted);font-size:9px}
+.ennie-file-artifact-download{flex:none;padding:9px 11px;border:1px solid var(--text);border-radius:10px;background:var(--text);color:var(--bg);font-size:10px;font-weight:800}
 
 .message-user .message-text {
   background: var(--panel2);
