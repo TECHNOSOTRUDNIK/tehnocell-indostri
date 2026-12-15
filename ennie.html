@@ -3516,6 +3516,8 @@ async function sendMessage() {
   if (!text && !attachedImage && !attachedTextFile) return;
 
   const requestUserId = currentUser.id;
+  let savedUserMessage = null;
+  let pendingUserMessageElement = null;
   isSending = true;
   document.body.classList.add("ennie-thinking");
   sendBtn.disabled = true;
@@ -3548,7 +3550,7 @@ async function sendMessage() {
 
     hideWelcome();
 
-    addMessage(
+    pendingUserMessageElement = addMessage(
       "user",
       visibleText + (textFileToSend ? "\n\nФайл: " + textFileToSend.name : ""),
       attachedImage?.url || null
@@ -3580,7 +3582,6 @@ async function sendMessage() {
     // Обновляем реальный этап обработки, не изображая несуществующие действия.
     setTyping(true, imageToSend ? "Анализирую изображение…" : textFileToSend ? "Изучаю файл…" : "Обрабатываю запрос…");
 
-    let savedUserMessage = null;
     try {
       savedUserMessage = await saveMessage("user", userContent);
     } catch (saveError) {
@@ -3628,6 +3629,28 @@ async function sendMessage() {
       }
 
       if (errorPayload?.error === "DAILY_LIMIT_REACHED") {
+        // This request was rejected before ENNIE generated an answer:
+        // remove it from active/history storage so it is not replayed tomorrow.
+        if (currentMessages[currentMessages.length - 1]?.role === "user") {
+          currentMessages.pop();
+        }
+        pendingUserMessageElement?.remove();
+        if (savedUserMessage?.id) {
+          try {
+            const { error: cleanupError } = await supabaseClient
+              .from("ennie_messages")
+              .delete()
+              .eq("id", savedUserMessage.id)
+              .eq("user_id", requestUserId);
+            if (cleanupError) console.warn("ENNIE rejected quota message cleanup:", cleanupError);
+          } catch (cleanupError) {
+            console.warn("ENNIE rejected quota message cleanup failed:", cleanupError);
+          }
+        }
+        if (text) {
+          messageInput.value = text;
+          messageInput.dispatchEvent(new Event("input", { bubbles: true }));
+        }
         showEnnieQuotaNotice(errorPayload.quota || {});
         return;
       }
