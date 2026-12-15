@@ -1504,6 +1504,7 @@ async function openPersonProfile(id){
  const originalName=data.display_name||"Пользователь";
  const aliasResult=id!==currentUser.id?await db.from("tc_contact_aliases").select("alias").eq("user_id",currentUser.id).eq("contact_id",id).maybeSingle():{data:null};
  const name=aliasResult.data?.alias||originalName;
+ if(id!==currentUser.id)tcContactAliasCache.set(id,aliasResult.data?.alias||"");
  const username=safeUsername(data.username);
  let action="";
  if(id===currentUser.id){action='<a class="secondary-btn" href="'+(isVerified(id)?"account.html":"account-user.html")+'">Настройки профиля</a>';}
