@@ -2620,10 +2620,10 @@ function showEnnieCornerSticker(userMessage, assistantMessage) {
 }
 
 function renderEnnieFileArtifact(body, rawText) {
-  const match = String(rawText || "").match(/<ENNIE_FILE\\s+name=["']([^"'<>]{1,180})["']\\s*>([\\s\\S]*?)<\\/ENNIE_FILE>/i);
+  const match = String(rawText || "").match(/<ENNIE_FILE\s+name=["']([^"'<>]{1,180})["']\s*>([\s\S]*?)<\/ENNIE_FILE>/i);
   if (!match) return false;
-  const filename = String(match[1]).split(/[\\\\/]/).pop().replace(/[\\u0000-\\u001f<>:"|?*]/g, "_").slice(0, 120) || "ennie-edited-file.txt";
-  const fileContent = match[2].replace(/^\\r?\\n/, "").replace(/\\r?\\n$/, "");
+  const filename = String(match[1]).split(/[\\/]/).pop().replace(/[\u0000-\u001f<>:"|?*]/g, "_").slice(0, 120) || "ennie-edited-file.txt";
+  const fileContent = match[2].replace(/^\r?\n/, "").replace(/\r?\n$/, "");
   const ext = (filename.split(".").pop() || "txt").toLowerCase();
   const mime = ({html:"text/html",htm:"text/html",css:"text/css",js:"text/javascript",mjs:"text/javascript",ts:"text/plain",json:"application/json",csv:"text/csv",xml:"application/xml",svg:"image/svg+xml",md:"text/markdown",py:"text/x-python",sql:"application/sql",yml:"text/yaml",yaml:"text/yaml"})[ext] || "text/plain";
   const card = document.createElement("section"); card.className = "ennie-file-artifact";
@@ -2668,7 +2668,7 @@ function addMessage(role, text, imageUrl = null) {
     }
   }
 
-  const fileArtifactMatch = role === "assistant" ? rawText.match(/<ENNIE_FILE\\s+name=["'][^"'<>]{1,180}["']\\s*>[\\s\\S]*?<\\/ENNIE_FILE>/i) : null;
+  const fileArtifactMatch = role === "assistant" ? rawText.match(/<ENNIE_FILE\s+name=["'][^"'<>]{1,180}["']\s*>[\s\S]*?<\/ENNIE_FILE>/i) : null;
   const visibleText = role === "assistant"
     ? getEnnieVisibleText(fileArtifactMatch ? rawText.replace(fileArtifactMatch[0], "").trim() : rawText)
     : rawText.split("[ENNIE_IMAGE_CONTEXT]")[0].replace(imageMatch?.[0] || "", "").trim();
