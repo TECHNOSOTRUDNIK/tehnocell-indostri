@@ -3329,8 +3329,13 @@ $("#imageInput").addEventListener("change", async (event) => {
       throw new Error("Поддерживаются фото JPG, PNG, WEBP и документы TXT, MD, CSV, JSON, PDF, DOCX.");
     }
 
-    const selected = document.createElement("span");
-    selected.textContent = isImage ? attachedImage.name : attachedTextFile.name;
+    let selected = null;
+    if (!isImage) {
+      selected = document.createElement("span");
+      selected.className = "attachment-file-chip";
+      selected.textContent = attachedTextFile.name;
+      selected.title = attachedTextFile.name;
+    }
     const remove = document.createElement("button");
     remove.textContent = "×";
     remove.setAttribute("aria-label", "Убрать вложение");
@@ -3340,8 +3345,9 @@ $("#imageInput").addEventListener("change", async (event) => {
       preview.replaceChildren();
       $("#imageInput").value = "";
     });
-    preview.append(selected, remove);
-    showToast("Файл прикреплён", "success");
+    if (selected) preview.append(selected);
+    preview.append(remove);
+    showToast(isImage ? "Фото прикреплено" : "Файл прикреплён", "success");
   } catch (error) {
     attachedImage = null;
     attachedTextFile = null;
@@ -4713,6 +4719,37 @@ button {
   height: 44px;
   object-fit: cover;
   border-radius: 8px;
+}
+
+.attachment-file-chip {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: min(260px, calc(100vw - 120px));
+  min-height: 36px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface, rgba(255,255,255,.045));
+  color: var(--text);
+  font-size: 11px;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-file-chip::before {
+  content: "FILE";
+  flex: 0 0 auto;
+  margin-right: 9px;
+  padding: 4px 5px;
+  border-radius: 5px;
+  background: var(--text);
+  color: var(--bg, #111);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .06em;
 }
 
 .attachment-preview button {
