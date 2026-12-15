@@ -1530,7 +1530,7 @@ render(allTracks());renderLocal();renderMixes();renderPlaylists();
  $("customizeModal").addEventListener("click",e=>{if(e.target.id==="customizeModal")closeCustomize()});
  $("accentPicker").addEventListener("input",e=>document.body.style.setProperty("--accent",e.target.value));
  applyPrefs();
- let lyricLines=[],lyricToken=0;
+ let lyricLines=[],lyricToken=0,lastActiveLyric=-1;
  function message(text){const box=$("lyricsContent");box.replaceChildren();const p=document.createElement("div");p.className="lyrics-loading";p.textContent=text;box.appendChild(p)}
  function parseLyrics(text){return text.split(/\r?\n/).map(line=>{const m=line.match(/^\[(\d{2}):(\d{2})(?:\.(\d{1,3}))?\]\s*(.*)$/);return m?{time:Number(m[1])*60+Number(m[2])+Number("0."+(m[3]||"0")),text:m[4]}:null}).filter(x=>x&&x.text).sort((a,b)=>a.time-b.time)}
  async function loadLyrics(){
@@ -1557,19 +1557,33 @@ render(allTracks());renderLocal();renderMixes();renderPlaylists();
    const box=$("lyricsContent");box.replaceChildren();
    const synced=parseLyrics(item.syncedLyrics||"");
    const durationMismatch=Number.isFinite(audio.duration)&&item.duration&&Math.abs(Number(item.duration)-audio.duration)>12;
-   if(synced.length&&!durationMismatch){lyricLines=synced;lyricLines.forEach(line=>{const el=document.createElement("button");el.type="button";el.className="lyrics-line";el.textContent=line.text;el.addEventListener("click",()=>{if(Number.isFinite(audio.duration))audio.currentTime=line.time});box.appendChild(el)});highlightLyrics()}
-   else if(item.plainLyrics){lyricLines=[];item.plainLyrics.split(/\r?\n/).filter(Boolean).forEach(line=>{const el=document.createElement("div");el.className="lyrics-line";el.textContent=line;box.appendChild(el)});if(durationMismatch){const note=document.createElement("div");note.className="lyrics-loading";note.textContent="Сейчас играет короткий ознакомительный фрагмент. Текст показан без синхронизации, чтобы строки не расходились с музыкой.";box.prepend(note)}}
-   else if(durationMismatch)message("Для этой песни доступен только короткий фрагмент, поэтому синхронизация полного текста невозможна.");
+   const shortPreview=durationMismatch&&Number.isFinite(audio.duration)&&audio.duration>0&&audio.duration<=45;
+   if(synced.length&&(!durationMismatch||shortPreview)){
+    lyricLines=shortPreview?synced.filter(line=>line.time<=audio.duration+1.25):synced;
+    if(lyricLines.length<2&&shortPreview)lyricLines=[];
+   }else lyricLines=[];
+   if(lyricLines.length){
+    lyricLines.forEach(line=>{const el=document.createElement("button");el.type="button";el.className="lyrics-line";el.textContent=line.text;el.addEventListener("click",()=>{if(Number.isFinite(audio.duration))audio.currentTime=line.time});box.appendChild(el)});
+    if(shortPreview){const note=document.createElement("div");note.className="lyrics-loading";note.textContent="Строки прокручиваются синхронно с доступным коротким фрагментом.";box.prepend(note)}
+    lastActiveLyric=-1;highlightLyrics();
+   }else if(item.plainLyrics){
+    const plain=item.plainLyrics.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    const canApproximate=shortPreview&&plain.length>1;
+    lyricLines=canApproximate?plain.slice(0,Math.min(plain.length,12)).map((text,i,arr)=>({text,time:(audio.duration-0.2)*i/Math.max(1,arr.length-1)})):[];
+    plain.forEach((line,i)=>{const el=document.createElement(canApproximate?"button":"div");el.className="lyrics-line";el.textContent=line;if(canApproximate){el.type="button";el.addEventListener("click",()=>{audio.currentTime=lyricLines[i]?.time||0})}box.appendChild(el)});
+    if(canApproximate){const note=document.createElement("div");note.className="lyrics-loading";note.textContent="Для этого короткого отрывка нет точной разметки времени. Строки прокручиваются приблизительно по длительности фрагмента.";box.prepend(note);lastActiveLyric=-1;highlightLyrics()}
+    else if(durationMismatch){const note=document.createElement("div");note.className="lyrics-loading";note.textContent="Текст найден, но точной синхронизации для этого фрагмента нет.";box.prepend(note)}
+   }else if(durationMismatch)message("Для этой версии доступен короткий фрагмент, а синхронизированный текст не найден.");
    else message("Для этой версии песни текст не найден.");
-  }catch(e){if(token===lyricToken)message("Не удалось загрузить текст. Проверь интернет и попробуй ещё раз.")}
+   }catch(e){if(token===lyricToken)message("Не удалось загрузить текст. Проверь интернет и попробуй ещё раз.")}
  }
  function highlightLyrics(){
-  if(!lyricLines.length||!$("lyricsModal").classList.contains("open"))return;
-  let active=-1;for(let i=0;i<lyricLines.length;i++){if(lyricLines[i].time<=audio.currentTime)active=i;else break}
-  const nodes=$("lyricsContent").querySelectorAll(".lyrics-line");nodes.forEach((node,i)=>node.classList.toggle("active",i===active));
-  if(active>=0&&nodes[active])nodes[active].scrollIntoView({block:"center",behavior:"smooth"});
- }
- $("openLyrics").addEventListener("click",loadLyrics);
+   if(!lyricLines.length||!$("lyricsModal").classList.contains("open"))return;
+   let active=-1;for(let i=0;i<lyricLines.length;i++){if(lyricLines[i].time<=audio.currentTime)active=i;else break}
+   const nodes=$("lyricsContent").querySelectorAll(".lyrics-line");nodes.forEach((node,i)=>node.classList.toggle("active",i===active));
+   if(active>=0&&nodes[active]&&active!==lastActiveLyric){lastActiveLyric=active;nodes[active].scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth")}
+  }
+  $("openLyrics").addEventListener("click",loadLyrics);
  $("closeLyrics").addEventListener("click",()=>{$("lyricsModal").classList.remove("open");$("lyricsModal").setAttribute("aria-hidden","true");lyricToken++;if(!$("customizeModal").classList.contains("open")&&!$("nowPlaying").classList.contains("open"))document.body.style.overflow=""});
  $("lyricsModal").addEventListener("click",e=>{if(e.target.id==="lyricsModal")$("closeLyrics").click()});
  audio.addEventListener("timeupdate",highlightLyrics);
