@@ -2675,11 +2675,11 @@ function addMessage(role, text, imageUrl = null) {
   if (role === "assistant") { renderEnnieWebsiteArtifact(content, text); renderEnnieVision(content, text); } else content.textContent = visibleText;
 
   if (role === "assistant") body.append(author);
-  if (role === "assistant") renderEnnieFileArtifact(body, rawText);
 
   // Сначала помещаем текстовый контейнер в DOM: renderAttachedImage()
   // вставляет изображение перед ним через insertBefore().
   body.append(content);
+  if (role === "assistant") renderEnnieFileArtifact(body, rawText);
 
   const renderAttachedImage = (url, altText = "Прикреплённое изображение") => {
     if (!url) return;
