@@ -1814,30 +1814,29 @@ function showEnnieQuotaNotice(quota = {}) {
         <div class="ennie-quota-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
         </div>
-        <div class="ennie-quota-kicker">ENNIE · DAILY LIMIT</div>
+        <div class="ennie-quota-kicker">ENNIE · ДНЕВНОЙ ЛИМИТ</div>
         <h2 id="ennieQuotaTitle">Лимит на сегодня исчерпан</h2>
         <p class="ennie-quota-description">Сегодня мы уже использовали все доступные сообщения. Я сохраню наш диалог, а продолжить общение можно будет после обновления лимита.</p>
         <div class="ennie-quota-count" id="ennieQuotaCount">50 из 50 сообщений</div>
         <button class="ennie-quota-button" type="button" id="ennieQuotaClose">Понятно</button>
       </section>`;
     document.body.appendChild(overlay);
+    const onKey = event => { if (event.key === "Escape") close(); };
     const close = () => {
       overlay.classList.remove("ennie-quota-visible");
       document.removeEventListener("keydown", onKey);
     };
-    const onKey = event => { if (event.key === "Escape") close(); };
     overlay.addEventListener("click", event => { if (event.target === overlay) close(); });
     overlay.querySelector("#ennieQuotaClose").addEventListener("click", close);
-    ennieQuotaNotice = { overlay, close };
+    ennieQuotaNotice = { overlay, close, onKey };
   }
   const used = Number.isFinite(Number(quota.used)) ? Number(quota.used) : 50;
   const limit = Number.isFinite(Number(quota.limit)) ? Number(quota.limit) : 50;
   const count = ennieQuotaNotice.overlay.querySelector("#ennieQuotaCount");
   count.textContent = used + " из " + limit + " сообщений";
   ennieQuotaNotice.overlay.classList.add("ennie-quota-visible");
-  document.addEventListener("keydown", event => {
-    if (event.key === "Escape") ennieQuotaNotice?.close();
-  }, { once: true });
+  document.removeEventListener("keydown", ennieQuotaNotice.onKey);
+  document.addEventListener("keydown", ennieQuotaNotice.onKey);
 }
 
 
