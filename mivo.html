@@ -1596,7 +1596,7 @@ render(allTracks());renderLocal();renderMixes();renderPlaylists();
    if(!lyricLines.length||!$("lyricsModal").classList.contains("open"))return;
    let active=-1;for(let i=0;i<lyricLines.length;i++){if(lyricLines[i].time<=audio.currentTime)active=i;else break}
    const nodes=$("lyricsContent").querySelectorAll(".lyrics-line");nodes.forEach((node,i)=>node.classList.toggle("active",i===active));
-   if(active>=0&&nodes[active]&&active!==lastActiveLyric){lastActiveLyric=active;nodes[active].scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth")}
+   if(active>=0&&nodes[active]&&active!==lastActiveLyric){lastActiveLyric=active;nodes[active].scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});}
   }
   $("openLyrics").addEventListener("click",loadLyrics);
  $("closeLyrics").addEventListener("click",()=>{$("lyricsModal").classList.remove("open");$("lyricsModal").setAttribute("aria-hidden","true");lyricToken++;if(!$("customizeModal").classList.contains("open")&&!$("nowPlaying").classList.contains("open"))document.body.style.overflow=""});
