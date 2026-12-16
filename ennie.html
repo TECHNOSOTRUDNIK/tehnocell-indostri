@@ -7432,8 +7432,11 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
   const intro=cinemaMoodLine();cinemaNowTitle.textContent=intro;cinemaSpeakIntro(intro);
   try{
    const fsTarget=cinemaPlayerWrap;
-   if(fsTarget?.requestFullscreen){try{await fsTarget.requestFullscreen();cinemaFullscreen=true;}catch(e){console.info("Fullscreen blocked; continuing in normal view",e);}}
-   cinemaStream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:5,max:10}},audio:false});
+   let fullscreenPromise=Promise.resolve();
+   if(fsTarget?.requestFullscreen)fullscreenPromise=fsTarget.requestFullscreen().then(()=>{cinemaFullscreen=true;}).catch(e=>{console.info("Fullscreen blocked; continuing in normal view",e);});
+   const displayPromise=navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:5,max:10}},audio:false});
+   cinemaStream=await displayPromise;
+   await fullscreenPromise;
    cinemaScreen.srcObject=cinemaStream;await cinemaScreen.play();
    const track=cinemaStream.getVideoTracks()[0];track?.addEventListener("ended",stopCinemaCapture,{once:true});
    cinemaAsk.disabled=false;cinemaShare.textContent="Вкладка подключена";cinemaShare.disabled=true;
