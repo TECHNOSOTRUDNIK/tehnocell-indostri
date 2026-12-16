@@ -1377,7 +1377,7 @@ body.light-theme .ennie-source-link{border-color:rgba(0,0,0,.13);background:rgba
 .ennie-library-empty{grid-column:1/-1;padding:24px 12px;border:1px dashed #ffffff22;border-radius:13px;text-align:center;color:#888;font-size:11px;line-height:1.6}
 .ennie-library-game{min-width:0;overflow:hidden;border:1px solid #ffffff1b;border-radius:12px;background:#0d0d0d}
 .ennie-library-cover{position:relative;width:100%;aspect-ratio:16/10;overflow:hidden;background:linear-gradient(145deg,#343434,#111);display:grid;place-items:center}
-.ennie-library-cover img{width:100%;height:100%;object-fit:cover}.ennie-library-cover-fallback{font-size:24px;font-weight:900;color:#eee;letter-spacing:-2px}
+.ennie-library-cover img{width:100%;height:100%;object-fit:contain;background:#080808;padding:5px}.ennie-library-cover-fallback{font-size:24px;font-weight:900;color:#eee;letter-spacing:-2px}
 .ennie-library-fav,.ennie-library-delete{position:absolute;top:6px;width:27px;height:27px;border:1px solid #ffffff38;border-radius:50%;background:#000b;color:#fff;font-size:14px;display:grid;place-items:center}
 .ennie-library-fav{right:6px}.ennie-library-delete{left:6px;font-size:13px;color:#ffb5b5}
 .ennie-library-fav.active{color:#fff}.ennie-library-game-info{padding:8px}
@@ -7360,18 +7360,28 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
   "minecraft bedrock":"https://commons.wikimedia.org/wiki/Special:FilePath/Minecraft_Key-art.png",
   "minecraft bedrock edition":"https://commons.wikimedia.org/wiki/Special:FilePath/Minecraft_Key-art.png",
   "roblox":"https://commons.wikimedia.org/wiki/Special:FilePath/Roblox_Icon_2022.png",
+  "counter strike 2":"https://commons.wikimedia.org/wiki/Special:FilePath/Counter-Strike_2_logo.svg",
+  "cs2":"https://commons.wikimedia.org/wiki/Special:FilePath/Counter-Strike_2_logo.svg"
+ };
+ const gameAliases={
+  "кс":"Counter-Strike 2","кс 2":"Counter-Strike 2","кс2":"Counter-Strike 2","кс го":"Counter-Strike 2","ксго":"Counter-Strike 2","cs":"Counter-Strike 2","cs 2":"Counter-Strike 2","cs2":"Counter-Strike 2","cs go":"Counter-Strike 2","csgo":"Counter-Strike 2","контр страйк":"Counter-Strike 2","контрстрайк":"Counter-Strike 2",
+  "майн":"Minecraft","майнкрафт":"Minecraft","minecraft":"Minecraft",
+  "роблокс":"Roblox","роблоксс":"Roblox","roblox":"Roblox",
+  "террария":"Terraria","terraria":"Terraria"
  };
  function coverKey(name){return String(name||"").toLowerCase().replace(/\\b(bedrock edition|java edition|edition)\\b/g,"").replace(/[^a-zа-яё0-9]+/gi," ").trim();}
+ function resolveGameName(name){const raw=String(name||"").trim().toLowerCase().replace(/ё/g,"е").replace(/[^a-zа-я0-9]+/gi," ").trim();return gameAliases[raw]||String(name||"").trim();}
  async function findCover(name){
   const key=coverKey(name);
   if(knownGameCovers[key])return knownGameCovers[key];
   try{
-   const url="https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch="+encodeURIComponent('"'+name+'" video game cover')+"&gsrlimit=8&prop=pageimages&piprop=thumbnail&pithumbsize=600&format=json&origin=*";
+   const queryName=resolveGameName(name);
+   const url="https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch="+encodeURIComponent(queryName+" video game")+"&gsrlimit=8&prop=pageimages&piprop=thumbnail&pithumbsize=600&format=json&origin=*";
    const res=await fetch(url,{headers:{Accept:"application/json"}});if(!res.ok)return "";
    const data=await res.json(),pages=Object.values(data.query?.pages||{});
-   const norm=String(name).toLowerCase().replace(/[^a-z0-9а-яё]+/gi,"");
-   const best=pages.filter(p=>p.thumbnail?.source&&String(p.title||"").toLowerCase().includes(String(name).toLowerCase())).sort((a,b)=>String(a.title).length-String(b.title).length)[0];
-   return best?.thumbnail?.source||"";
+   const target=queryName.toLowerCase().replace(/[^a-z0-9а-яё]+/gi,"");
+   const ranked=pages.filter(p=>p.thumbnail?.source).map(p=>{const title=String(p.title||"").toLowerCase().replace(/[^a-z0-9а-яё]+/gi,"");return {p,score:title===target?100:title.includes(target)?70:target.includes(title)?40:0};}).sort((a,b)=>b.score-a.score);
+   return ranked[0]?.score>=40?ranked[0].p.thumbnail.source:"";
   }catch(e){return "";}
  }
  function load(){try{games=JSON.parse(localStorage.getItem(userKey())||"[]");if(!Array.isArray(games))games=[];}catch(e){games=[];}
@@ -7386,7 +7396,7 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
  function closeForm(){form.hidden=true;form.reset();}
  $("ennieAddGameToggle").addEventListener('click',()=>{form.hidden=!form.hidden;if(!form.hidden)$("ennieNewGameName").focus();});
  $("ennieCancelGame").addEventListener('click',closeForm);
- form.addEventListener('submit',async e=>{e.preventDefault();const name=$("ennieNewGameName").value.trim();if(!name)return;const submit=form.querySelector('button[type="submit"]');submit.disabled=true;submit.textContent="Ищем обложку…";const cover=await findCover(name);games.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,platform:detectedPlatform,cover,seconds:0,startedAt:null,lastPlayed:0,favorite:false,addedAt:Date.now()});save();closeForm();render();submit.disabled=false;submit.textContent="Добавить в библиотеку";});
+ form.addEventListener('submit',async e=>{e.preventDefault();const enteredName=$("ennieNewGameName").value.trim();if(!enteredName)return;const name=resolveGameName(enteredName);const submit=form.querySelector('button[type="submit"]');submit.disabled=true;submit.textContent="Ищем обложку…";const cover=await findCover(name);games.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,platform:detectedPlatform,cover,seconds:0,startedAt:null,lastPlayed:0,favorite:false,addedAt:Date.now()});save();closeForm();render();submit.disabled=false;submit.textContent="Добавить в библиотеку";});
  $("ennieGamesSearch").addEventListener('input',render);
  document.querySelectorAll('[data-game-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.gameFilter;document.querySelectorAll('[data-game-filter]').forEach(x=>x.classList.toggle('active',x===b));render();}));
  grid.addEventListener('click',e=>{const del=e.target.closest('[data-delete]');if(del){const g=games.find(x=>x.id===del.dataset.delete);if(g&&confirm('Удалить «'+g.name+'» из игровой библиотеки?')){games=games.filter(x=>x.id!==g.id);save();render();}return;}const fav=e.target.closest('[data-fav]');if(fav){const g=games.find(x=>x.id===fav.dataset.fav);if(g){g.favorite=!g.favorite;save();render();}return;}const btn=e.target.closest('[data-session]');if(!btn)return;const g=games.find(x=>x.id===btn.dataset.session);if(!g)return;if(g.startedAt){g.seconds=totalSeconds(g);g.startedAt=null;}else{games.forEach(x=>{if(x.startedAt){x.seconds=totalSeconds(x);x.startedAt=null;}});g.startedAt=Date.now();g.lastPlayed=Date.now();}save();render();});
