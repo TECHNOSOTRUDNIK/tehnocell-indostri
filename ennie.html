@@ -1354,6 +1354,21 @@ body.light-theme .ennie-source-link{border-color:rgba(0,0,0,.13);background:rgba
 .ennie-space-toast{position:fixed;z-index:10000;left:50%;bottom:24px;transform:translate(-50%,18px);width:min( calc(100vw - 28px),390px);padding:15px 17px;border:1px solid #ffffff25;border-radius:15px;background:#191919;color:#f5f5f5;box-shadow:0 15px 45px #0009;font-size:12px;line-height:1.6;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
 .ennie-space-toast.show{opacity:1;transform:translate(-50%,0)}.ennie-space-toast strong{display:block;margin-bottom:3px;font-size:11px;letter-spacing:.5px}
 @media(max-width:650px){.ennie-minecraft-card{padding:19px}.ennie-minecraft-title{font-size:17px}}
+
+.ennie-cinema-search{padding:16px;border:1px solid #ffffff1b;border-radius:16px;background:linear-gradient(145deg,#1b1b1b,#101010)}
+.ennie-cinema-search label{display:block;margin-bottom:10px;font-size:11px;font-weight:700;color:#eee}
+.ennie-cinema-search-row{display:flex;gap:8px}
+.ennie-cinema-search-row input{min-width:0;flex:1;height:44px;padding:0 12px;border:1px solid #ffffff25;border-radius:11px;outline:none;background:#080808;color:#f5f5f5;font-size:12px}
+.ennie-cinema-search-row input:focus{border-color:#ffffff75}
+.ennie-cinema-search-row button{min-width:76px;padding:0 14px;border:0;border-radius:11px;background:#f2f2f2;color:#111;font-size:11px;font-weight:800}
+.ennie-cinema-sources{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.ennie-cinema-sources button{padding:8px 11px;border:1px solid #ffffff20;border-radius:20px;background:#ffffff08;color:#aaa;font-size:9px}
+.ennie-cinema-sources button.is-active{background:#eee;color:#111;border-color:#eee}
+.ennie-cinema-hint{margin-top:12px;color:#858585;font-size:10px;line-height:1.6}
+.ennie-cinema-info{margin-top:12px;padding:13px;border:1px solid #ffffff14;border-radius:13px;background:#ffffff06}
+.ennie-cinema-info strong{font-size:10px;color:#ddd}.ennie-cinema-info p{margin-top:6px;font-size:10px;line-height:1.65;color:#888}
+@media(max-width:420px){.ennie-cinema-search-row{flex-direction:column}.ennie-cinema-search-row button{height:42px}}
+
 </style>
 
 
@@ -7320,7 +7335,21 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
     <button class="ennie-space-back" id="ennieSpaceBack" type="button">← Назад</button>
    </section>
    <section class="ennie-space-detail" id="ennieSpaceBooks"><div class="ennie-space-detail-head"><span class="ennie-space-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.2A2.2 2.2 0 0 1 6.2 3H20v16H6.2A2.2 2.2 0 0 0 4 21V5.2Z"/><path d="M4 17.5a2.2 2.2 0 0 1 2.2-2.2H20M8 7h8M8 10h6"/></svg></span><div><h3>Книги</h3><p>Локальная библиотека материалов</p></div></div><p>Позже добавим импорт EPUB, PDF и TXT, чтение по главам, заметки и память о событиях сюжета. Полные тексты книг не будут публиковаться или раздаваться.</p><button class="ennie-space-back" type="button">← К библиотеке миров</button></section>
-   <section class="ennie-space-detail" id="ennieSpaceCinema"><div class="ennie-space-detail-head"><span class="ennie-space-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3V9Z"/></svg></span><div><h3>Кино и видео</h3><p>Совместный просмотр</p></div></div><p>Добавим обсуждение сцен и контекста видео. Возможности анализа будут зависеть от источника и защиты контента: некоторые DRM-видео не позволяют захват экрана.</p><button class="ennie-space-back" type="button">← К библиотеке миров</button></section>
+   <section class="ennie-space-detail" id="ennieSpaceCinema">
+    <div class="ennie-space-detail-head"><span class="ennie-space-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3V9Z"/></svg></span><div><h3>ENNIE CINEMA</h3><p>Поиск фильмов через Яндекс Видео</p></div></div>
+    <div class="ennie-cinema-search">
+     <label for="ennieCinemaQuery">Какой фильм будем искать?</label>
+     <div class="ennie-cinema-search-row"><input id="ennieCinemaQuery" type="search" maxlength="120" placeholder="Например, Железный человек" autocomplete="off"><button id="ennieCinemaSearch" type="button">Найти</button></div>
+     <div class="ennie-cinema-sources" role="group" aria-label="Источники видео">
+      <button type="button" class="is-active" data-cinema-source="all">Все источники</button>
+      <button type="button" data-cinema-source="vk">VK Видео</button>
+      <button type="button" data-cinema-source="rutube">RUTUBE</button>
+     </div>
+     <div class="ennie-cinema-hint" id="ennieCinemaHint">Энни подготовит запрос и откроет результаты Яндекс Видео. Выбери подходящий источник — например, VK Видео или RUTUBE.</div>
+    </div>
+    <div class="ennie-cinema-info"><strong>Как это работает сейчас</strong><p>Яндекс находит видео на разных открытых видеоплощадках. Некоторые ролики можно смотреть прямо в результатах, для других потребуется перейти на сайт источника. Автоматический выбор и запуск конкретной копии фильма добавим после подключения поиска к ENNIE.</p></div>
+    <button class="ennie-space-back" type="button">← К библиотеке миров</button>
+   </section>
    <section class="ennie-space-detail" id="ennieSpaceWorlds"><div class="ennie-space-detail-head"><span class="ennie-space-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.5 9h17M3.5 15h17M12 3c2.2 2.4 3.2 5.4 3.2 9s-1 6.6-3.2 9c-2.2-2.4-3.2-5.4-3.2-9S9.8 5.4 12 3Z"/></svg></span><div><h3>Другие миры</h3><p>Модульная архитектура</p></div></div><p>Новые среды будут подключаться отдельными адаптерами к общему движку SPACE, без необходимости строить отдельное приложение для каждого мира.</p><button class="ennie-space-back" type="button">← К библиотеке миров</button></section>
   </main>
  </section>
@@ -7353,6 +7382,29 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
  layer.querySelectorAll("[data-space-module]").forEach(card=>card.addEventListener("click",()=>{
   showLibrary();const target=document.getElementById(detailIds[card.dataset.spaceModule]);if(target){target.classList.add("active");target.scrollIntoView({behavior:"smooth",block:"nearest"});}
  }));
+
+ const cinemaQuery=document.getElementById("ennieCinemaQuery");
+ const cinemaSearch=document.getElementById("ennieCinemaSearch");
+ const cinemaHint=document.getElementById("ennieCinemaHint");
+ let cinemaSource="all";
+ layer.querySelectorAll("[data-cinema-source]").forEach(button=>button.addEventListener("click",()=>{
+  cinemaSource=button.dataset.cinemaSource;
+  layer.querySelectorAll("[data-cinema-source]").forEach(x=>x.classList.toggle("is-active",x===button));
+ }));
+ function searchCinema(){
+  const title=(cinemaQuery?.value||"").trim();
+  if(!title){ennieSpaceToast("ENNIE CINEMA","Напиши название фильма, который будем искать.");cinemaQuery?.focus();return;}
+  let query=title+" фильм смотреть";
+  if(cinemaSource==="vk")query+=" host:vk.com";
+  if(cinemaSource==="rutube")query+=" host:rutube.ru";
+  const url="https://yandex.ru/video/search?text="+encodeURIComponent(query);
+  if(cinemaHint)cinemaHint.textContent="Открываю Яндекс Видео по запросу «"+title+"». Выбери подходящий результат на видеоплощадке.";
+  const win=window.open(url,"_blank","noopener,noreferrer");
+  if(!win)window.location.href=url;
+ }
+ if(cinemaSearch)cinemaSearch.addEventListener("click",searchCinema);
+ if(cinemaQuery)cinemaQuery.addEventListener("keydown",e=>{if(e.key==="Enter")searchCinema();});
+
  layer.querySelectorAll(".ennie-space-back").forEach(button=>button.addEventListener("click",()=>{showLibrary();layer.querySelector(".ennie-space-content").scrollTo({top:0,behavior:"smooth"});}));
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&layer.classList.contains("open"))close();});
 })();
