@@ -1341,6 +1341,38 @@ body.light-theme .ennie-source-link{border-color:rgba(0,0,0,.13);background:rgba
 .ennie-games-panel .ennie-space-note{margin-top:15px}
 @media(max-width:380px){.ennie-games-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
+<style id="ennieGamesLibraryStyles">
+.ennie-library-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:14px 0}
+.ennie-library-stat{padding:10px 8px;border:1px solid #ffffff17;border-radius:12px;background:#ffffff06;text-align:center}
+.ennie-library-stat b{display:block;color:#f2f2f2;font-size:16px}.ennie-library-stat span{display:block;margin-top:4px;color:#777;font-size:8px;letter-spacing:.4px}
+.ennie-library-toolbar{display:flex;gap:8px;margin:12px 0}
+.ennie-library-toolbar input{flex:1;min-width:0;padding:12px;border:1px solid #ffffff1c;border-radius:11px;background:#090909;color:#eee;font-size:11px;outline:none}
+.ennie-library-toolbar button,.ennie-add-game-actions button{padding:0 13px;border:1px solid #ffffff25;border-radius:11px;background:#eee;color:#111;font-size:10px;font-weight:800;white-space:nowrap}
+.ennie-add-game-form{margin:12px 0;padding:14px;border:1px solid #ffffff20;border-radius:14px;background:#0b0b0b}
+.ennie-add-game-form[hidden]{display:none}.ennie-add-game-title{margin-bottom:12px;font-size:13px;font-weight:800}
+.ennie-add-game-form label{display:block;margin:10px 0;color:#aaa;font-size:10px}
+.ennie-add-game-form input,.ennie-add-game-form select{display:block;width:100%;margin-top:6px;padding:11px;border:1px solid #ffffff20;border-radius:9px;background:#151515;color:#eee;font-size:11px}
+.ennie-add-game-form input[type=file]{font-size:10px}.ennie-add-game-form small{display:block;margin-top:5px;color:#777;font-size:9px;line-height:1.5}
+.ennie-add-game-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}.ennie-add-game-actions button{min-height:37px}.ennie-add-game-actions button:first-child{background:#181818;color:#ddd}
+.ennie-library-filters{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px}
+.ennie-library-filters button{padding:7px 10px;border:1px solid #ffffff18;border-radius:20px;background:#111;color:#888;font-size:9px;white-space:nowrap}
+.ennie-library-filters button.active{background:#eee;color:#111;border-color:#eee}
+.ennie-library-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ennie-library-empty{grid-column:1/-1;padding:24px 12px;border:1px dashed #ffffff22;border-radius:13px;text-align:center;color:#888;font-size:11px;line-height:1.6}
+.ennie-library-game{min-width:0;overflow:hidden;border:1px solid #ffffff1b;border-radius:14px;background:#0d0d0d}
+.ennie-library-cover{position:relative;width:100%;aspect-ratio:4/5;overflow:hidden;background:linear-gradient(145deg,#343434,#111);display:grid;place-items:center}
+.ennie-library-cover img{width:100%;height:100%;object-fit:cover}.ennie-library-cover-fallback{font-size:29px;font-weight:900;color:#eee;letter-spacing:-2px}
+.ennie-library-fav{position:absolute;top:7px;right:7px;width:29px;height:29px;border:1px solid #ffffff38;border-radius:50%;background:#0009;color:#aaa;font-size:15px}
+.ennie-library-fav.active{color:#fff}.ennie-library-game-info{padding:10px}
+.ennie-library-game-info b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#eee;font-size:11px}
+.ennie-library-game-info small{display:block;margin-top:4px;color:#777;font-size:8px}
+.ennie-library-time{display:flex;justify-content:space-between;gap:5px;margin:9px 0;color:#aaa;font-size:9px}
+.ennie-library-session{width:100%;min-height:34px;border:1px solid #ffffff25;border-radius:9px;background:#eee;color:#111;font-size:9px;font-weight:800}
+.ennie-library-session.running{background:#222;color:#eee;border-color:#777}
+.ennie-library-insight{display:flex;flex-direction:column;gap:5px;margin-top:13px;padding:12px;border:1px solid #ffffff1b;border-radius:12px;background:linear-gradient(120deg,#ffffff0b,#ffffff03)}
+.ennie-library-insight b{font-size:10px;color:#eee}.ennie-library-insight span{font-size:9px;line-height:1.6;color:#888}
+@media(max-width:360px){.ennie-library-grid{gap:7px}.ennie-library-game-info{padding:8px}}
+</style>
 </head>
 <body>
 
@@ -7243,16 +7275,20 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
     <button class="ennie-space-card" type="button" data-space-module="worlds"><span class="ennie-space-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.5 9h17M3.5 15h17M12 3c2.2 2.4 3.2 5.4 3.2 9s-1 6.6-3.2 9c-2.2-2.4-3.2-5.4-3.2-9S9.8 5.4 12 3Z"/></svg></span><h4>Другие миры</h4><p>Расширяемая система для новых приложений и цифровых пространств.</p><span class="ennie-space-badge">РАСШИРЕНИЕ</span></button>
    </div>
    <section class="ennie-space-detail ennie-games-panel" id="ennieSpaceGames">
-    <div class="ennie-space-detail-head"><span class="ennie-space-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 8.2h9.6a4 4 0 0 1 3.8 3l1 4.1a2.6 2.6 0 0 1-4.3 2.5l-2.1-1.9H8.8l-2.1 1.9a2.6 2.6 0 0 1-4.3-2.5l1-4.1a4 4 0 0 1 3.8-3Z"/><path d="M8 10.5v4M6 12.5h4M16.5 11.5h.01M18.5 14h.01"/></svg></span><div><h3>Игровая библиотека</h3><p>Миры, в которые Энни сможет отправиться вместе с тобой</p></div></div>
-    <div class="ennie-games-grid">
-     <div class="ennie-game-tile"><span class="ennie-game-avatar game-minecraft">M</span><b>Minecraft</b><small>Песочница</small></div>
-     <div class="ennie-game-tile"><span class="ennie-game-avatar game-roblox">R</span><b>Roblox</b><small>Игровая платформа</small></div>
-     <div class="ennie-game-tile"><span class="ennie-game-avatar game-terraria">T</span><b>Terraria</b><small>Приключение</small></div>
-     <div class="ennie-game-tile"><span class="ennie-game-avatar game-freefire">FF</span><b>Free Fire</b><small>Экшен</small></div>
-     <div class="ennie-game-tile"><span class="ennie-game-avatar game-pubg">P</span><b>PUBG MOBILE</b><small>Выживание</small></div>
-     <div class="ennie-game-tile"><span class="ennie-game-avatar game-delta">Δ</span><b>Delta Force</b><small>Тактика</small></div>
-    </div>
-    <div class="ennie-space-note">Это каталог направлений ENNIE SPACE. Подключение каждой игры и функции Энни будут добавляться отдельно — карточки пока не означают, что управление уже доступно.</div>
+    <div class="ennie-space-detail-head"><span class="ennie-space-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 8.2h9.6a4 4 0 0 1 3.8 3l1 4.1a2.6 2.6 0 0 1-4.3 2.5l-2.1-1.9H8.8l-2.1 1.9a2.6 2.6 0 0 1-4.3-2.5l1-4.1a4 4 0 0 1 3.8-3Z"/><path d="M8 10.5v4M6 12.5h4M16.5 11.5h.01M18.5 14h.01"/></svg></span><div><h3>Моя игровая библиотека</h3><p>Игры, в которые ты играешь</p></div></div>
+    <div class="ennie-library-stats" id="ennieLibraryStats"></div>
+    <div class="ennie-library-toolbar"><input id="ennieGamesSearch" type="search" placeholder="Найти игру..." autocomplete="off"><button type="button" id="ennieAddGameToggle">＋ Добавить</button></div>
+    <form class="ennie-add-game-form" id="ennieAddGameForm" hidden>
+     <div class="ennie-add-game-title">Новая игра</div>
+     <label>Название игры<input id="ennieNewGameName" maxlength="60" placeholder="Например, Minecraft" required></label>
+     <label>Платформа<select id="ennieNewGamePlatform"><option>Android</option><option>ПК</option><option>PlayStation</option><option>Xbox</option><option>Nintendo</option><option>Другое</option></select></label>
+     <label>Обложка игры<input id="ennieNewGameCover" type="file" accept="image/*"><small>Выбери изображение из галереи. Энни подготовит обложку автоматически.</small></label>
+     <div class="ennie-add-game-actions"><button type="button" id="ennieCancelGame">Отмена</button><button type="submit">Добавить в библиотеку</button></div>
+    </form>
+    <div class="ennie-library-filters"><button type="button" class="active" data-game-filter="all">Все</button><button type="button" data-game-filter="recent">Недавно запускал</button><button type="button" data-game-filter="favorite">Избранное</button></div>
+    <div class="ennie-library-grid" id="ennieLibraryGrid"><div class="ennie-library-empty">Твоя библиотека пока пуста. Добавь первую игру.</div></div>
+    <div class="ennie-library-insight" id="ennieLibraryInsight"><b>Идея Энни</b><span>Здесь появится твоя игровая статистика, любимые миры и личные рекорды.</span></div>
+    <div class="ennie-space-note">Игры не считываются автоматически из Android или других устройств: добавляй их сюда сам. Время будет учитываться, когда ты запускаешь игровую сессию кнопкой на карточке. Данные этой версии хранятся на текущем устройстве и в этом браузере.</div>
     <button class="ennie-space-back" type="button">← К библиотеке миров</button>
    </section>
    <section class="ennie-space-detail" id="ennieSpaceBooks"><div class="ennie-space-detail-head"><span class="ennie-space-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.2A2.2 2.2 0 0 1 6.2 3H20v16H6.2A2.2 2.2 0 0 0 4 21V5.2Z"/><path d="M4 17.5a2.2 2.2 0 0 1 2.2-2.2H20M8 7h8M8 10h6"/></svg></span><div><h3>Книги</h3><p>Локальная библиотека материалов</p></div></div><p>Позже добавим импорт EPUB, PDF и TXT, чтение по главам, заметки и память о событиях сюжета. Полные тексты книг не будут публиковаться или раздаваться.</p><button class="ennie-space-back" type="button">← К библиотеке миров</button></section>
@@ -7287,6 +7323,55 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
  }));
  layer.querySelectorAll(".ennie-space-back").forEach(button=>button.addEventListener("click",()=>{showLibrary();layer.querySelector(".ennie-space-content").scrollTo({top:0,behavior:"smooth"});}));
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&layer.classList.contains("open"))close();});
+})();
+</script>
+
+<script id="ennieGamesLibraryEngine">
+(function(){
+ const $=id=>document.getElementById(id);
+ const grid=$("ennieLibraryGrid"),form=$("ennieAddGameForm");
+ if(!grid||!form)return;
+ const userKey=()=>{try{return "ennie_space_games_v1_"+(window.currentUser?.id||"local");}catch(e){return "ennie_space_games_v1_local";}};
+ let games=[],filter="all",timer=null;
+ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const hours=seconds=>{const h=seconds/3600;return h<1?Math.round(seconds/60)+" мин":h.toFixed(1)+" ч";};
+ function load(){try{games=JSON.parse(localStorage.getItem(userKey())||"[]");if(!Array.isArray(games))games=[];}catch(e){games=[];}}
+ function save(){try{localStorage.setItem(userKey(),JSON.stringify(games));}catch(e){alert("Не удалось сохранить библиотеку. Возможно, обложки занимают слишком много места.");}}
+ function totalSeconds(g){return (Number(g.seconds)||0)+(g.startedAt?Math.max(0,Math.floor((Date.now()-g.startedAt)/1000)):0);}
+ function render(){
+  const q=($("ennieGamesSearch")?.value||"").trim().toLowerCase();
+  const shown=games.filter(g=>(filter==="all"||(filter==="recent"&&g.lastPlayed)||(filter==="favorite"&&g.favorite))&&g.name.toLowerCase().includes(q)).sort((a,b)=>(b.lastPlayed||0)-(a.lastPlayed||0));
+  const total=games.reduce((n,g)=>n+totalSeconds(g),0),active=games.filter(g=>g.startedAt).length;
+  $("ennieLibraryStats").innerHTML='<div class="ennie-library-stat"><b>'+games.length+'</b><span>ИГР В БИБЛИОТЕКЕ</span></div><div class="ennie-library-stat"><b>'+hours(total)+'</b><span>ВСЕГО В ИГРЕ</span></div><div class="ennie-library-stat"><b>'+active+'</b><span>АКТИВНЫХ СЕССИЙ</span></div>';
+  grid.innerHTML=shown.length?shown.map(g=>'<article class="ennie-library-game"><div class="ennie-library-cover">'+(g.cover?'<img src="'+g.cover+'" alt="'+esc(g.name)+'">':'<span class="ennie-library-cover-fallback">'+esc(g.name.slice(0,2).toUpperCase())+'</span>')+'<button type="button" class="ennie-library-fav '+(g.favorite?'active':'')+'" data-fav="'+g.id+'" aria-label="Избранное">'+(g.favorite?'★':'☆')+'</button></div><div class="ennie-library-game-info"><b>'+esc(g.name)+'</b><small>'+esc(g.platform||"Другая платформа")+'</small><div class="ennie-library-time"><span>'+hours(totalSeconds(g))+'</span><span>'+(g.lastPlayed?'Играли недавно':'Ещё не запускали')+'</span></div><button type="button" class="ennie-library-session '+(g.startedAt?'running':'')+'" data-session="'+g.id+'">'+(g.startedAt?'■ Завершить сессию':'▶ Начать сессию')+'</button></div></article>').join(''):'<div class="ennie-library-empty">'+(games.length?'Ничего не найдено. Попробуй другое название.':'Твоя библиотека пока пуста. Добавь первую игру и выбери для неё обложку.')+'</div>';
+  const top=[...games].sort((a,b)=>totalSeconds(b)-totalSeconds(a))[0];
+  $("ennieLibraryInsight").innerHTML='<b>Идея Энни</b><span>'+(top&&totalSeconds(top)>0?'Больше всего времени ты провёл в «'+esc(top.name)+'» — '+hours(totalSeconds(top))+'. Добавь ещё игры, и я смогу вести твой личный игровой дневник.':'Начни первую игровую сессию. Я буду считать время, отмечать последние запуски и помогать находить твои игровые привычки.')+'</span>';
+ }
+ function closeForm(){form.hidden=true;form.reset();}
+ $("ennieAddGameToggle").addEventListener('click',()=>{form.hidden=!form.hidden;if(!form.hidden)$("ennieNewGameName").focus();});
+ $("ennieCancelGame").addEventListener('click',closeForm);
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();const name=$("ennieNewGameName").value.trim();if(!name)return;
+  let cover="";
+  const file=$("ennieNewGameCover").files?.[0];
+  if(file){
+   if(!file.type.startsWith("image/")){alert("Выбери файл изображения.");return;}
+   if(file.size>8*1024*1024){alert("Обложка слишком большая. Выбери изображение до 8 МБ.");return;}
+   try{cover=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>{const img=new Image();img.onerror=reject;img.onload=()=>{const c=document.createElement("canvas"),w=360,h=Math.round(img.height*(360/img.width));c.width=w;c.height=Math.min(540,h);const ctx=c.getContext("2d");ctx.drawImage(img,0,0,w,c.height);resolve(c.toDataURL("image/jpeg",.76));};img.src=reader.result;};reader.readAsDataURL(file);});}catch(err){alert("Не получилось обработать обложку.");return;}
+  }
+  games.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,platform:$("ennieNewGamePlatform").value,cover,seconds:0,startedAt:null,lastPlayed:0,favorite:false,addedAt:Date.now()});
+  save();closeForm();render();
+ });
+ $("ennieGamesSearch").addEventListener('input',render);
+ document.querySelectorAll('[data-game-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.gameFilter;document.querySelectorAll('[data-game-filter]').forEach(x=>x.classList.toggle('active',x===b));render();}));
+ grid.addEventListener('click',e=>{
+  const fav=e.target.closest('[data-fav]');if(fav){const g=games.find(x=>x.id===fav.dataset.fav);if(g){g.favorite=!g.favorite;save();render();}return;}
+  const btn=e.target.closest('[data-session]');if(!btn)return;
+  const g=games.find(x=>x.id===btn.dataset.session);if(!g)return;
+  if(g.startedAt){g.seconds=totalSeconds(g);g.startedAt=null;}else{games.forEach(x=>{if(x.startedAt){x.seconds=totalSeconds(x);x.startedAt=null;}});g.startedAt=Date.now();g.lastPlayed=Date.now();}
+  save();render();
+ });
+ load();render();timer=setInterval(render,15000);
 })();
 </script>
 
