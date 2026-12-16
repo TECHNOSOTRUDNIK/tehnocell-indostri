@@ -3926,11 +3926,10 @@ async function sendMessage() {
     try {
       const connectionKey = "ennie_connection_activity_v2";
       const previous = JSON.parse(localStorage.getItem(connectionKey) || "{}");
-      const activity = {
-        eventId: (Number(previous.eventId) || 0) + 1,
-        message: visibleText.slice(0, 1200),
-        lastChatAt: new Date().toISOString()
-      };
+      const eventId = (Number(previous.eventId) || 0) + 1;
+      const events = Array.isArray(previous.events) ? previous.events : [];
+      events.push({ id: eventId, message: visibleText.slice(0, 1200), at: new Date().toISOString() });
+      const activity = { eventId, events: events.slice(-200), lastChatAt: new Date().toISOString() };
       localStorage.setItem(connectionKey, JSON.stringify(activity));
     } catch (connectionError) {
       console.warn("ENNIE HEARTSPACE activity was not saved:", connectionError);
