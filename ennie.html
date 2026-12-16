@@ -298,6 +298,52 @@ button:focus-visible {
     position:relative;
 }
 
+/* Лёгкий фон ENNIE: два мягких световых пятна без canvas и тяжёлых фильтров */
+.welcome::before,
+.welcome::after {
+    content:"";
+    position:absolute;
+    z-index:0;
+    pointer-events:none;
+    width:min(72vw,620px);
+    height:min(72vw,620px);
+    border-radius:50%;
+    opacity:.16;
+    background:radial-gradient(ellipse at center,
+        rgba(255,255,255,.42) 0%,
+        rgba(255,255,255,.13) 32%,
+        rgba(255,255,255,0) 70%);
+    will-change:transform;
+    contain:layout paint;
+}
+.welcome::before {
+    top:-28%;
+    left:-22%;
+    animation:ennieMistDriftA 34s ease-in-out infinite alternate;
+}
+.welcome::after {
+    right:-24%;
+    bottom:-30%;
+    opacity:.12;
+    animation:ennieMistDriftB 42s ease-in-out infinite alternate;
+}
+.welcome > * {
+    position:relative;
+    z-index:1;
+}
+@keyframes ennieMistDriftA {
+    from { transform:translate3d(0,0,0) scale(.92); }
+    to   { transform:translate3d(13%,10%,0) scale(1.08); }
+}
+@keyframes ennieMistDriftB {
+    from { transform:translate3d(0,0,0) scale(1.06); }
+    to   { transform:translate3d(-12%,-9%,0) scale(.94); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .welcome::before,.welcome::after { animation:none; }
+}
+
+
 .core-wrap {
     width:280px;
     height:280px;
