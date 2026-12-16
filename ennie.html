@@ -1270,6 +1270,45 @@ body.light-theme .ennie-source-link{border-color:rgba(0,0,0,.13);background:rgba
  .ennie-projects-project-name{font-size:12px}
 }
 </style>
+
+<style id="ennieSpaceStyles">
+.ennie-space-open{width:100%;display:flex;align-items:center;gap:11px;padding:12px;margin:7px 0 8px;border:1px solid rgba(255,255,255,.2);border-radius:15px;background:linear-gradient(120deg,#242424,#111 75%);text-align:left;color:#f5f5f5;transition:transform .2s,border-color .2s,background .2s}
+.ennie-space-open:active{transform:scale(.985)}
+.ennie-space-open:hover{border-color:#ffffff55;background:linear-gradient(120deg,#2b2b2b,#141414 75%)}
+.ennie-space-symbol{width:34px;height:34px;display:grid;place-items:center;border:1px solid #ffffff30;border-radius:11px;background:#ffffff0b;font-size:21px}
+.ennie-space-label{min-width:0}.ennie-space-label strong,.ennie-space-label small{display:block}.ennie-space-label strong{font-size:12px;letter-spacing:.7px}.ennie-space-label small{font-size:9px;color:#929292;margin-top:4px;line-height:1.35}
+.ennie-space-arrow{margin-left:auto;color:#888;font-size:15px}
+.ennie-space-layer{position:fixed;inset:0;z-index:1400;display:none;padding:clamp(9px,2.5vw,26px);background:rgba(0,0,0,.78);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.ennie-space-layer.open{display:flex;animation:ennieSpaceFade .2s ease}
+@keyframes ennieSpaceFade{from{opacity:0}to{opacity:1}}
+.ennie-space-shell{width:min(1120px,100%);height:min(850px,100%);margin:auto;min-height:0;display:flex;flex-direction:column;overflow:hidden;border:1px solid #ffffff1c;border-radius:25px;background:radial-gradient(ellipse at 85% 0%,#242424 0%,transparent 38%),#0b0b0b;box-shadow:0 30px 100px #000b;color:#f5f5f5}
+.ennie-space-head{display:flex;align-items:center;gap:15px;padding:22px 25px;border-bottom:1px solid #ffffff12}
+.ennie-space-mark{width:43px;height:43px;display:grid;place-items:center;border:1px solid #ffffff35;border-radius:14px;background:linear-gradient(145deg,#292929,#101010);font-size:20px}
+.ennie-space-heading{min-width:0;flex:1}.ennie-space-kicker{font-size:9px;letter-spacing:2px;color:#888}.ennie-space-title{margin-top:5px;font-size:22px;font-weight:750;letter-spacing:1px}.ennie-space-subtitle{margin-top:5px;font-size:11px;color:#888;line-height:1.5}
+.ennie-space-close{width:38px;height:38px;border:1px solid #ffffff1c;border-radius:12px;background:#ffffff08;color:#ddd;font-size:23px}
+.ennie-space-content{flex:1;min-height:0;overflow:auto;padding:23px 25px 30px}
+.ennie-space-intro{padding:18px 19px;border:1px solid #ffffff17;border-radius:18px;background:linear-gradient(120deg,#1d1d1d,#111);margin-bottom:23px}
+.ennie-space-intro strong{font-size:14px}.ennie-space-intro p{max-width:760px;margin-top:8px;color:#999;font-size:11px;line-height:1.7}
+.ennie-space-section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
+.ennie-space-section-title h3{font-size:12px;letter-spacing:1.5px}.ennie-space-section-title span{font-size:9px;color:#777}
+.ennie-space-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ennie-space-card{min-width:0;min-height:155px;padding:17px;border:1px solid #ffffff17;border-radius:17px;background:linear-gradient(145deg,#191919,#101010);text-align:left;color:#f5f5f5;transition:transform .2s,border-color .2s}
+.ennie-space-card:hover{transform:translateY(-2px);border-color:#ffffff45}.ennie-space-card:active{transform:scale(.985)}
+.ennie-space-card-icon{width:38px;height:38px;display:grid;place-items:center;border:1px solid #ffffff1c;border-radius:12px;background:#ffffff09;font-size:19px;margin-bottom:16px}
+.ennie-space-card h4{font-size:13px;margin-bottom:6px}.ennie-space-card p{font-size:10px;color:#888;line-height:1.6}
+.ennie-space-badge{display:inline-flex;margin-top:12px;padding:5px 8px;border:1px solid #ffffff18;border-radius:20px;color:#aaa;font-size:8px;letter-spacing:.6px}
+.ennie-space-detail{display:none;margin-top:17px;padding:19px;border:1px solid #ffffff20;border-radius:18px;background:#121212}
+.ennie-space-detail.active{display:block;animation:ennieSpaceFade .2s ease}
+.ennie-space-detail-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}.ennie-space-detail-head .ennie-space-card-icon{margin:0}
+.ennie-space-detail h3{font-size:16px}.ennie-space-detail p,.ennie-space-detail li{font-size:11px;line-height:1.75;color:#aaa}
+.ennie-space-detail ul{padding-left:18px;margin:12px 0}
+.ennie-space-note{margin-top:14px;padding:12px 13px;border-left:2px solid #aaa;border-radius:0 10px 10px 0;background:#ffffff08;color:#999;font-size:10px;line-height:1.65}
+.ennie-space-back{margin-top:15px;padding:10px 13px;border:1px solid #ffffff20;border-radius:10px;background:#ffffff09;color:#eee;font-size:10px}
+@media(max-width:650px){.ennie-space-layer{padding:0}.ennie-space-shell{width:100%;height:100%;border:0;border-radius:0}.ennie-space-head{padding:17px 16px;gap:11px}.ennie-space-mark{width:38px;height:38px}.ennie-space-title{font-size:19px}.ennie-space-content{padding:16px 15px 25px}.ennie-space-grid{grid-template-columns:1fr 1fr;gap:8px}.ennie-space-card{min-height:145px;padding:13px}.ennie-space-card-icon{margin-bottom:12px}.ennie-space-intro{padding:15px}}
+@media(max-width:360px){.ennie-space-grid{grid-template-columns:1fr}.ennie-space-card{min-height:125px}}
+@media(prefers-reduced-motion:reduce){.ennie-space-layer.open,.ennie-space-detail.active{animation:none}.ennie-space-open,.ennie-space-card{transition:none}}
+</style>
+
 </head>
 <body>
 
@@ -1306,6 +1345,12 @@ body.light-theme .ennie-source-link{border-color:rgba(0,0,0,.13);background:rgba
       <span class="ennie-projects-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M3.8 9h16.4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></span>
       <span><strong>Проекты</strong><small>Твои идеи и рабочие пространства</small></span>
       <span class="ennie-projects-arrow">↗</span>
+    </button>
+
+    <button class="ennie-space-open" id="ennieSpaceOpen" type="button" aria-haspopup="dialog" aria-controls="ennieSpaceLayer">
+      <span class="ennie-space-symbol" aria-hidden="true">⌘</span>
+      <span class="ennie-space-label"><strong>ENNIE SPACE</strong><small>Цифровые миры и совместные действия</small></span>
+      <span class="ennie-space-arrow" aria-hidden="true">↗</span>
     </button>
 
     <div class="history-heading">ТВОИ ДИАЛОГИ</div>
@@ -7147,6 +7192,58 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
 })();
 </script>
 
+
+
+<div class="ennie-space-layer" id="ennieSpaceLayer" aria-hidden="true">
+ <section class="ennie-space-shell" role="dialog" aria-modal="true" aria-labelledby="ennieSpaceTitle">
+  <header class="ennie-space-head">
+   <div class="ennie-space-mark" aria-hidden="true">⌘</div>
+   <div class="ennie-space-heading"><div class="ennie-space-kicker">TEHNOCELL DIGITAL ENVIRONMENT</div><div class="ennie-space-title" id="ennieSpaceTitle">ENNIE SPACE</div><div class="ennie-space-subtitle">Среда, в которой Энни сможет исследовать цифровые миры и действовать вместе с тобой.</div></div>
+   <button class="ennie-space-close" id="ennieSpaceClose" type="button" aria-label="Закрыть">×</button>
+  </header>
+  <main class="ennie-space-content">
+   <section class="ennie-space-intro"><strong>Не просто чат. Целая цифровая среда.</strong><p>SPACE объединит игровые миры, книги, кино и другие интерактивные среды. Для каждого направления будет собственный модуль, а общая система будет отвечать за сеансы, наблюдение, планирование и действия Энни.</p></section>
+   <div class="ennie-space-section-title"><h3>БИБЛИОТЕКА МИРОВ</h3><span>МОДУЛИ SPACE</span></div>
+   <div class="ennie-space-grid">
+    <button class="ennie-space-card" type="button" data-space-module="minecraft"><span class="ennie-space-card-icon">▦</span><h4>Minecraft Bedrock</h4><p>Первый игровой мир. Совместное исследование, задачи и действия в игре.</p><span class="ennie-space-badge">ПЕРВЫЙ МОДУЛЬ</span></button>
+    <button class="ennie-space-card" type="button" data-space-module="books"><span class="ennie-space-card-icon">▤</span><h4>Книги</h4><p>Чтение загруженных материалов, обсуждение сюжета и заметки по главам.</p><span class="ennie-space-badge">ЗАПЛАНИРОВАНО</span></button>
+    <button class="ennie-space-card" type="button" data-space-module="cinema"><span class="ennie-space-card-icon">▷</span><h4>Кино и видео</h4><p>Совместный просмотр доступного видео и обсуждение происходящего.</p><span class="ennie-space-badge">ЗАПЛАНИРОВАНО</span></button>
+    <button class="ennie-space-card" type="button" data-space-module="worlds"><span class="ennie-space-card-icon">◎</span><h4>Другие миры</h4><p>Расширяемая система для новых приложений и цифровых пространств.</p><span class="ennie-space-badge">РАСШИРЕНИЕ</span></button>
+   </div>
+   <section class="ennie-space-detail" id="ennieSpaceMinecraft">
+    <div class="ennie-space-detail-head"><span class="ennie-space-card-icon">▦</span><div><h3>Minecraft Bedrock</h3><p>Платформа: Android · Приоритет №1</p></div></div>
+    <p>Начинаем с Minecraft Bedrock на телефоне. Цель — чтобы Энни могла не только обсуждать игру, но и получать информацию об игровом мире, планировать шаги и постепенно выполнять действия вместе с тобой.</p>
+    <ul><li>Сначала создаём игровой сеанс и безопасный мост между игрой и ENNIE SPACE.</li><li>Затем подключаем получение состояния мира и выбранные игровые действия.</li><li>После этого добавляем планирование задач, проверку результата и обучение на ошибках.</li></ul>
+    <div class="ennie-space-note">Сейчас это интерфейс и основа библиотеки. Подключение к Minecraft, наблюдение за экраном и управление персонажем ещё не реализованы. Android требует явного разрешения пользователя для захвата экрана и специальных возможностей; постоянная фоновая запись не планируется.</div>
+    <button class="ennie-space-back" id="ennieSpaceBack" type="button">← К библиотеке миров</button>
+   </section>
+   <section class="ennie-space-detail" id="ennieSpaceBooks"><div class="ennie-space-detail-head"><span class="ennie-space-card-icon">▤</span><div><h3>Книги</h3><p>Локальная библиотека материалов</p></div></div><p>Позже добавим импорт EPUB, PDF и TXT, чтение по главам, заметки и память о событиях сюжета. Полные тексты книг не будут публиковаться или раздаваться.</p><button class="ennie-space-back" type="button">← К библиотеке миров</button></section>
+   <section class="ennie-space-detail" id="ennieSpaceCinema"><div class="ennie-space-detail-head"><span class="ennie-space-card-icon">▷</span><div><h3>Кино и видео</h3><p>Совместный просмотр</p></div></div><p>Добавим обсуждение сцен и контекста видео. Возможности анализа будут зависеть от источника и защиты контента: некоторые DRM-видео не позволяют захват экрана.</p><button class="ennie-space-back" type="button">← К библиотеке миров</button></section>
+   <section class="ennie-space-detail" id="ennieSpaceWorlds"><div class="ennie-space-detail-head"><span class="ennie-space-card-icon">◎</span><div><h3>Другие миры</h3><p>Модульная архитектура</p></div></div><p>Новые среды будут подключаться отдельными адаптерами к общему движку SPACE, без необходимости строить отдельное приложение для каждого мира.</p><button class="ennie-space-back" type="button">← К библиотеке миров</button></section>
+  </main>
+ </section>
+</div>
+<script id="ennieSpaceEngine">
+(function(){
+ const layer=document.getElementById("ennieSpaceLayer");
+ const openButton=document.getElementById("ennieSpaceOpen");
+ const closeButton=document.getElementById("ennieSpaceClose");
+ if(!layer||!openButton||!closeButton)return;
+ const detailIds={minecraft:"ennieSpaceMinecraft",books:"ennieSpaceBooks",cinema:"ennieSpaceCinema",worlds:"ennieSpaceWorlds"};
+ const details=Object.values(detailIds).map(id=>document.getElementById(id));
+ function showLibrary(){details.forEach(el=>el&&el.classList.remove("active"));}
+ function open(){layer.classList.add("open");layer.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";if(typeof closeSidebar==="function")closeSidebar();}
+ function close(){layer.classList.remove("open");layer.setAttribute("aria-hidden","true");document.body.style.overflow="";showLibrary();}
+ openButton.addEventListener("click",open);
+ closeButton.addEventListener("click",close);
+ layer.addEventListener("click",e=>{if(e.target===layer)close();});
+ layer.querySelectorAll("[data-space-module]").forEach(card=>card.addEventListener("click",()=>{
+  showLibrary();const target=document.getElementById(detailIds[card.dataset.spaceModule]);if(target){target.classList.add("active");target.scrollIntoView({behavior:"smooth",block:"nearest"});}
+ }));
+ layer.querySelectorAll(".ennie-space-back").forEach(button=>button.addEventListener("click",()=>{showLibrary();layer.querySelector(".ennie-space-content").scrollTo({top:0,behavior:"smooth"});}));
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&layer.classList.contains("open"))close();});
+})();
+</script>
 
 <div class="ennie-projects-layer" id="ennieProjectsLayer" aria-hidden="true">
  <section class="ennie-projects-shell" role="dialog" aria-modal="true" aria-label="Проекты">
