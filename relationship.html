@@ -76,7 +76,7 @@ async function load(){
  const start=profile.relationship_started_at||first;const days=Math.max(0,Math.floor((Date.now()-new Date(start).getTime())/86400000));const level=getLevel(days,count);
  $("statusText").textContent=level.n;$("levelName").textContent=level.n;$("levelProgress").textContent=level.i+" / 5";$("levelHint").textContent=level.h;
  $("days").textContent=days.toLocaleString("ru-RU");$("messages").textContent=count.toLocaleString("ru-RU");$("activeTime").textContent=elapsed(profile.active_seconds);$("since").textContent=dateLabel(start);
- $("levelBar").style.width=level.p+"%";$("momentCount").textContent=chats.length+" НАЙДЕННЫХ ДИАЛОГОВ";
+ $("levelBar").style.width=level.p+"%";$("momentCount").textContent="ПЕРВЫЕ "+chats.length+" ДИАЛОГОВ";
  $("timeline").replaceChildren();
  addEvent("Первый найденный диалог","От этой даты начинается история ENNIE RELATIONSHIP.",start);
  if(firstMessageRes.data?.created_at)addEvent("Первое сообщение пользователя","Первое сохранённое сообщение найдено в истории.",firstMessageRes.data.created_at);
