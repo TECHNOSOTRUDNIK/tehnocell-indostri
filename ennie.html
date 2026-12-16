@@ -286,6 +286,20 @@ button:focus-visible {
 
 /* WELCOME */
 
+/* ENNIE monochrome depth — restrained, modern, no neon */
+.welcome{background:radial-gradient(ellipse at 18% 12%,rgba(255,255,255,.055),transparent 38%),radial-gradient(ellipse at 82% 78%,rgba(150,160,175,.045),transparent 42%),linear-gradient(145deg,#090a0d 0%,#101116 48%,#08090c 100%)}
+.welcome::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.24;background-image:radial-gradient(1px 1px at 12% 18%,rgba(255,255,255,.8) 50%,transparent 100%),radial-gradient(1px 1px at 76% 24%,rgba(255,255,255,.65) 50%,transparent 100%),radial-gradient(1px 1px at 43% 72%,rgba(255,255,255,.55) 50%,transparent 100%),radial-gradient(1px 1px at 91% 83%,rgba(255,255,255,.7) 50%,transparent 100%),radial-gradient(1px 1px at 25% 88%,rgba(255,255,255,.45) 50%,transparent 100%);background-size:100% 100%}
+.welcome::after{content:"";position:absolute;inset:9% 7%;pointer-events:none;z-index:0;border:1px solid rgba(255,255,255,.035);border-radius:34px;opacity:.7}
+.welcome > *{position:relative;z-index:1}
+.ennie-library-delete{appearance:none;border:1px solid rgba(255,255,255,.18);background:rgba(12,13,16,.88);color:#fff;backdrop-filter:blur(10px);font-size:0;display:grid;place-items:center}
+.ennie-library-delete::before{content:"";width:13px;height:13px;background:currentColor;clip-path:polygon(15% 0,85% 0,100% 15%,100% 25%,0 25%,0 15%,15% 0,35% 30%,65% 30%,65% 85%,35% 85%);opacity:.9}
+.ennie-library-delete:active{transform:scale(.92)}
+#confirmModal{z-index:10050}
+#confirmModal .confirm-modal{border:1px solid rgba(255,255,255,.12);background:linear-gradient(145deg,#191a20,#0c0d11);box-shadow:0 24px 80px rgba(0,0,0,.62);border-radius:24px}
+#confirmModal .confirm-mark{background:rgba(255,255,255,.08);color:#fff}
+#confirmModal .confirm-buttons .primary-btn.danger-btn{background:#e5e5e5;color:#111}
+
+
 .welcome {
     flex:1;
     display:flex;
@@ -7391,7 +7405,7 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
  form.addEventListener('submit',async e=>{e.preventDefault();const enteredName=$("ennieNewGameName").value.trim();if(!enteredName)return;const name=resolveGameName(enteredName);const submit=form.querySelector('button[type="submit"]');submit.disabled=true;submit.textContent="Ищем обложку…";const cover=await findCover(name);games.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,platform:detectedPlatform,cover,seconds:0,startedAt:null,lastPlayed:0,favorite:false,addedAt:Date.now()});save();closeForm();render();submit.disabled=false;submit.textContent="Добавить в библиотеку";});
  $("ennieGamesSearch").addEventListener('input',render);
  document.querySelectorAll('[data-game-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.gameFilter;document.querySelectorAll('[data-game-filter]').forEach(x=>x.classList.toggle('active',x===b));render();}));
- grid.addEventListener('click',e=>{const del=e.target.closest('[data-delete]');if(del){const g=games.find(x=>x.id===del.dataset.delete);if(g&&confirm('Удалить «'+g.name+'» из игровой библиотеки?')){games=games.filter(x=>x.id!==g.id);save();render();}return;}const fav=e.target.closest('[data-fav]');if(fav){const g=games.find(x=>x.id===fav.dataset.fav);if(g){g.favorite=!g.favorite;save();render();}return;}const btn=e.target.closest('[data-session]');if(!btn)return;const g=games.find(x=>x.id===btn.dataset.session);if(!g)return;if(g.startedAt){g.seconds=totalSeconds(g);g.startedAt=null;}else{games.forEach(x=>{if(x.startedAt){x.seconds=totalSeconds(x);x.startedAt=null;}});g.startedAt=Date.now();g.lastPlayed=Date.now();}save();render();});
+ grid.addEventListener('click',e=>{const del=e.target.closest('[data-delete]');if(del){const g=games.find(x=>x.id===del.dataset.delete);if(g){askConfirm("Удалить игру?","«"+g.name+"» будет удалена из твоей библиотеки вместе с записанным временем.",()=>{games=games.filter(x=>x.id!==g.id);save();render();showToast("Игра удалена из библиотеки","success");},true);}return;}const fav=e.target.closest('[data-fav]');if(fav){const g=games.find(x=>x.id===fav.dataset.fav);if(g){g.favorite=!g.favorite;save();render();}return;}const btn=e.target.closest('[data-session]');if(!btn)return;const g=games.find(x=>x.id===btn.dataset.session);if(!g)return;if(g.startedAt){g.seconds=totalSeconds(g);g.startedAt=null;}else{games.forEach(x=>{if(x.startedAt){x.seconds=totalSeconds(x);x.startedAt=null;}});g.startedAt=Date.now();g.lastPlayed=Date.now();}save();render();});
  load();render();timer=setInterval(render,15000);
 })();
 </script>
