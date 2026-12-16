@@ -286,20 +286,6 @@ button:focus-visible {
 
 /* WELCOME */
 
-/* ENNIE monochrome depth — restrained, modern, no neon */
-.welcome{background:radial-gradient(ellipse at 18% 12%,rgba(255,255,255,.055),transparent 38%),radial-gradient(ellipse at 82% 78%,rgba(150,160,175,.045),transparent 42%),linear-gradient(145deg,#090a0d 0%,#101116 48%,#08090c 100%)}
-.welcome::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.24;background-image:radial-gradient(1px 1px at 12% 18%,rgba(255,255,255,.8) 50%,transparent 100%),radial-gradient(1px 1px at 76% 24%,rgba(255,255,255,.65) 50%,transparent 100%),radial-gradient(1px 1px at 43% 72%,rgba(255,255,255,.55) 50%,transparent 100%),radial-gradient(1px 1px at 91% 83%,rgba(255,255,255,.7) 50%,transparent 100%),radial-gradient(1px 1px at 25% 88%,rgba(255,255,255,.45) 50%,transparent 100%);background-size:100% 100%}
-.welcome::after{content:"";position:absolute;inset:9% 7%;pointer-events:none;z-index:0;border:1px solid rgba(255,255,255,.035);border-radius:34px;opacity:.7}
-.welcome > *{position:relative;z-index:1}
-.ennie-library-delete{appearance:none;border:1px solid rgba(255,255,255,.2);background:rgba(8,8,8,.82);color:#fff;backdrop-filter:blur(8px);display:grid;place-items:center;padding:0}
-.ennie-library-delete svg{display:block;width:16px;height:16px}
-.ennie-library-delete:active{transform:scale(.92);background:#fff;color:#111}
-#confirmModal{z-index:10050}
-#confirmModal .confirm-modal{border:1px solid rgba(255,255,255,.12);background:linear-gradient(145deg,#191a20,#0c0d11);box-shadow:0 24px 80px rgba(0,0,0,.62);border-radius:24px}
-#confirmModal .confirm-mark{background:rgba(255,255,255,.08);color:#fff}
-#confirmModal .confirm-buttons .primary-btn.danger-btn{background:#e5e5e5;color:#111}
-
-
 .welcome {
     flex:1;
     display:flex;
@@ -311,25 +297,6 @@ button:focus-visible {
     overflow-y:auto;
     position:relative;
 }
-
-/* Чёрный фон с мягкими монохромными световыми облаками */
-.welcome{background:#050505}
-.welcome::before{content:"";position:absolute;inset:-12%;z-index:0;pointer-events:none;background:
- radial-gradient(ellipse 34% 25% at 18% 24%,rgba(255,255,255,.075),transparent 72%),
- radial-gradient(ellipse 30% 34% at 82% 30%,rgba(210,215,225,.055),transparent 74%),
- radial-gradient(ellipse 42% 28% at 55% 88%,rgba(255,255,255,.045),transparent 76%),
- radial-gradient(ellipse 20% 22% at 48% 48%,rgba(255,255,255,.025),transparent 78%);
- filter:blur(22px);animation:ennieMonoAtmosphere 28s ease-in-out infinite alternate}
-.welcome::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.2;background-image:
- radial-gradient(1px 1px at 12% 18%,rgba(255,255,255,.8) 50%,transparent 100%),
- radial-gradient(1px 1px at 76% 24%,rgba(255,255,255,.65) 50%,transparent 100%),
- radial-gradient(1px 1px at 43% 72%,rgba(255,255,255,.55) 50%,transparent 100%),
- radial-gradient(1px 1px at 91% 83%,rgba(255,255,255,.7) 50%,transparent 100%),
- radial-gradient(1px 1px at 25% 88%,rgba(255,255,255,.45) 50%,transparent 100%)}
-.welcome > *{position:relative;z-index:1}
-@keyframes ennieMonoAtmosphere{from{transform:translate3d(-1.5%,0,0) scale(1)}to{transform:translate3d(1.5%,1%,0) scale(1.06)}}
-@media(prefers-reduced-motion:reduce){.welcome::before{animation:none}}
-
 
 .core-wrap {
     width:280px;
@@ -1130,6 +1097,16 @@ input, textarea, [contenteditable="true"], [role="textbox"] {
 .ennie-selection-action svg { width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round; }
 @media (prefers-reduced-motion:reduce) { .ennie-selection-bubble {transition:none;} }
 
+
+
+/* Восстановленные фирменные диалоги удаления ENNIE */
+.ennie-library-delete{appearance:none;border:1px solid rgba(255,255,255,.2);background:rgba(8,8,8,.82);color:#fff;backdrop-filter:blur(8px);display:grid;place-items:center;padding:0}
+.ennie-library-delete svg{display:block;width:16px;height:16px}
+.ennie-library-delete:active{transform:scale(.92);background:#fff;color:#111}
+#confirmModal{z-index:10050}
+#confirmModal .confirm-modal{border:1px solid rgba(255,255,255,.12);background:linear-gradient(145deg,#191a20,#0c0d11);box-shadow:0 24px 80px rgba(0,0,0,.62);border-radius:24px}
+#confirmModal .confirm-mark{background:rgba(255,255,255,.08);color:#fff}
+#confirmModal .confirm-buttons .primary-btn.danger-btn{background:#e5e5e5;color:#111}
 </style>
 
 <style id="ennie-touch-styles">
