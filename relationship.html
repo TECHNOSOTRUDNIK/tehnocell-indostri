@@ -37,8 +37,9 @@ const hostile=/(энни.{0,25}(дура|тупая|идиотка|беспол�
 const apology=/(прости|извини|я был неправ|не хотел тебя обидеть)/i.test(message);
 if(hostile){state.trust=Math.max(0,(Number(state.trust)||0)-8);state.points=Math.max(0,(Number(state.points)||0)-3);state.pendingApology=true;state.offenceCount=(Number(state.offenceCount)||0)+1}
 else if(apology&&state.pendingApology){state.trust=Math.min(100,(Number(state.trust)||0)+4);state.pendingApology=false}
-if(state.dayCount%5===0&&state.dayAwarded<2){state.points=(Number(state.points)||0)+1;state.dayAwarded++}
-const wk=weekKey();if(/\b(идея|придум|проект|план|разработ|создад|улучш|концепц)\w*/i.test(message)&&state.weekBonus!==wk){state.points=(Number(state.points)||0)+2;state.weekBonus=wk}
+const wk=weekKey();const hasIdea=/(идея|придум|проект|план|разработ|создад|улучш|концепц)/i.test(message);
+if(hasIdea&&state.weekBonus!==wk&&state.dayAwarded===0){state.points=(Number(state.points)||0)+2;state.dayAwarded=2;state.weekBonus=wk}
+else if(state.dayCount%5===0&&state.dayAwarded<2){state.points=(Number(state.points)||0)+1;state.dayAwarded++}
 save()}
 function syncActivity(raw){try{const a=JSON.parse(raw||"{}");const events=Array.isArray(a.events)?a.events:[];events.filter(x=>Number(x.id)>(Number(state.lastEventId)||0)).sort((x,y)=>x.id-y.id).forEach(x=>{applyChatEvent(x.message||"");state.lastEventId=Number(x.id)||state.lastEventId});save();render()}catch(e){console.warn("HEARTSPACE activity sync failed:",e)}}
 window.addEventListener("storage",e=>{if(e.key===CHAT_KEY)syncActivity(e.newValue)});
