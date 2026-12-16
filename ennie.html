@@ -1370,9 +1370,12 @@ body.light-theme .ennie-source-link{border-color:rgba(0,0,0,.13);background:rgba
 .ennie-cinema-player-wrap{margin-top:14px;padding:12px;border:1px solid #ffffff22;border-radius:16px;background:#101010}
 .ennie-cinema-player-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 .ennie-cinema-player-top strong{font-size:12px;color:#eee}
-.ennie-cinema-player-top button{border:1px solid #ffffff25;border-radius:9px;padding:7px 10px;background:#1a1a1a;color:#aaa;font-size:10px}
-.ennie-cinema-player{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:12px;background:#000}
-.ennie-cinema-player iframe{width:100%;height:100%;border:0}
+.ennie-cinema-player-top button,.ennie-cinema-share-actions button{border:1px solid #ffffff25;border-radius:10px;padding:10px 12px;background:#1a1a1a;color:#ddd;font-size:10px}
+.ennie-cinema-share-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.ennie-cinema-share-actions button:first-child{background:#eee;color:#111;font-weight:800}
+.ennie-cinema-share-actions button:disabled{opacity:.4}
+.ennie-cinema-screen{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;border-radius:12px;background:#050505}
+.ennie-cinema-screen:not([srcObject]){color:#777}
 .ennie-cinema-now-title{margin-top:9px;color:#aaa;font-size:11px;line-height:1.5}
 .ennie-cinema-results{display:grid;gap:8px;margin-top:12px}
 .ennie-cinema-results-heading{font-size:11px;font-weight:800;color:#eee;letter-spacing:.4px}
@@ -7361,15 +7364,16 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
       <button type="button" data-cinema-source="vk">VK Видео</button>
       <button type="button" data-cinema-source="rutube">RUTUBE</button>
      </div>
-     <div class="ennie-cinema-hint" id="ennieCinemaHint">Энни подготовит запрос и откроет результаты Яндекс Видео. Выбери подходящий источник — например, VK Видео или RUTUBE.</div>
+     <div class="ennie-cinema-hint" id="ennieCinemaHint">Энни ищет фильм прямо в Яндекс Видео и сама откроет лучший длинный результат. После запуска вернись сюда и включи совместный просмотр.</div>
     </div>
-    <div class="ennie-cinema-player-wrap" id="ennieCinemaPlayerWrap" hidden>
-     <div class="ennie-cinema-player-top"><strong id="ennieCinemaNowPlaying">Сейчас смотрим</strong><button type="button" id="ennieCinemaStop">Закрыть плеер</button></div>
-     <div class="ennie-cinema-player" id="ennieCinemaPlayer"></div>
-     <div class="ennie-cinema-now-title" id="ennieCinemaNowTitle"></div>
+    <div class="ennie-cinema-player-wrap" id="ennieCinemaPlayerWrap">
+     <div class="ennie-cinema-player-top"><strong id="ennieCinemaNowPlaying">Совместный просмотр</strong><button type="button" id="ennieCinemaStop">Остановить</button></div>
+     <div class="ennie-cinema-share-actions"><button type="button" id="ennieCinemaShare">Поделиться вкладкой Яндекса</button><button type="button" id="ennieCinemaAsk" disabled>Показать Энни текущую сцену</button></div>
+     <video id="ennieCinemaScreen" class="ennie-cinema-screen" autoplay muted playsinline></video>
+     <div class="ennie-cinema-now-title" id="ennieCinemaNowTitle">1. Запусти фильм в открытой вкладке Яндекса. 2. Вернись сюда и нажми «Поделиться вкладкой Яндекса». 3. Выбери вкладку с фильмом.</div>
     </div>
     <div class="ennie-cinema-results" id="ennieCinemaResults" aria-live="polite"></div>
-    <div class="ennie-cinema-info"><strong>Автоматический запуск</strong><p>Энни ищет открытые видеорезультаты, сверяет название и длительность, затем запускает подходящий источник. Если площадка запрещает встраивание или требует входа, откроется её страница. Доступность фильма зависит от источника.</p></div>
+    <div class="ennie-cinema-info"><strong>Энни смотрит вместе с тобой</strong><p>Фильм открывается в Яндекс Видео. Для анализа сцен браузер попросит разрешить демонстрацию вкладки — Энни получает только изображение выбранной вкладки, а не управляет аккаунтом и не обходит ограничения площадки. По кнопке можно отправить текущий кадр Энни на анализ.</p></div>
     <button class="ennie-space-back" type="button">← К библиотеке миров</button>
    </section>
    <section class="ennie-space-detail" id="ennieSpaceWorlds"><div class="ennie-space-detail-head"><span class="ennie-space-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.5 9h17M3.5 15h17M12 3c2.2 2.4 3.2 5.4 3.2 9s-1 6.6-3.2 9c-2.2-2.4-3.2-5.4-3.2-9S9.8 5.4 12 3Z"/></svg></span><div><h3>Другие миры</h3><p>Модульная архитектура</p></div></div><p>Новые среды будут подключаться отдельными адаптерами к общему движку SPACE, без необходимости строить отдельное приложение для каждого мира.</p><button class="ennie-space-back" type="button">← К библиотеке миров</button></section>
@@ -7418,32 +7422,62 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
  const cinemaPlayer=document.getElementById("ennieCinemaPlayer");
  const cinemaNowTitle=document.getElementById("ennieCinemaNowTitle");
  const cinemaStop=document.getElementById("ennieCinemaStop");
- function cinemaEmbedUrl(item){
-  const u=item.url||"";
-  let m;
-  if((m=u.match(/(?:youtube\\.com\\/(?:watch\\?(?:.*&)?v=|v\/|embed\/)|youtu\\.be\/)([A-Za-z0-9_-]{6,})/i)))return "https://www.youtube-nocookie.com/embed/"+m[1]+"?autoplay=1&rel=0";
-  if((m=u.match(/rutube\\.ru\\/(?:video|play\\/embed)\\/([a-f0-9]{20,})/i)))return "https://rutube.ru/play/embed/"+m[1]+"/?autoplay=1";
-  if((m=u.match(/vk\\.com\\/video(-?\\d+)_([0-9]+)/i)))return "https://vk.com/video_ext.php?oid="+m[1]+"&id="+m[2]+"&autoplay=1";
-  if((m=u.match(/vimeo\\.com\\/(?:video\\/)?([0-9]+)/i)))return "https://player.vimeo.com/video/"+m[1]+"?autoplay=1";
-  return "";
+ const cinemaScreen=document.getElementById("ennieCinemaScreen");
+ const cinemaShare=document.getElementById("ennieCinemaShare");
+ const cinemaAsk=document.getElementById("ennieCinemaAsk");
+ let cinemaStream=null,cinemaSearchTab=null;
+ function stopCinemaCapture(){
+  if(cinemaStream){cinemaStream.getTracks().forEach(track=>track.stop());cinemaStream=null;}
+  if(cinemaScreen)cinemaScreen.srcObject=null;
+  if(cinemaShare)cinemaShare.disabled=false;
+  if(cinemaAsk)cinemaAsk.disabled=true;
  }
- function playCinema(item){
-  const embed=cinemaEmbedUrl(item);
-  if(!embed){
-   ennieSpaceToast("ENNIE CINEMA","Эта площадка не разрешает встроенный запуск. Открываю страницу источника.");
-   window.open(item.url,"_blank","noopener,noreferrer");
-   return;
+ async function startCinemaCapture(){
+  if(!navigator.mediaDevices?.getDisplayMedia){ennieSpaceToast("ENNIE CINEMA","Этот браузер не поддерживает демонстрацию вкладки. Попробуй Chrome на компьютере или другой браузер с захватом экрана.");return;}
+  try{
+   cinemaStream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:5,max:10}},audio:false});
+   cinemaScreen.srcObject=cinemaStream;await cinemaScreen.play();
+   const track=cinemaStream.getVideoTracks()[0];
+   track?.addEventListener("ended",stopCinemaCapture,{once:true});
+   cinemaAsk.disabled=false;
+   cinemaNowTitle.textContent="Энни подключилась к изображению выбранной вкладки. Нажми кнопку ниже, чтобы отправить текущий кадр на анализ.";
+   cinemaShare.textContent="Вкладка подключена";
+   cinemaShare.disabled=true;
+  }catch(error){
+   console.warn("ENNIE CINEMA screen capture",error);
+   ennieSpaceToast("ENNIE CINEMA","Не удалось подключить вкладку. Разреши демонстрацию экрана и выбери вкладку с фильмом.");
   }
-  cinemaPlayer.replaceChildren();
-  const frame=document.createElement("iframe");
-  frame.src=embed;frame.title=item.title||"ENNIE CINEMA";frame.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";
-  frame.allowFullscreen=true;frame.referrerPolicy="strict-origin-when-cross-origin";
-  cinemaPlayer.appendChild(frame);
-  cinemaNowTitle.textContent=(item.title||"Фильм")+" · "+(item.source||"видеоплощадка");
-  cinemaPlayerWrap.hidden=false;
-  cinemaPlayerWrap.scrollIntoView({behavior:"smooth",block:"nearest"});
  }
- function renderCinemaResults(items){
+ async function askEnnieAboutScene(){
+  if(!cinemaStream||!cinemaScreen||cinemaScreen.readyState<2){ennieSpaceToast("ENNIE CINEMA","Сначала подключи вкладку с фильмом.");return;}
+  if(typeof currentUser==="undefined"||!currentUser){ennieSpaceToast("ENNIE CINEMA","Сначала войди в TEHNOCELL ID.");return;}
+  try{
+   cinemaAsk.disabled=true;cinemaAsk.textContent="Отправляю кадр…";
+   const canvas=document.createElement("canvas");
+   canvas.width=Math.min(1280,cinemaScreen.videoWidth||1280);
+   canvas.height=Math.round(canvas.width*(cinemaScreen.videoHeight||720)/(cinemaScreen.videoWidth||1280));
+   const ctx=canvas.getContext("2d");ctx.drawImage(cinemaScreen,0,0,canvas.width,canvas.height);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.82));
+   if(!blob)throw new Error("Не удалось получить кадр.");
+   const file=new File([blob],"ennie-cinema-frame.jpg",{type:"image/jpeg"});
+   attachedImage=await uploadImage(file);
+   messageInput.value="Посмотри на текущий кадр фильма. Опиши, что происходит именно сейчас. Обсуждай только уже показанное на экране и не раскрывай дальнейшие события, не намекай на будущие повороты и концовку.";
+   await sendMessage();
+   cinemaNowTitle.textContent="Кадр отправлен Энни. Она анализирует только то, что видно на изображении.";
+  }catch(error){
+   console.error("ENNIE CINEMA frame analysis",error);
+   attachedImage=null;ennieSpaceToast("ENNIE CINEMA",error?.message||"Не удалось отправить кадр Энни.");
+  }finally{cinemaAsk.disabled=!cinemaStream;cinemaAsk.textContent="Показать Энни текущую сцену";}
+ }
+ function playCinema(item,openedTab=null){
+  const target=openedTab&&!openedTab.closed?openedTab:window.open("about:blank","_blank");
+  if(target){target.location.href=item.url;cinemaNowTitle.textContent=(item.title||"Фильм")+" · открыт в Яндекс Видео ("+(item.source||"источник")+")";}
+  else{
+   cinemaNowTitle.textContent="Браузер заблокировал новую вкладку. Нажми на найденный результат ниже, чтобы открыть его.";
+   ennieSpaceToast("ENNIE CINEMA","Разреши всплывающие окна для автоматического открытия фильма.");
+  }
+ }
+  function renderCinemaResults(items){
   cinemaResults.replaceChildren();
   if(!items.length){cinemaResults.textContent="Подходящих результатов не нашлось. Попробуй другое название.";return;}
   const heading=document.createElement("div");heading.className="ennie-cinema-results-heading";heading.textContent="Найденные варианты";cinemaResults.appendChild(heading);
@@ -7457,32 +7491,34 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
  async function searchCinema(){
   const title=(cinemaQuery?.value||"").trim();
   if(!title){ennieSpaceToast("ENNIE CINEMA","Напиши название фильма, который будем искать.");cinemaQuery?.focus();return;}
-  if(!window.supabase||!window.supabase.createClient||typeof supabaseClient==="undefined"){
-   ennieSpaceToast("ENNIE CINEMA","Сервис поиска пока не подключён.");return;
-  }
+  if(!window.supabase||!window.supabase.createClient||typeof supabaseClient==="undefined"){ennieSpaceToast("ENNIE CINEMA","Сервис поиска пока не подключён.");return;}
   cinemaSearch.disabled=true;cinemaSearch.textContent="Ищу…";
-  if(cinemaHint)cinemaHint.textContent="Энни ищет фильм, проверяет совпадение названия и длительность роликов…";
+  if(cinemaHint)cinemaHint.textContent="Энни ищет фильм непосредственно в Яндекс Видео и сравнивает названия и длительность.";
   cinemaResults.replaceChildren();
+  cinemaSearchTab=window.open("about:blank","_blank");
   try{
    const {data,error}=await supabaseClient.functions.invoke("ennie-cinema-search",{body:{title,source:cinemaSource}});
-   if(error)throw error;
-   if(data?.error)throw new Error(data.error);
+   if(error)throw error;if(data?.error)throw new Error(data.error);
    const items=Array.isArray(data?.results)?data.results:[];
    renderCinemaResults(items);
    if(data?.selected){
-    if(cinemaHint)cinemaHint.textContent="Нашла длинный результат с подходящим названием. Пытаюсь запустить автоматически.";
-    playCinema(data.selected);
-   }else if(cinemaHint){
-    cinemaHint.textContent="Нашла варианты, но не смогла уверенно подтвердить полный фильм. Выбери один из результатов — Энни не станет запускать случайный ролик.";
+    if(cinemaHint)cinemaHint.textContent="Нашла подходящий длинный результат. Открываю фильм в Яндекс Видео. Вернись сюда и подключи вкладку для совместного просмотра.";
+    playCinema(data.selected,cinemaSearchTab);cinemaSearchTab=null;
+   }else{
+    if(cinemaSearchTab&&!cinemaSearchTab.closed)cinemaSearchTab.close();cinemaSearchTab=null;
+    if(cinemaHint)cinemaHint.textContent=items.length?"Нашла несколько вариантов, но не буду запускать сомнительный результат. Нажми на подходящий фильм — он откроется в Яндекс Видео.":"Яндекс не вернул подходящих видеороликов по этому запросу.";
    }
   }catch(error){
+   if(cinemaSearchTab&&!cinemaSearchTab.closed)cinemaSearchTab.close();cinemaSearchTab=null;
    console.error("ENNIE CINEMA",error);
-   const msg=String(error?.message||"");
-   if(cinemaHint)cinemaHint.textContent=msg.includes("SEARCHAPI_API_KEY")||msg.includes("ключ поиска")?"Нужно добавить ключ поиска в секреты Supabase.":msg||"Не удалось выполнить поиск.";
-   ennieSpaceToast("ENNIE CINEMA",msg.includes("ключ поиска")?"Поиск почти готов — осталось подключить ключ API.":"Не удалось получить результаты поиска.");
+   const msg=String(error?.message||"Не удалось выполнить поиск.");
+   if(cinemaHint)cinemaHint.textContent=msg;
+   ennieSpaceToast("ENNIE CINEMA",msg);
   }finally{cinemaSearch.disabled=false;cinemaSearch.textContent="Найти";}
  }
- if(cinemaStop)cinemaStop.addEventListener("click",()=>{cinemaPlayer.replaceChildren();cinemaPlayerWrap.hidden=true;});
+ if(cinemaShare)cinemaShare.addEventListener("click",startCinemaCapture);
+ if(cinemaAsk)cinemaAsk.addEventListener("click",askEnnieAboutScene);
+ if(cinemaStop)cinemaStop.addEventListener("click",()=>{stopCinemaCapture();cinemaNowTitle.textContent="Совместный просмотр остановлен. Фильм в Яндексе продолжает воспроизводиться отдельно.";cinemaShare.textContent="Поделиться вкладкой Яндекса";});
  if(cinemaSearch)cinemaSearch.addEventListener("click",searchCinema);
  if(cinemaQuery)cinemaQuery.addEventListener("keydown",e=>{if(e.key==="Enter")searchCinema();});
 
