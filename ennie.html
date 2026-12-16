@@ -7429,7 +7429,7 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
  }
  async function startCinemaCapture(){
   if(!navigator.mediaDevices?.getDisplayMedia){ennieSpaceToast("ENNIE CINEMA","Этот браузер не поддерживает демонстрацию вкладки. На телефоне сделай снимок текущей сцены и отправь его Энни через обычную кнопку прикрепления фото в чате.");return;}
-  const intro=cinemaMoodLine();cinemaNowTitle.textContent=intro;cinemaSpeakIntro(intro);
+  let intro="";
   try{
    const fsTarget=cinemaPlayerWrap;
    let fullscreenPromise=Promise.resolve();
@@ -7438,10 +7438,14 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
    cinemaStream=await displayPromise;
    await fullscreenPromise;
    cinemaScreen.srcObject=cinemaStream;await cinemaScreen.play();
+   if(cinemaScreen.readyState<2)await new Promise(resolve=>cinemaScreen.addEventListener("loadeddata",resolve,{once:true}));
+   intro=cinemaMoodLine();
+   cinemaNowTitle.textContent="Фильм уже запущен. "+intro;
+   cinemaSpeakIntro(intro);
    const track=cinemaStream.getVideoTracks()[0];track?.addEventListener("ended",stopCinemaCapture,{once:true});
    cinemaAsk.disabled=false;cinemaShare.textContent="Вкладка подключена";cinemaShare.disabled=true;
    if(!currentUser){cinemaNowTitle.textContent=intro+" Для автоматического разбора сцен войди в TEHNOCELL ID; сам просмотр работает и без входа.";return;}
-   cinemaNowTitle.textContent=intro+" Я смотрю вместе с тобой. Буду вмешиваться только когда появится что-то интересное — без спойлеров.";
+   cinemaNowTitle.textContent=intro+" Я уже смотрю вместе с тобой. Буду вмешиваться только когда появится что-то действительно интересное — без спойлеров.";
    cinemaAutoCount=0;cinemaLastFrameHash="";cinemaLastCommentAt=Date.now()-35000;
    cinemaAutoTimer=setInterval(async()=>{
     if(!cinemaStream||!cinemaScreen||cinemaScreen.readyState<2||document.hidden||isSending||cinemaAutoCount>=8)return;
