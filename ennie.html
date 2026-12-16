@@ -291,9 +291,9 @@ button:focus-visible {
 .welcome::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.24;background-image:radial-gradient(1px 1px at 12% 18%,rgba(255,255,255,.8) 50%,transparent 100%),radial-gradient(1px 1px at 76% 24%,rgba(255,255,255,.65) 50%,transparent 100%),radial-gradient(1px 1px at 43% 72%,rgba(255,255,255,.55) 50%,transparent 100%),radial-gradient(1px 1px at 91% 83%,rgba(255,255,255,.7) 50%,transparent 100%),radial-gradient(1px 1px at 25% 88%,rgba(255,255,255,.45) 50%,transparent 100%);background-size:100% 100%}
 .welcome::after{content:"";position:absolute;inset:9% 7%;pointer-events:none;z-index:0;border:1px solid rgba(255,255,255,.035);border-radius:34px;opacity:.7}
 .welcome > *{position:relative;z-index:1}
-.ennie-library-delete{appearance:none;border:1px solid rgba(255,255,255,.18);background:rgba(12,13,16,.88);color:#fff;backdrop-filter:blur(10px);font-size:0;display:grid;place-items:center}
-.ennie-library-delete::before{content:"";width:13px;height:13px;background:currentColor;clip-path:polygon(15% 0,85% 0,100% 15%,100% 25%,0 25%,0 15%,15% 0,35% 30%,65% 30%,65% 85%,35% 85%);opacity:.9}
-.ennie-library-delete:active{transform:scale(.92)}
+.ennie-library-delete{appearance:none;border:1px solid rgba(255,255,255,.2);background:rgba(8,8,8,.82);color:#fff;backdrop-filter:blur(8px);display:grid;place-items:center;padding:0}
+.ennie-library-delete svg{display:block;width:16px;height:16px}
+.ennie-library-delete:active{transform:scale(.92);background:#fff;color:#111}
 #confirmModal{z-index:10050}
 #confirmModal .confirm-modal{border:1px solid rgba(255,255,255,.12);background:linear-gradient(145deg,#191a20,#0c0d11);box-shadow:0 24px 80px rgba(0,0,0,.62);border-radius:24px}
 #confirmModal .confirm-mark{background:rgba(255,255,255,.08);color:#fff}
@@ -312,9 +312,23 @@ button:focus-visible {
     position:relative;
 }
 
-/* Чистый приветственный экран: без светящихся пятен и тяжёлых эффектов */
-.welcome::before,.welcome::after{content:none!important}
+/* Чёрный фон с мягкими монохромными световыми облаками */
+.welcome{background:#050505}
+.welcome::before{content:"";position:absolute;inset:-12%;z-index:0;pointer-events:none;background:
+ radial-gradient(ellipse 34% 25% at 18% 24%,rgba(255,255,255,.075),transparent 72%),
+ radial-gradient(ellipse 30% 34% at 82% 30%,rgba(210,215,225,.055),transparent 74%),
+ radial-gradient(ellipse 42% 28% at 55% 88%,rgba(255,255,255,.045),transparent 76%),
+ radial-gradient(ellipse 20% 22% at 48% 48%,rgba(255,255,255,.025),transparent 78%);
+ filter:blur(22px);animation:ennieMonoAtmosphere 28s ease-in-out infinite alternate}
+.welcome::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.2;background-image:
+ radial-gradient(1px 1px at 12% 18%,rgba(255,255,255,.8) 50%,transparent 100%),
+ radial-gradient(1px 1px at 76% 24%,rgba(255,255,255,.65) 50%,transparent 100%),
+ radial-gradient(1px 1px at 43% 72%,rgba(255,255,255,.55) 50%,transparent 100%),
+ radial-gradient(1px 1px at 91% 83%,rgba(255,255,255,.7) 50%,transparent 100%),
+ radial-gradient(1px 1px at 25% 88%,rgba(255,255,255,.45) 50%,transparent 100%)}
 .welcome > *{position:relative;z-index:1}
+@keyframes ennieMonoAtmosphere{from{transform:translate3d(-1.5%,0,0) scale(1)}to{transform:translate3d(1.5%,1%,0) scale(1.06)}}
+@media(prefers-reduced-motion:reduce){.welcome::before{animation:none}}
 
 
 .core-wrap {
@@ -7397,7 +7411,7 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
  function totalSeconds(g){return (Number(g.seconds)||0)+(g.startedAt?Math.max(0,Math.floor((Date.now()-g.startedAt)/1000)):0);}
  function render(){const q=($("ennieGamesSearch")?.value||"").trim().toLowerCase();const shown=games.filter(g=>(filter==="all"||(filter==="recent"&&g.lastPlayed)||(filter==="favorite"&&g.favorite))&&g.name.toLowerCase().includes(q)).sort((a,b)=>(b.lastPlayed||0)-(a.lastPlayed||0));const total=games.reduce((n,g)=>n+totalSeconds(g),0),active=games.filter(g=>g.startedAt).length;
  $("ennieLibraryStats").innerHTML='<div class="ennie-library-stat"><b>'+games.length+'</b><span>ИГР В БИБЛИОТЕКЕ</span></div><div class="ennie-library-stat"><b>'+hours(total)+'</b><span>ВСЕГО В ИГРЕ</span></div><div class="ennie-library-stat"><b>'+active+'</b><span>АКТИВНЫХ СЕССИЙ</span></div>';
- grid.innerHTML=shown.length?shown.map(g=>'<article class="ennie-library-game"><div class="ennie-library-cover">'+(g.cover?'<img loading="lazy" src="'+esc(g.cover)+'" alt="'+esc(g.name)+'">':'<span class="ennie-library-cover-fallback">'+esc(g.name.slice(0,2).toUpperCase())+'</span>')+'<button type="button" class="ennie-library-delete" data-delete="'+g.id+'" aria-label="Удалить игру" title="Удалить">×</button><button type="button" class="ennie-library-fav '+(g.favorite?'active':'')+'" data-fav="'+g.id+'" aria-label="Избранное">'+(g.favorite?'★':'☆')+'</button></div><div class="ennie-library-game-info"><b>'+esc(g.name)+'</b><small>'+esc(g.platform||"Платформа не определена")+'</small><div class="ennie-library-time"><span>'+hours(totalSeconds(g))+'</span><span>'+(g.lastPlayed?'Играли недавно':'Ещё не запускали')+'</span></div><button type="button" class="ennie-library-session '+(g.startedAt?'running':'')+'" data-session="'+g.id+'">'+(g.startedAt?'■ Завершить сессию':'▶ Начать сессию')+'</button></div></article>').join(''):'<div class="ennie-library-empty">'+(games.length?'Ничего не найдено. Попробуй другое название.':'Твоя библиотека пока пуста. Добавь первую игру — обложку Энни попробует найти автоматически.')+'</div>';
+ grid.innerHTML=shown.length?shown.map(g=>'<article class="ennie-library-game"><div class="ennie-library-cover">'+(g.cover?'<img loading="lazy" src="'+esc(g.cover)+'" alt="'+esc(g.name)+'">':'<span class="ennie-library-cover-fallback">'+esc(g.name.slice(0,2).toUpperCase())+'</span>')+'<button type="button" class="ennie-library-delete" data-delete="'+g.id+'" aria-label="Удалить игру" title="Удалить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 3v7m4-7v7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="ennie-library-fav '+(g.favorite?'active':'')+'" data-fav="'+g.id+'" aria-label="Избранное">'+(g.favorite?'★':'☆')+'</button></div><div class="ennie-library-game-info"><b>'+esc(g.name)+'</b><small>'+esc(g.platform||"Платформа не определена")+'</small><div class="ennie-library-time"><span>'+hours(totalSeconds(g))+'</span><span>'+(g.lastPlayed?'Играли недавно':'Ещё не запускали')+'</span></div><button type="button" class="ennie-library-session '+(g.startedAt?'running':'')+'" data-session="'+g.id+'">'+(g.startedAt?'■ Завершить сессию':'▶ Начать сессию')+'</button></div></article>').join(''):'<div class="ennie-library-empty">'+(games.length?'Ничего не найдено. Попробуй другое название.':'Твоя библиотека пока пуста. Добавь первую игру — обложку Энни попробует найти автоматически.')+'</div>';
  const top=[...games].sort((a,b)=>totalSeconds(b)-totalSeconds(a))[0];$("ennieLibraryInsight").innerHTML='<b>Идея Энни</b><span>'+(top&&totalSeconds(top)>0?'Больше всего времени ты провёл в «'+esc(top.name)+'» — '+hours(totalSeconds(top))+'. Добавь ещё игры, и я смогу вести твой личный игровой дневник.':'Начни первую игровую сессию. Я буду считать время, отмечать последние запуски и помогать находить твои игровые привычки.')+'</span>';}
  function closeForm(){form.hidden=true;form.reset();}
  $("ennieAddGameToggle").addEventListener('click',()=>{form.hidden=!form.hidden;if(!form.hidden)$("ennieNewGameName").focus();});
