@@ -7384,8 +7384,29 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
  const hours=seconds=>{const h=seconds/3600;return h<1?Math.round(seconds/60)+" мин":h.toFixed(1)+" ч";};
  function detectPlatform(){const ua=navigator.userAgent||"";if(/Android/i.test(ua))return "Android";if(/iPhone|iPad|iPod/i.test(ua))return "iOS";if(/Windows/i.test(ua))return "ПК · Windows";if(/Macintosh|Mac OS/i.test(ua))return "ПК · macOS";if(/Linux/i.test(ua))return "ПК · Linux";return "Не определена";}
  const detectedPlatform=detectPlatform(),platformNode=$("ennieDetectedPlatform");if(platformNode)platformNode.textContent=detectedPlatform;
- async function findCover(name){try{const url="https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch="+encodeURIComponent(name+" video game")+"&gsrlimit=5&prop=pageimages&piprop=thumbnail&pithumbsize=600&format=json&origin=*";const res=await fetch(url,{headers:{Accept:"application/json"}});if(!res.ok)return "";const data=await res.json(),pages=Object.values(data.query?.pages||{});const best=pages.find(p=>p.thumbnail?.source)||null;return best?.thumbnail?.source||"";}catch(e){return "";}}
- function load(){try{games=JSON.parse(localStorage.getItem(userKey())||"[]");if(!Array.isArray(games))games=[];}catch(e){games=[];}}
+ const knownGameCovers={
+  "minecraft":"https://commons.wikimedia.org/wiki/Special:FilePath/Minecraft_Key-art.png",
+  "minecraft bedrock":"https://commons.wikimedia.org/wiki/Special:FilePath/Minecraft_Key-art.png",
+  "minecraft bedrock edition":"https://commons.wikimedia.org/wiki/Special:FilePath/Minecraft_Key-art.png",
+  "roblox":"https://commons.wikimedia.org/wiki/Special:FilePath/Roblox_Icon_2022.png",
+  "terraria":"https://commons.wikimedia.org/wiki/Special:FilePath/Terraria בתחילת.png",
+ };
+ function coverKey(name){return String(name||"").toLowerCase().replace(/\\b(bedrock edition|java edition|edition)\\b/g,"").replace(/[^a-zа-яё0-9]+/gi," ").trim();}
+ async function findCover(name){
+  const key=coverKey(name);
+  if(knownGameCovers[key])return knownGameCovers[key];
+  try{
+   const url="https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch="+encodeURIComponent('"'+name+'" video game cover')+"&gsrlimit=8&prop=pageimages&piprop=thumbnail&pithumbsize=600&format=json&origin=*";
+   const res=await fetch(url,{headers:{Accept:"application/json"}});if(!res.ok)return "";
+   const data=await res.json(),pages=Object.values(data.query?.pages||{});
+   const norm=String(name).toLowerCase().replace(/[^a-z0-9а-яё]+/gi,"");
+   const best=pages.filter(p=>p.thumbnail?.source&&String(p.title||"").toLowerCase().includes(String(name).toLowerCase())).sort((a,b)=>String(a.title).length-String(b.title).length)[0];
+   return best?.thumbnail?.source||"";
+  }catch(e){return "";}
+ }
+ function load(){try{games=JSON.parse(localStorage.getItem(userKey())||"[]");if(!Array.isArray(games))games=[];}catch(e){games=[];}
+  let changed=false;games.forEach(g=>{const fixed=knownGameCovers[coverKey(g.name)];if(fixed&&g.cover!==fixed){g.cover=fixed;changed=true;}});if(changed)save();
+ }
  function save(){try{localStorage.setItem(userKey(),JSON.stringify(games));}catch(e){alert("Не удалось сохранить библиотеку. Возможно, браузеру не хватает места.");}}
  function totalSeconds(g){return (Number(g.seconds)||0)+(g.startedAt?Math.max(0,Math.floor((Date.now()-g.startedAt)/1000)):0);}
  function render(){const q=($("ennieGamesSearch")?.value||"").trim().toLowerCase();const shown=games.filter(g=>(filter==="all"||(filter==="recent"&&g.lastPlayed)||(filter==="favorite"&&g.favorite))&&g.name.toLowerCase().includes(q)).sort((a,b)=>(b.lastPlayed||0)-(a.lastPlayed||0));const total=games.reduce((n,g)=>n+totalSeconds(g),0),active=games.filter(g=>g.startedAt).length;
