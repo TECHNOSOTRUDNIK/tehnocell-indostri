@@ -7470,20 +7470,29 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
   if(!title){ennieSpaceToast("ENNIE CINEMA","Напиши название фильма, который будем искать.");cinemaQuery?.focus();return;}
   if(!window.supabase||!window.supabase.createClient||typeof supabaseClient==="undefined"){ennieSpaceToast("ENNIE CINEMA","Сервис поиска пока не подключён.");return;}
   cinemaSearch.disabled=true;cinemaSearch.textContent="Ищу…";
+  cinemaSearchTab=null;
+  try{cinemaSearchTab=window.open("about:blank","_blank");}catch(e){}
   if(cinemaHint)cinemaHint.textContent="Энни ищет фильм непосредственно в Яндекс Видео и сравнивает названия и длительность.";
   cinemaResults.replaceChildren();
   try{
    const {data,error}=await supabaseClient.functions.invoke("ennie-cinema-search",{body:{title,source:cinemaSource}});
    if(error)throw error;if(data?.error)throw new Error(data.error);
    const items=Array.isArray(data?.results)?data.results:[];
-   renderCinemaResults(items);
    if(data?.selected){
-    if(cinemaHint)cinemaHint.textContent="Нашла подходящий длинный результат. Нажми на его карточку ниже — Яндекс Видео откроет фильм. После запуска вернись сюда и подключи вкладку для совместного просмотра.";
-    cinemaNowTitle.textContent=(data.selected.title||"Фильм")+" · найден подходящий результат. Нажми карточку, чтобы открыть его.";
+    cinemaResults.replaceChildren();
+    if(cinemaHint)cinemaHint.textContent="Фильм найден. Энни автоматически открывает лучший результат в Яндекс Видео.";
+    cinemaNowTitle.textContent=(data.selected.title||"Фильм")+" · открываю фильм…";
+    if(cinemaSearchTab&&!cinemaSearchTab.closed){cinemaSearchTab.location.href=data.selected.url;cinemaSearchTab=null;}
+    else{cinemaSearchTab=null;renderCinemaResults([data.selected]);cinemaNowTitle.textContent="Браузер заблокировал автоматическое открытие. Нажми на найденный фильм.";
+     if(cinemaHint)cinemaHint.textContent="Найден фильм, но браузер не разрешил открыть вкладку автоматически. Нажми на карточку.";
+    }
    }else{
-    if(cinemaHint)cinemaHint.textContent=items.length?"Нашла несколько вариантов, но не буду запускать сомнительный результат. Нажми на подходящий фильм — он откроется в Яндекс Видео.":"Яндекс не вернул подходящих видеороликов по этому запросу.";
+    if(cinemaSearchTab&&!cinemaSearchTab.closed)cinemaSearchTab.close();cinemaSearchTab=null;
+    renderCinemaResults(items);
+    if(cinemaHint)cinemaHint.textContent=items.length?"Не удалось уверенно определить один фильм. Показываю результаты, чтобы не открыть не то видео.":"Яндекс не вернул подходящих видеороликов по этому запросу.";
    }
   }catch(error){
+   if(cinemaSearchTab&&!cinemaSearchTab.closed)cinemaSearchTab.close();cinemaSearchTab=null;
    console.error("ENNIE CINEMA",error);
    const msg=String(error?.message||"Не удалось выполнить поиск.");
    if(cinemaHint)cinemaHint.textContent=msg;
