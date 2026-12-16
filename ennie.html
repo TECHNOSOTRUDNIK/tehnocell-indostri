@@ -1367,6 +1367,21 @@ body.light-theme .ennie-source-link{border-color:rgba(0,0,0,.13);background:rgba
 .ennie-cinema-sources button.is-active{background:#eee;color:#111;border-color:#eee}
 .ennie-cinema-hint{margin-top:12px;color:#858585;font-size:10px;line-height:1.6}
 .ennie-cinema-info{margin-top:12px;padding:13px;border:1px solid #ffffff14;border-radius:13px;background:#ffffff06}
+.ennie-cinema-player-wrap{margin-top:14px;padding:12px;border:1px solid #ffffff22;border-radius:16px;background:#101010}
+.ennie-cinema-player-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.ennie-cinema-player-top strong{font-size:12px;color:#eee}
+.ennie-cinema-player-top button{border:1px solid #ffffff25;border-radius:9px;padding:7px 10px;background:#1a1a1a;color:#aaa;font-size:10px}
+.ennie-cinema-player{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:12px;background:#000}
+.ennie-cinema-player iframe{width:100%;height:100%;border:0}
+.ennie-cinema-now-title{margin-top:9px;color:#aaa;font-size:11px;line-height:1.5}
+.ennie-cinema-results{display:grid;gap:8px;margin-top:12px}
+.ennie-cinema-results-heading{font-size:11px;font-weight:800;color:#eee;letter-spacing:.4px}
+.ennie-cinema-result{display:flex;flex-direction:column;gap:5px;width:100%;padding:12px;border:1px solid #ffffff19;border-radius:12px;background:#151515;color:#eee;text-align:left}
+.ennie-cinema-result strong{font-size:12px;line-height:1.45}
+.ennie-cinema-result span{font-size:10px;color:#888}
+.ennie-cinema-result:active{background:#242424}
+.ennie-cinema-search-row button:disabled{opacity:.55}
+
 .ennie-cinema-info strong{font-size:10px;color:#ddd}.ennie-cinema-info p{margin-top:6px;font-size:10px;line-height:1.65;color:#888}
 @media(max-width:420px){.ennie-cinema-search-row{flex-direction:column}.ennie-cinema-search-row button{height:42px}}
 
@@ -7348,7 +7363,13 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
      </div>
      <div class="ennie-cinema-hint" id="ennieCinemaHint">Энни подготовит запрос и откроет результаты Яндекс Видео. Выбери подходящий источник — например, VK Видео или RUTUBE.</div>
     </div>
-    <div class="ennie-cinema-info"><strong>Как это работает сейчас</strong><p>Яндекс находит видео на разных открытых видеоплощадках. Некоторые ролики можно смотреть прямо в результатах, для других потребуется перейти на сайт источника. Автоматический выбор и запуск конкретной копии фильма добавим после подключения поиска к ENNIE.</p></div>
+    <div class="ennie-cinema-player-wrap" id="ennieCinemaPlayerWrap" hidden>
+     <div class="ennie-cinema-player-top"><strong id="ennieCinemaNowPlaying">Сейчас смотрим</strong><button type="button" id="ennieCinemaStop">Закрыть плеер</button></div>
+     <div class="ennie-cinema-player" id="ennieCinemaPlayer"></div>
+     <div class="ennie-cinema-now-title" id="ennieCinemaNowTitle"></div>
+    </div>
+    <div class="ennie-cinema-results" id="ennieCinemaResults" aria-live="polite"></div>
+    <div class="ennie-cinema-info"><strong>Автоматический запуск</strong><p>Энни ищет открытые видеорезультаты, сверяет название и длительность, затем запускает подходящий источник. Если площадка запрещает встраивание или требует входа, откроется её страница. Доступность фильма зависит от источника.</p></div>
     <button class="ennie-space-back" type="button">← К библиотеке миров</button>
    </section>
    <section class="ennie-space-detail" id="ennieSpaceWorlds"><div class="ennie-space-detail-head"><span class="ennie-space-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.5 9h17M3.5 15h17M12 3c2.2 2.4 3.2 5.4 3.2 9s-1 6.6-3.2 9c-2.2-2.4-3.2-5.4-3.2-9S9.8 5.4 12 3Z"/></svg></span><div><h3>Другие миры</h3><p>Модульная архитектура</p></div></div><p>Новые среды будут подключаться отдельными адаптерами к общему движку SPACE, без необходимости строить отдельное приложение для каждого мира.</p><button class="ennie-space-back" type="button">← К библиотеке миров</button></section>
@@ -7392,17 +7413,76 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
   cinemaSource=button.dataset.cinemaSource;
   layer.querySelectorAll("[data-cinema-source]").forEach(x=>x.classList.toggle("is-active",x===button));
  }));
- function searchCinema(){
+ const cinemaResults=document.getElementById("ennieCinemaResults");
+ const cinemaPlayerWrap=document.getElementById("ennieCinemaPlayerWrap");
+ const cinemaPlayer=document.getElementById("ennieCinemaPlayer");
+ const cinemaNowTitle=document.getElementById("ennieCinemaNowTitle");
+ const cinemaStop=document.getElementById("ennieCinemaStop");
+ function cinemaEmbedUrl(item){
+  const u=item.url||"";
+  let m;
+  if((m=u.match(/(?:youtube\\.com\\/(?:watch\\?(?:.*&)?v=|v\/|embed\/)|youtu\\.be\/)([A-Za-z0-9_-]{6,})/i)))return "https://www.youtube-nocookie.com/embed/"+m[1]+"?autoplay=1&rel=0";
+  if((m=u.match(/rutube\\.ru\\/(?:video|play\\/embed)\\/([a-f0-9]{20,})/i)))return "https://rutube.ru/play/embed/"+m[1]+"/?autoplay=1";
+  if((m=u.match(/vk\\.com\\/video(-?\\d+)_([0-9]+)/i)))return "https://vk.com/video_ext.php?oid="+m[1]+"&id="+m[2]+"&autoplay=1";
+  if((m=u.match(/vimeo\\.com\\/(?:video\\/)?([0-9]+)/i)))return "https://player.vimeo.com/video/"+m[1]+"?autoplay=1";
+  return "";
+ }
+ function playCinema(item){
+  const embed=cinemaEmbedUrl(item);
+  if(!embed){
+   ennieSpaceToast("ENNIE CINEMA","Эта площадка не разрешает встроенный запуск. Открываю страницу источника.");
+   window.open(item.url,"_blank","noopener,noreferrer");
+   return;
+  }
+  cinemaPlayer.replaceChildren();
+  const frame=document.createElement("iframe");
+  frame.src=embed;frame.title=item.title||"ENNIE CINEMA";frame.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";
+  frame.allowFullscreen=true;frame.referrerPolicy="strict-origin-when-cross-origin";
+  cinemaPlayer.appendChild(frame);
+  cinemaNowTitle.textContent=(item.title||"Фильм")+" · "+(item.source||"видеоплощадка");
+  cinemaPlayerWrap.hidden=false;
+  cinemaPlayerWrap.scrollIntoView({behavior:"smooth",block:"nearest"});
+ }
+ function renderCinemaResults(items){
+  cinemaResults.replaceChildren();
+  if(!items.length){cinemaResults.textContent="Подходящих результатов не нашлось. Попробуй другое название.";return;}
+  const heading=document.createElement("div");heading.className="ennie-cinema-results-heading";heading.textContent="Найденные варианты";cinemaResults.appendChild(heading);
+  items.slice(0,8).forEach(item=>{
+   const card=document.createElement("button");card.type="button";card.className="ennie-cinema-result";
+   const title=document.createElement("strong");title.textContent=item.title||"Видео без названия";
+   const meta=document.createElement("span");meta.textContent=[item.source,item.duration,item.channel].filter(Boolean).join(" · ");
+   card.append(title,meta);card.addEventListener("click",()=>playCinema(item));cinemaResults.appendChild(card);
+  });
+ }
+ async function searchCinema(){
   const title=(cinemaQuery?.value||"").trim();
   if(!title){ennieSpaceToast("ENNIE CINEMA","Напиши название фильма, который будем искать.");cinemaQuery?.focus();return;}
-  let query=title+" фильм смотреть";
-  if(cinemaSource==="vk")query+=" host:vk.com";
-  if(cinemaSource==="rutube")query+=" host:rutube.ru";
-  const url="https://yandex.ru/video/search?text="+encodeURIComponent(query);
-  if(cinemaHint)cinemaHint.textContent="Открываю Яндекс Видео по запросу «"+title+"». Выбери подходящий результат на видеоплощадке.";
-  const win=window.open(url,"_blank","noopener,noreferrer");
-  if(!win)window.location.href=url;
+  if(!window.supabase||!window.supabase.createClient||typeof supabaseClient==="undefined"){
+   ennieSpaceToast("ENNIE CINEMA","Сервис поиска пока не подключён.");return;
+  }
+  cinemaSearch.disabled=true;cinemaSearch.textContent="Ищу…";
+  if(cinemaHint)cinemaHint.textContent="Энни ищет фильм, проверяет совпадение названия и длительность роликов…";
+  cinemaResults.replaceChildren();
+  try{
+   const {data,error}=await supabaseClient.functions.invoke("ennie-cinema-search",{body:{title,source:cinemaSource}});
+   if(error)throw error;
+   if(data?.error)throw new Error(data.error);
+   const items=Array.isArray(data?.results)?data.results:[];
+   renderCinemaResults(items);
+   if(data?.selected){
+    if(cinemaHint)cinemaHint.textContent="Нашла длинный результат с подходящим названием. Пытаюсь запустить автоматически.";
+    playCinema(data.selected);
+   }else if(cinemaHint){
+    cinemaHint.textContent="Нашла варианты, но не смогла уверенно подтвердить полный фильм. Выбери один из результатов — Энни не станет запускать случайный ролик.";
+   }
+  }catch(error){
+   console.error("ENNIE CINEMA",error);
+   const msg=String(error?.message||"");
+   if(cinemaHint)cinemaHint.textContent=msg.includes("SEARCHAPI_API_KEY")||msg.includes("ключ поиска")?"Нужно добавить ключ поиска в секреты Supabase.":msg||"Не удалось выполнить поиск.";
+   ennieSpaceToast("ENNIE CINEMA",msg.includes("ключ поиска")?"Поиск почти готов — осталось подключить ключ API.":"Не удалось получить результаты поиска.");
+  }finally{cinemaSearch.disabled=false;cinemaSearch.textContent="Найти";}
  }
+ if(cinemaStop)cinemaStop.addEventListener("click",()=>{cinemaPlayer.replaceChildren();cinemaPlayerWrap.hidden=true;});
  if(cinemaSearch)cinemaSearch.addEventListener("click",searchCinema);
  if(cinemaQuery)cinemaQuery.addEventListener("keydown",e=>{if(e.key==="Enter")searchCinema();});
 
