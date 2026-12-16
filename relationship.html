@@ -62,12 +62,13 @@ async function load(){
  const {data:sessionData,error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;user=sessionData.session?.user;
  if(!user){$("loading").innerHTML='Для просмотра истории войди в TEHNOCELL ID.<br><br><a class="back" href="ennie.html">Открыть ENNIE и войти →</a>';return}
  const uid=user.id;
- const [chatsRes,countRes,profileRes]=await Promise.all([
+ const [chatsRes,countRes,firstMessageRes,profileRes]=await Promise.all([
   db.from("ennie_chats").select("id,title,created_at").eq("user_id",uid).order("created_at",{ascending:true}).limit(12),
   db.from("ennie_messages").select("id",{count:"exact",head:true}).eq("user_id",uid).eq("role","user"),
+  db.from("ennie_messages").select("created_at").eq("user_id",uid).eq("role","user").order("created_at",{ascending:true}).limit(1).maybeSingle(),
   db.from("ennie_relationships").select("*").eq("user_id",uid).maybeSingle()
  ]);
- if(chatsRes.error)throw chatsRes.error;if(countRes.error)throw countRes.error;if(profileRes.error)throw profileRes.error;
+ if(chatsRes.error)throw chatsRes.error;if(countRes.error)throw countRes.error;if(firstMessageRes.error)throw firstMessageRes.error;if(profileRes.error)throw profileRes.error;
  const chats=chatsRes.data||[];const count=countRes.count||0;
  const first=chats[0]?.created_at||new Date().toISOString();
  if(!profileRes.data){const {data,error}=await db.from("ennie_relationships").insert({user_id:uid,relationship_started_at:first,message_count:count}).select("*").single();if(error)throw error;profile=data}
@@ -78,8 +79,7 @@ async function load(){
  $("levelBar").style.width=level.p+"%";$("momentCount").textContent=chats.length+" НАЙДЕННЫХ ДИАЛОГОВ";
  $("timeline").replaceChildren();
  addEvent("Первый найденный диалог","От этой даты начинается история ENNIE RELATIONSHIP.",start);
- if(count>0)addEvent("Первое сообщение пользователя","В базе найдено "+count.toLocaleString("ru-RU")+" твоих сообщений за всё время.",start);
- const milestones=[10,50,100,250,500,1000].filter(n=>count>=n);if(milestones.length){const m=milestones[milestones.length-1];addEvent("Новая отметка истории","В истории уже не меньше "+m.toLocaleString("ru-RU")+" твоих сообщений.",new Date().toISOString())}
+ if(firstMessageRes.data?.created_at)addEvent("Первое сообщение пользователя","Первое сохранённое сообщение найдено в истории.",firstMessageRes.data.created_at);
  chats.slice(1).forEach(c=>addEvent(c.title||"Новый диалог","Отдельная глава нашей переписки.",c.created_at));
  if(!chats.length){$("timeline").replaceChildren();addEvent("Начало истории","Пока не найдено сохранённых диалогов. Первый чат появится здесь.",new Date().toISOString())}
  setSkin(profile.selected_skin||"classic");
