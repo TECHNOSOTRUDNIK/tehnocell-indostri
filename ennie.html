@@ -7364,12 +7364,12 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
     </div>
     <div class="ennie-cinema-player-wrap" id="ennieCinemaPlayerWrap">
      <div class="ennie-cinema-player-top"><strong id="ennieCinemaNowPlaying">Совместный просмотр</strong><button type="button" id="ennieCinemaStop">Остановить</button></div>
-     <div class="ennie-cinema-share-actions"><button type="button" id="ennieCinemaShare">Поделиться вкладкой Яндекса</button><button type="button" id="ennieCinemaAsk" disabled>Показать Энни текущую сцену</button></div>
+     <div class="ennie-cinema-share-actions"><button type="button" id="ennieCinemaShare">Поделиться вкладкой Яндекса</button><button type="button" id="ennieCinemaAsk" disabled>Показать Энни текущую сцену</button><button type="button" id="ennieCinemaPickFrame">Передать кадр Энни</button><input id="ennieCinemaFrameInput" type="file" accept="image/*" hidden></div>
      <video id="ennieCinemaScreen" class="ennie-cinema-screen" autoplay muted playsinline></video>
      <div class="ennie-cinema-now-title" id="ennieCinemaNowTitle">1. Запусти фильм в открытой вкладке Яндекса. 2. Вернись сюда и нажми «Поделиться вкладкой Яндекса». 3. Выбери вкладку с фильмом.</div>
     </div>
     <div class="ennie-cinema-results" id="ennieCinemaResults" aria-live="polite"></div>
-    <div class="ennie-cinema-info"><strong>Энни смотрит вместе с тобой</strong><p>Фильм открывается в Яндекс Видео. Для анализа сцен браузер попросит разрешить демонстрацию вкладки — Энни получает только изображение выбранной вкладки, а не управляет аккаунтом и не обходит ограничения площадки. По кнопке можно отправить текущий кадр Энни на анализ.</p></div>
+    <div class="ennie-cinema-info"><strong>Энни смотрит вместе с тобой</strong><p>Фильм открывается в Яндекс Видео. На Android автоматическая передача вкладки часто не поддерживается браузером. В таком случае сделай скриншот фильма и нажми «Передать кадр Энни» — кадр попадёт в чат на анализ. На компьютере можно использовать демонстрацию вкладки.</p></div>
     <button class="ennie-space-back" type="button">← К библиотеке миров</button>
    </section>
    <section class="ennie-space-detail" id="ennieSpaceWorlds"><div class="ennie-space-detail-head"><span class="ennie-space-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.5 9h17M3.5 15h17M12 3c2.2 2.4 3.2 5.4 3.2 9s-1 6.6-3.2 9c-2.2-2.4-3.2-5.4-3.2-9S9.8 5.4 12 3Z"/></svg></span><div><h3>Другие миры</h3><p>Модульная архитектура</p></div></div><p>Новые среды будут подключаться отдельными адаптерами к общему движку SPACE, без необходимости строить отдельное приложение для каждого мира.</p><button class="ennie-space-back" type="button">← К библиотеке миров</button></section>
@@ -7421,6 +7421,8 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
  const cinemaScreen=document.getElementById("ennieCinemaScreen");
  const cinemaShare=document.getElementById("ennieCinemaShare");
  const cinemaAsk=document.getElementById("ennieCinemaAsk");
+ const cinemaPickFrame=document.getElementById("ennieCinemaPickFrame");
+ const cinemaFrameInput=document.getElementById("ennieCinemaFrameInput");
  let cinemaStream=null,cinemaSearchTab=null,cinemaAutoTimer=null,cinemaLastFrameHash="",cinemaLastCommentAt=0,cinemaAutoCount=0,cinemaFullscreen=false;
  function cinemaMoodLine(){
   const m=typeof window.ennieGetMood==="function"?window.ennieGetMood():{};
@@ -7446,7 +7448,7 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
   if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
  }
  async function startCinemaCapture(){
-  if(!navigator.mediaDevices?.getDisplayMedia){ennieSpaceToast("ENNIE CINEMA","Этот браузер не поддерживает демонстрацию вкладки. На телефоне сделай снимок текущей сцены и отправь его Энни через обычную кнопку прикрепления фото в чате.");return;}
+  if(!navigator.mediaDevices?.getDisplayMedia){ennieSpaceToast("ENNIE CINEMA","На этом телефоне браузер не умеет передавать вкладку автоматически. Сделай скриншот фильма и нажми «Передать кадр Энни».");cinemaFrameInput?.click();return;}
   let intro="";
   try{
    const fsTarget=cinemaPlayerWrap;
@@ -7551,6 +7553,20 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
    if(cinemaHint)cinemaHint.textContent=msg;
    ennieSpaceToast("ENNIE CINEMA",msg);
   }finally{cinemaSearch.disabled=false;cinemaSearch.textContent="Найти";}
+ }
+ if(cinemaPickFrame&&cinemaFrameInput){
+  cinemaPickFrame.addEventListener("click",()=>cinemaFrameInput.click());
+  cinemaFrameInput.addEventListener("change",async()=>{
+   const file=cinemaFrameInput.files?.[0];if(!file)return;
+   try{
+    cinemaPickFrame.disabled=true;cinemaPickFrame.textContent="Передаю кадр…";
+    attachedImage=await uploadImage(file);
+    messageInput.value="Это кадр фильма, который мы сейчас смотрим. Посмотри на изображение и коротко отреагируй от лица Энни. Обсуждай только то, что видно на кадре, не выдумывай сюжет и не раскрывай спойлеры.";
+    await sendMessage();
+    cinemaNowTitle.textContent="Кадр передан Энни. Можем продолжать просмотр.";
+   }catch(error){attachedImage=null;console.error("ENNIE CINEMA manual frame",error);ennieSpaceToast("ENNIE CINEMA",error?.message||"Не удалось передать кадр.");}
+   finally{cinemaPickFrame.disabled=false;cinemaPickFrame.textContent="Передать кадр Энни";cinemaFrameInput.value="";}
+  });
  }
  if(cinemaShare)cinemaShare.addEventListener("click",startCinemaCapture);
  if(cinemaAsk)cinemaAsk.addEventListener("click",askEnnieAboutScene);
