@@ -3921,21 +3921,16 @@ async function sendMessage() {
       console.warn("ENNIE answer was not saved to history:", saveError);
     }
 
-    // HEARTSPACE: фиксируем успешное общение для общей шкалы сближения.
-    // Не начисляем очки за бесконечные сообщения: максимум три диалога в день.
+    // HEARTSPACE v2: событие создаётся только после успешного ответа ENNIE.
+    // Очки начисляет HEARTSPACE постепенно; простое открытие страницы ничего не даёт.
     try {
-      const connectionKey = "ennie_connection_activity_v1";
-      const activity = JSON.parse(localStorage.getItem(connectionKey) || "{}");
-      const dayKey = new Date().toLocaleDateString("en-CA");
-      if (activity.day !== dayKey) {
-        activity.day = dayKey;
-        activity.today = 0;
-      }
-      if ((Number(activity.today) || 0) < 3) {
-        activity.points = (Number(activity.points) || 0) + 1;
-        activity.today = (Number(activity.today) || 0) + 1;
-      }
-      activity.lastChatAt = new Date().toISOString();
+      const connectionKey = "ennie_connection_activity_v2";
+      const previous = JSON.parse(localStorage.getItem(connectionKey) || "{}");
+      const activity = {
+        eventId: (Number(previous.eventId) || 0) + 1,
+        message: visibleText.slice(0, 1200),
+        lastChatAt: new Date().toISOString()
+      };
       localStorage.setItem(connectionKey, JSON.stringify(activity));
     } catch (connectionError) {
       console.warn("ENNIE HEARTSPACE activity was not saved:", connectionError);
