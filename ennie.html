@@ -1100,7 +1100,7 @@ input, textarea, [contenteditable="true"], [role="textbox"] {
 
 
 /* Восстановленные фирменные диалоги удаления ENNIE */
-.ennie-library-delete{appearance:none;border:1px solid rgba(255,255,255,.2);background:rgba(8,8,8,.82);color:#fff;backdrop-filter:blur(8px);display:grid;place-items:center;padding:0}
+.ennie-library-delete{appearance:none;border:1px solid rgba(255,255,255,.2);background:#000;color:#fff;backdrop-filter:blur(8px);display:grid;place-items:center;padding:0}
 .ennie-library-delete svg{display:block;width:16px;height:16px}
 .ennie-library-delete:active{transform:scale(.92);background:#fff;color:#111}
 #confirmModal{z-index:10050}
@@ -1407,7 +1407,7 @@ body.light-theme .ennie-source-link{border-color:rgba(0,0,0,.13);background:rgba
 .ennie-library-game{min-width:0;overflow:hidden;border:1px solid #ffffff1b;border-radius:12px;background:#0d0d0d}
 .ennie-library-cover{position:relative;width:100%;aspect-ratio:16/10;overflow:hidden;background:linear-gradient(145deg,#343434,#111);display:grid;place-items:center}
 .ennie-library-cover img{width:100%;height:100%;object-fit:contain;background:#080808;padding:5px}.ennie-library-cover-fallback{font-size:24px;font-weight:900;color:#eee;letter-spacing:-2px}
-.ennie-library-fav,.ennie-library-delete{position:absolute;top:6px;width:27px;height:27px;border:1px solid #ffffff38;border-radius:50%;background:#000b;color:#fff;font-size:14px;display:grid;place-items:center}
+.ennie-library-fav,.ennie-library-delete{position:absolute;top:6px;width:27px;height:27px;border:1px solid #ffffff38;border-radius:50%;background:#000;color:#fff;font-size:14px;display:grid;place-items:center}
 .ennie-library-fav{right:6px}.ennie-library-delete{left:6px;font-size:13px;color:#ffb5b5}
 .ennie-library-fav.active{color:#fff}.ennie-library-game-info{padding:8px}
 
@@ -7447,11 +7447,11 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
   }finally{cinemaAsk.disabled=!cinemaStream;cinemaAsk.textContent="Показать Энни текущую сцену";}
  }
  function playCinema(item,openedTab=null){
-  const target=openedTab&&!openedTab.closed?openedTab:window.open("about:blank","_blank");
-  if(target){target.location.href=item.url;cinemaNowTitle.textContent=(item.title||"Фильм")+" · открыт в Яндекс Видео ("+(item.source||"источник")+")";}
+  const target=window.open(item.url,"_blank");
+  if(target){cinemaNowTitle.textContent=(item.title||"Фильм")+" · открываю Яндекс Видео ("+(item.source||"источник")+")";}
   else{
-   cinemaNowTitle.textContent="Браузер заблокировал новую вкладку. Нажми на найденный результат ниже, чтобы открыть его.";
-   ennieSpaceToast("ENNIE CINEMA","Разреши всплывающие окна для автоматического открытия фильма.");
+   cinemaNowTitle.textContent="Браузер не открыл новую вкладку. Нажми и удерживай карточку результата или разреши открытие ссылок.";
+   ennieSpaceToast("ENNIE CINEMA","Браузер заблокировал открытие. Нажми на карточку фильма ещё раз.");
   }
  }
   function renderCinemaResults(items){
@@ -7472,21 +7472,18 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
   cinemaSearch.disabled=true;cinemaSearch.textContent="Ищу…";
   if(cinemaHint)cinemaHint.textContent="Энни ищет фильм непосредственно в Яндекс Видео и сравнивает названия и длительность.";
   cinemaResults.replaceChildren();
-  cinemaSearchTab=window.open("about:blank","_blank");
   try{
    const {data,error}=await supabaseClient.functions.invoke("ennie-cinema-search",{body:{title,source:cinemaSource}});
    if(error)throw error;if(data?.error)throw new Error(data.error);
    const items=Array.isArray(data?.results)?data.results:[];
    renderCinemaResults(items);
    if(data?.selected){
-    if(cinemaHint)cinemaHint.textContent="Нашла подходящий длинный результат. Открываю фильм в Яндекс Видео. Вернись сюда и подключи вкладку для совместного просмотра.";
-    playCinema(data.selected,cinemaSearchTab);cinemaSearchTab=null;
+    if(cinemaHint)cinemaHint.textContent="Нашла подходящий длинный результат. Нажми на его карточку ниже — Яндекс Видео откроет фильм. После запуска вернись сюда и подключи вкладку для совместного просмотра.";
+    cinemaNowTitle.textContent=(data.selected.title||"Фильм")+" · найден подходящий результат. Нажми карточку, чтобы открыть его.";
    }else{
-    if(cinemaSearchTab&&!cinemaSearchTab.closed)cinemaSearchTab.close();cinemaSearchTab=null;
     if(cinemaHint)cinemaHint.textContent=items.length?"Нашла несколько вариантов, но не буду запускать сомнительный результат. Нажми на подходящий фильм — он откроется в Яндекс Видео.":"Яндекс не вернул подходящих видеороликов по этому запросу.";
    }
   }catch(error){
-   if(cinemaSearchTab&&!cinemaSearchTab.closed)cinemaSearchTab.close();cinemaSearchTab=null;
    console.error("ENNIE CINEMA",error);
    const msg=String(error?.message||"Не удалось выполнить поиск.");
    if(cinemaHint)cinemaHint.textContent=msg;
