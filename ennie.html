@@ -1361,7 +1361,7 @@ body.light-theme .ennie-source-link{border-color:rgba(0,0,0,.13);background:rgba
 .ennie-space-symbol svg,.ennie-space-mark svg,.ennie-space-card-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
 .ennie-space-symbol{color:#f2f2f2}.ennie-space-mark{color:#f2f2f2}
 .ennie-space-card-icon{color:#ededed}
-.ennie-space-card[data-space-module="games"] .ennie-space-card-icon{color:#f0f0f0}
+.ennie-space-card[data-space-module="minecraft"] .ennie-space-card-icon{color:#d8d8d8}
 .ennie-space-card[data-space-module="books"] .ennie-space-card-icon{color:#c6c6c6}
 .ennie-space-card[data-space-module="cinema"] .ennie-space-card-icon{color:#eeeeee}
 .ennie-space-card[data-space-module="worlds"] .ennie-space-card-icon{color:#bcbcbc}
@@ -7304,27 +7304,20 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
    <section class="ennie-space-intro"><strong>Не просто чат. Целая цифровая среда.</strong><p>SPACE объединит игровые миры, книги, кино и другие интерактивные среды. Для каждого направления будет собственный модуль, а общая система будет отвечать за сеансы, наблюдение, планирование и действия Энни.</p></section>
    <div class="ennie-space-section-title"><h3>БИБЛИОТЕКА МИРОВ</h3><span>МОДУЛИ SPACE</span></div>
    <div class="ennie-space-grid">
-    <button class="ennie-space-card" type="button" data-space-module="games"><span class="ennie-space-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 8.2h9.6a4 4 0 0 1 3.8 3l1 4.1a2.6 2.6 0 0 1-4.3 2.5l-2.1-1.9H8.8l-2.1 1.9a2.6 2.6 0 0 1-4.3-2.5l1-4.1a4 4 0 0 1 3.8-3Z"/><path d="M8 10.5v4M6 12.5h4M16.5 11.5h.01M18.5 14h.01"/></svg></span><h4>Игры</h4><p>Библиотека игровых миров. Выбирай игру, а Энни станет твоим спутником.</p><span class="ennie-space-badge">ИГРОВАЯ БИБЛИОТЕКА</span></button>
+    <button class="ennie-space-card" type="button" data-space-module="minecraft"><span class="ennie-space-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 8.1 4.5v9.4L12 21.2l-8.1-4.5V7.3L12 2.8Z"/><path d="m3.9 7.3 8.1 4.6 8.1-4.6M12 11.9v9.3M8 5l8.1 4.6"/></svg></span><h4>Minecraft Bedrock</h4><p>Первый игровой мир. Совместное исследование, задачи и действия в игре.</p><span class="ennie-space-badge">ПЕРВЫЙ МОДУЛЬ</span></button>
     <button class="ennie-space-card" type="button" data-space-module="books"><span class="ennie-space-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.2A2.2 2.2 0 0 1 6.2 3H20v16H6.2A2.2 2.2 0 0 0 4 21V5.2Z"/><path d="M4 17.5a2.2 2.2 0 0 1 2.2-2.2H20M8 7h8M8 10h6"/></svg></span><h4>Книги</h4><p>Чтение загруженных материалов, обсуждение сюжета и заметки по главам.</p><span class="ennie-space-badge">ЗАПЛАНИРОВАНО</span></button>
     <button class="ennie-space-card" type="button" data-space-module="cinema"><span class="ennie-space-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3V9Z"/></svg></span><h4>Кино и видео</h4><p>Совместный просмотр доступного видео и обсуждение происходящего.</p><span class="ennie-space-badge">ЗАПЛАНИРОВАНО</span></button>
     <button class="ennie-space-card" type="button" data-space-module="worlds"><span class="ennie-space-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.5 9h17M3.5 15h17M12 3c2.2 2.4 3.2 5.4 3.2 9s-1 6.6-3.2 9c-2.2-2.4-3.2-5.4-3.2-9S9.8 5.4 12 3Z"/></svg></span><h4>Другие миры</h4><p>Расширяемая система для новых приложений и цифровых пространств.</p><span class="ennie-space-badge">РАСШИРЕНИЕ</span></button>
    </div>
-   <section class="ennie-space-detail ennie-games-panel" id="ennieSpaceGames">
-    <div class="ennie-space-detail-head"><span class="ennie-space-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 8.2h9.6a4 4 0 0 1 3.8 3l1 4.1a2.6 2.6 0 0 1-4.3 2.5l-2.1-1.9H8.8l-2.1 1.9a2.6 2.6 0 0 1-4.3-2.5l1-4.1a4 4 0 0 1 3.8-3Z"/><path d="M8 10.5v4M6 12.5h4M16.5 11.5h.01M18.5 14h.01"/></svg></span><div><h3>Моя игровая библиотека</h3><p>Игры, в которые ты играешь</p></div></div>
-    <div class="ennie-library-stats" id="ennieLibraryStats"></div>
-    <div class="ennie-library-toolbar"><input id="ennieGamesSearch" type="search" placeholder="Найти игру..." autocomplete="off"><button type="button" id="ennieAddGameToggle">＋ Добавить</button></div>
-    <form class="ennie-add-game-form" id="ennieAddGameForm" hidden>
-     <div class="ennie-add-game-title">Новая игра</div>
-     <label>Название игры<input id="ennieNewGameName" maxlength="60" placeholder="Например, Minecraft" required></label>
-     <div class="ennie-add-game-auto"><span>ПЛАТФОРМА</span><b id="ennieDetectedPlatform">Определяем устройство…</b><small>Определяется автоматически по устройству, с которого добавляется игра.</small></div>
-     <div class="ennie-add-game-auto"><span>ОБЛОЖКА</span><b>Энни найдёт её сама</b><small>Ищем изображение игры. Если обложку не удастся найти, останется карточка с названием.</small></div>
-     <div class="ennie-add-game-actions"><button type="button" id="ennieCancelGame">Отмена</button><button type="submit">Добавить в библиотеку</button></div>
-    </form>
-    <div class="ennie-library-filters"><button type="button" class="active" data-game-filter="all">Все</button><button type="button" data-game-filter="recent">Недавно запускал</button><button type="button" data-game-filter="favorite">Избранное</button></div>
-    <div class="ennie-library-grid" id="ennieLibraryGrid"><div class="ennie-library-empty">Твоя библиотека пока пуста. Добавь первую игру.</div></div>
-    <div class="ennie-library-insight" id="ennieLibraryInsight"><b>Идея Энни</b><span>Здесь появится твоя игровая статистика, любимые миры и личные рекорды.</span></div>
-    <div class="ennie-space-note">Игры не считываются автоматически из Android или других устройств: добавляй их сюда сам. Время будет учитываться, когда ты запускаешь игровую сессию кнопкой на карточке. Данные этой версии хранятся на текущем устройстве и в этом браузере.</div>
-    <button class="ennie-space-back" type="button">← К библиотеке миров</button>
+   <section class="ennie-space-detail ennie-minecraft-panel" id="ennieSpaceMinecraft">
+    <div class="ennie-minecraft-card">
+     <div class="ennie-minecraft-card-top"><span class="ennie-minecraft-icon">M</span><span class="ennie-minecraft-tag">BEDROCK</span></div>
+     <div class="ennie-minecraft-title">ENNIE COMPANION</div>
+     <p class="ennie-minecraft-caption">Твоя Энни готова отправиться с тобой в Minecraft.</p>
+     <button class="ennie-minecraft-download" id="ennieMinecraftDownload" type="button"><span>↓</span> ЗАГРУЗИТЬ ПАКЕТ</button>
+     <div class="ennie-minecraft-foot" id="ennieMinecraftFoot">Игровой пакет Энни</div>
+    </div>
+    <button class="ennie-space-back" id="ennieSpaceBack" type="button">← Назад</button>
    </section>
    <section class="ennie-space-detail" id="ennieSpaceBooks"><div class="ennie-space-detail-head"><span class="ennie-space-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.2A2.2 2.2 0 0 1 6.2 3H20v16H6.2A2.2 2.2 0 0 0 4 21V5.2Z"/><path d="M4 17.5a2.2 2.2 0 0 1 2.2-2.2H20M8 7h8M8 10h6"/></svg></span><div><h3>Книги</h3><p>Локальная библиотека материалов</p></div></div><p>Позже добавим импорт EPUB, PDF и TXT, чтение по главам, заметки и память о событиях сюжета. Полные тексты книг не будут публиковаться или раздаваться.</p><button class="ennie-space-back" type="button">← К библиотеке миров</button></section>
    <section class="ennie-space-detail" id="ennieSpaceCinema"><div class="ennie-space-detail-head"><span class="ennie-space-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3V9Z"/></svg></span><div><h3>Кино и видео</h3><p>Совместный просмотр</p></div></div><p>Добавим обсуждение сцен и контекста видео. Возможности анализа будут зависеть от источника и защиты контента: некоторые DRM-видео не позволяют захват экрана.</p><button class="ennie-space-back" type="button">← К библиотеке миров</button></section>
@@ -7338,13 +7331,17 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
  const openButton=document.getElementById("ennieSpaceOpen");
  const closeButton=document.getElementById("ennieSpaceClose");
  if(!layer||!openButton||!closeButton)return;
- const detailIds={games:"ennieSpaceGames",books:"ennieSpaceBooks",cinema:"ennieSpaceCinema",worlds:"ennieSpaceWorlds"};
+ const detailIds={minecraft:"ennieSpaceMinecraft",books:"ennieSpaceBooks",cinema:"ennieSpaceCinema",worlds:"ennieSpaceWorlds"};
  let toastTimer=null;
  function ennieSpaceToast(title,message){
   let toast=document.getElementById("ennieSpaceToast");
   if(!toast){toast=document.createElement("div");toast.id="ennieSpaceToast";toast.className="ennie-space-toast";toast.setAttribute("role","status");document.body.appendChild(toast);}
   toast.innerHTML="<strong>"+title+"</strong>"+message;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),4600);
  }
+ const minecraftDownload=document.getElementById("ennieMinecraftDownload");
+ if(minecraftDownload)minecraftDownload.addEventListener("click",()=>{
+  ennieSpaceToast("Энни","Я уже готовлюсь к нашему приключению! Сам файл игрового пакета пока не прикреплён к кнопке — не хочу выдавать пустую загрузку за настоящую.");
+ });
 
  const details=Object.values(detailIds).map(id=>document.getElementById(id));
  function showLibrary(){details.forEach(el=>el&&el.classList.remove("active"));}
