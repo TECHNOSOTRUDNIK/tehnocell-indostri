@@ -40,8 +40,9 @@ else if(apology&&state.pendingApology){state.trust=Math.min(100,(Number(state.tr
 if(state.dayCount%5===0&&state.dayAwarded<2){state.points=(Number(state.points)||0)+1;state.dayAwarded++}
 const wk=weekKey();if(/\b(идея|придум|проект|план|разработ|создад|улучш|концепц)\w*/i.test(message)&&state.weekBonus!==wk){state.points=(Number(state.points)||0)+2;state.weekBonus=wk}
 save()}
-window.addEventListener("storage",e=>{if(e.key===CHAT_KEY){try{const a=JSON.parse(e.newValue||"{}");if(a.eventId&&a.eventId!==state.lastEventId){state.lastEventId=a.eventId;applyChatEvent(a.message||"");render()}}catch(err){}}});
-try{const a=JSON.parse(localStorage.getItem(CHAT_KEY)||"{}");if(a.eventId&&a.eventId!==state.lastEventId){state.lastEventId=a.eventId;applyChatEvent(a.message||"")}}catch(e){}
+function syncActivity(raw){try{const a=JSON.parse(raw||"{}");const events=Array.isArray(a.events)?a.events:[];events.filter(x=>Number(x.id)>(Number(state.lastEventId)||0)).sort((x,y)=>x.id-y.id).forEach(x=>{applyChatEvent(x.message||"");state.lastEventId=Number(x.id)||state.lastEventId});save();render()}catch(e){console.warn("HEARTSPACE activity sync failed:",e)}}
+window.addEventListener("storage",e=>{if(e.key===CHAT_KEY)syncActivity(e.newValue)});
+syncActivity(localStorage.getItem(CHAT_KEY));
 render();
 })();
 </script></body></html>
