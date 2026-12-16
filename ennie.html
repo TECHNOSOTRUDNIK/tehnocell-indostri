@@ -7353,10 +7353,13 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
   "cs2":"https://commons.wikimedia.org/wiki/Special:FilePath/Counter-Strike_2_logo.svg"
  };
  const gameAliases={
-  "кс":"Counter-Strike 2","кс 2":"Counter-Strike 2","кс2":"Counter-Strike 2","кс го":"Counter-Strike 2","ксго":"Counter-Strike 2","cs":"Counter-Strike 2","cs 2":"Counter-Strike 2","cs2":"Counter-Strike 2","cs go":"Counter-Strike 2","csgo":"Counter-Strike 2","контр страйк":"Counter-Strike 2","контрстрайк":"Counter-Strike 2",
-  "майн":"Minecraft","майнкрафт":"Minecraft","minecraft":"Minecraft",
-  "роблокс":"Roblox","роблоксс":"Roblox","roblox":"Roblox",
-  "террария":"Terraria","terraria":"Terraria"
+  "кс":"Counter-Strike 2","кс 2":"Counter-Strike 2","кс2":"Counter-Strike 2","кс го":"Counter-Strike 2","ксго":"Counter-Strike 2","кс глобал":"Counter-Strike 2","контра":"Counter-Strike 2","контр страйк":"Counter-Strike 2","контрстрайк":"Counter-Strike 2","контр страйк 2":"Counter-Strike 2","cs":"Counter-Strike 2","cs 2":"Counter-Strike 2","cs2":"Counter-Strike 2","cs go":"Counter-Strike 2","csgo":"Counter-Strike 2",
+  "майн":"Minecraft","майнкрафт":"Minecraft","minecraft":"Minecraft","мк":"Minecraft",
+  "роблокс":"Roblox","роблоксс":"Roblox","роблакс":"Roblox","roblox":"Roblox",
+  "террария":"Terraria","терка":"Terraria","terraria":"Terraria",
+  "гта 5":"Grand Theft Auto V","гта5":"Grand Theft Auto V","гта в":"Grand Theft Auto V","gta 5":"Grand Theft Auto V","gta v":"Grand Theft Auto V",
+  "дота":"Dota 2","дота 2":"Dota 2","дота2":"Dota 2","dota":"Dota 2","dota 2":"Dota 2",
+  "валорант":"VALORANT","валик":"VALORANT","valorant":"VALORANT"
  };
  function coverKey(name){return String(name||"").toLowerCase().replace(/\\b(bedrock edition|java edition|edition)\\b/g,"").replace(/[^a-zа-яё0-9]+/gi," ").trim();}
  function resolveGameName(name){const raw=String(name||"").trim().toLowerCase().replace(/ё/g,"е").replace(/[^a-zа-я0-9]+/gi," ").trim();if(gameAliases[raw])return gameAliases[raw];const short=Object.keys(gameAliases).sort((a,b)=>b.length-a.length).find(k=>raw.startsWith(k+" "));return short?gameAliases[short]:String(name||"").trim();}
