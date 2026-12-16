@@ -1348,6 +1348,7 @@ body.light-theme .ennie-source-link{border-color:rgba(0,0,0,.13);background:rgba
 .ennie-library-toolbar{display:flex;gap:8px;margin:12px 0}
 .ennie-library-toolbar input{flex:1;min-width:0;padding:12px;border:1px solid #ffffff1c;border-radius:11px;background:#090909;color:#eee;font-size:11px;outline:none}
 .ennie-library-toolbar button,.ennie-add-game-actions button{padding:0 13px;border:1px solid #ffffff25;border-radius:11px;background:#eee;color:#111;font-size:10px;font-weight:800;white-space:nowrap}
+.ennie-add-game-auto{display:flex;flex-direction:column;gap:5px;margin:10px 0;padding:12px 14px;border:1px solid #ffffff17;border-radius:13px;background:#ffffff06}.ennie-add-game-auto>span{font-size:9px;letter-spacing:1.2px;color:#777}.ennie-add-game-auto>b{font-size:13px;color:#eee}.ennie-add-game-auto>small{font-size:10px;line-height:1.45;color:#888}
 .ennie-add-game-form{margin:12px 0;padding:14px;border:1px solid #ffffff20;border-radius:14px;background:#0b0b0b}
 .ennie-add-game-form[hidden]{display:none}.ennie-add-game-title{margin-bottom:12px;font-size:13px;font-weight:800}
 .ennie-add-game-form label{display:block;margin:10px 0;color:#aaa;font-size:10px}
@@ -7281,8 +7282,8 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
     <form class="ennie-add-game-form" id="ennieAddGameForm" hidden>
      <div class="ennie-add-game-title">Новая игра</div>
      <label>Название игры<input id="ennieNewGameName" maxlength="60" placeholder="Например, Minecraft" required></label>
-     <label>Платформа<select id="ennieNewGamePlatform"><option>Android</option><option>ПК</option><option>PlayStation</option><option>Xbox</option><option>Nintendo</option><option>Другое</option></select></label>
-     <label>Обложка игры<input id="ennieNewGameCover" type="file" accept="image/*"><small>Выбери изображение из галереи. Энни подготовит обложку автоматически.</small></label>
+     <div class="ennie-add-game-auto"><span>ПЛАТФОРМА</span><b id="ennieDetectedPlatform">Определяем устройство…</b><small>Определяется автоматически по устройству, с которого добавляется игра.</small></div>
+     <div class="ennie-add-game-auto"><span>ОБЛОЖКА</span><b>Энни найдёт её сама</b><small>Ищем изображение игры. Если обложку не удастся найти, останется карточка с названием.</small></div>
      <div class="ennie-add-game-actions"><button type="button" id="ennieCancelGame">Отмена</button><button type="submit">Добавить в библиотеку</button></div>
     </form>
     <div class="ennie-library-filters"><button type="button" class="active" data-game-filter="all">Все</button><button type="button" data-game-filter="recent">Недавно запускал</button><button type="button" data-game-filter="favorite">Избранное</button></div>
@@ -7335,42 +7336,23 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
  let games=[],filter="all",timer=null;
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const hours=seconds=>{const h=seconds/3600;return h<1?Math.round(seconds/60)+" мин":h.toFixed(1)+" ч";};
+ function detectPlatform(){const ua=navigator.userAgent||"";if(/Android/i.test(ua))return "Android";if(/iPhone|iPad|iPod/i.test(ua))return "iOS";if(/Windows/i.test(ua))return "ПК · Windows";if(/Macintosh|Mac OS/i.test(ua))return "ПК · macOS";if(/Linux/i.test(ua))return "ПК · Linux";return "Не определена";}
+ const detectedPlatform=detectPlatform(),platformNode=$("ennieDetectedPlatform");if(platformNode)platformNode.textContent=detectedPlatform;
+ async function findCover(name){try{const url="https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch="+encodeURIComponent(name+" video game")+"&gsrlimit=5&prop=pageimages&piprop=thumbnail&pithumbsize=600&format=json&origin=*";const res=await fetch(url,{headers:{Accept:"application/json"}});if(!res.ok)return "";const data=await res.json(),pages=Object.values(data.query?.pages||{});const best=pages.find(p=>p.thumbnail?.source)||null;return best?.thumbnail?.source||"";}catch(e){return "";}}
  function load(){try{games=JSON.parse(localStorage.getItem(userKey())||"[]");if(!Array.isArray(games))games=[];}catch(e){games=[];}}
- function save(){try{localStorage.setItem(userKey(),JSON.stringify(games));}catch(e){alert("Не удалось сохранить библиотеку. Возможно, обложки занимают слишком много места.");}}
+ function save(){try{localStorage.setItem(userKey(),JSON.stringify(games));}catch(e){alert("Не удалось сохранить библиотеку. Возможно, браузеру не хватает места.");}}
  function totalSeconds(g){return (Number(g.seconds)||0)+(g.startedAt?Math.max(0,Math.floor((Date.now()-g.startedAt)/1000)):0);}
- function render(){
-  const q=($("ennieGamesSearch")?.value||"").trim().toLowerCase();
-  const shown=games.filter(g=>(filter==="all"||(filter==="recent"&&g.lastPlayed)||(filter==="favorite"&&g.favorite))&&g.name.toLowerCase().includes(q)).sort((a,b)=>(b.lastPlayed||0)-(a.lastPlayed||0));
-  const total=games.reduce((n,g)=>n+totalSeconds(g),0),active=games.filter(g=>g.startedAt).length;
-  $("ennieLibraryStats").innerHTML='<div class="ennie-library-stat"><b>'+games.length+'</b><span>ИГР В БИБЛИОТЕКЕ</span></div><div class="ennie-library-stat"><b>'+hours(total)+'</b><span>ВСЕГО В ИГРЕ</span></div><div class="ennie-library-stat"><b>'+active+'</b><span>АКТИВНЫХ СЕССИЙ</span></div>';
-  grid.innerHTML=shown.length?shown.map(g=>'<article class="ennie-library-game"><div class="ennie-library-cover">'+(g.cover?'<img src="'+g.cover+'" alt="'+esc(g.name)+'">':'<span class="ennie-library-cover-fallback">'+esc(g.name.slice(0,2).toUpperCase())+'</span>')+'<button type="button" class="ennie-library-fav '+(g.favorite?'active':'')+'" data-fav="'+g.id+'" aria-label="Избранное">'+(g.favorite?'★':'☆')+'</button></div><div class="ennie-library-game-info"><b>'+esc(g.name)+'</b><small>'+esc(g.platform||"Другая платформа")+'</small><div class="ennie-library-time"><span>'+hours(totalSeconds(g))+'</span><span>'+(g.lastPlayed?'Играли недавно':'Ещё не запускали')+'</span></div><button type="button" class="ennie-library-session '+(g.startedAt?'running':'')+'" data-session="'+g.id+'">'+(g.startedAt?'■ Завершить сессию':'▶ Начать сессию')+'</button></div></article>').join(''):'<div class="ennie-library-empty">'+(games.length?'Ничего не найдено. Попробуй другое название.':'Твоя библиотека пока пуста. Добавь первую игру и выбери для неё обложку.')+'</div>';
-  const top=[...games].sort((a,b)=>totalSeconds(b)-totalSeconds(a))[0];
-  $("ennieLibraryInsight").innerHTML='<b>Идея Энни</b><span>'+(top&&totalSeconds(top)>0?'Больше всего времени ты провёл в «'+esc(top.name)+'» — '+hours(totalSeconds(top))+'. Добавь ещё игры, и я смогу вести твой личный игровой дневник.':'Начни первую игровую сессию. Я буду считать время, отмечать последние запуски и помогать находить твои игровые привычки.')+'</span>';
- }
+ function render(){const q=($("ennieGamesSearch")?.value||"").trim().toLowerCase();const shown=games.filter(g=>(filter==="all"||(filter==="recent"&&g.lastPlayed)||(filter==="favorite"&&g.favorite))&&g.name.toLowerCase().includes(q)).sort((a,b)=>(b.lastPlayed||0)-(a.lastPlayed||0));const total=games.reduce((n,g)=>n+totalSeconds(g),0),active=games.filter(g=>g.startedAt).length;
+ $("ennieLibraryStats").innerHTML='<div class="ennie-library-stat"><b>'+games.length+'</b><span>ИГР В БИБЛИОТЕКЕ</span></div><div class="ennie-library-stat"><b>'+hours(total)+'</b><span>ВСЕГО В ИГРЕ</span></div><div class="ennie-library-stat"><b>'+active+'</b><span>АКТИВНЫХ СЕССИЙ</span></div>';
+ grid.innerHTML=shown.length?shown.map(g=>'<article class="ennie-library-game"><div class="ennie-library-cover">'+(g.cover?'<img loading="lazy" src="'+esc(g.cover)+'" alt="'+esc(g.name)+'">':'<span class="ennie-library-cover-fallback">'+esc(g.name.slice(0,2).toUpperCase())+'</span>')+'<button type="button" class="ennie-library-fav '+(g.favorite?'active':'')+'" data-fav="'+g.id+'" aria-label="Избранное">'+(g.favorite?'★':'☆')+'</button></div><div class="ennie-library-game-info"><b>'+esc(g.name)+'</b><small>'+esc(g.platform||"Платформа не определена")+'</small><div class="ennie-library-time"><span>'+hours(totalSeconds(g))+'</span><span>'+(g.lastPlayed?'Играли недавно':'Ещё не запускали')+'</span></div><button type="button" class="ennie-library-session '+(g.startedAt?'running':'')+'" data-session="'+g.id+'">'+(g.startedAt?'■ Завершить сессию':'▶ Начать сессию')+'</button></div></article>').join(''):'<div class="ennie-library-empty">'+(games.length?'Ничего не найдено. Попробуй другое название.':'Твоя библиотека пока пуста. Добавь первую игру — обложку Энни попробует найти автоматически.')+'</div>';
+ const top=[...games].sort((a,b)=>totalSeconds(b)-totalSeconds(a))[0];$("ennieLibraryInsight").innerHTML='<b>Идея Энни</b><span>'+(top&&totalSeconds(top)>0?'Больше всего времени ты провёл в «'+esc(top.name)+'» — '+hours(totalSeconds(top))+'. Добавь ещё игры, и я смогу вести твой личный игровой дневник.':'Начни первую игровую сессию. Я буду считать время, отмечать последние запуски и помогать находить твои игровые привычки.')+'</span>';}
  function closeForm(){form.hidden=true;form.reset();}
  $("ennieAddGameToggle").addEventListener('click',()=>{form.hidden=!form.hidden;if(!form.hidden)$("ennieNewGameName").focus();});
  $("ennieCancelGame").addEventListener('click',closeForm);
- form.addEventListener('submit',async e=>{
-  e.preventDefault();const name=$("ennieNewGameName").value.trim();if(!name)return;
-  let cover="";
-  const file=$("ennieNewGameCover").files?.[0];
-  if(file){
-   if(!file.type.startsWith("image/")){alert("Выбери файл изображения.");return;}
-   if(file.size>8*1024*1024){alert("Обложка слишком большая. Выбери изображение до 8 МБ.");return;}
-   try{cover=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>{const img=new Image();img.onerror=reject;img.onload=()=>{const c=document.createElement("canvas"),w=360,h=Math.round(img.height*(360/img.width));c.width=w;c.height=Math.min(540,h);const ctx=c.getContext("2d");ctx.drawImage(img,0,0,w,c.height);resolve(c.toDataURL("image/jpeg",.76));};img.src=reader.result;};reader.readAsDataURL(file);});}catch(err){alert("Не получилось обработать обложку.");return;}
-  }
-  games.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,platform:$("ennieNewGamePlatform").value,cover,seconds:0,startedAt:null,lastPlayed:0,favorite:false,addedAt:Date.now()});
-  save();closeForm();render();
- });
+ form.addEventListener('submit',async e=>{e.preventDefault();const name=$("ennieNewGameName").value.trim();if(!name)return;const submit=form.querySelector('button[type="submit"]');submit.disabled=true;submit.textContent="Ищем обложку…";const cover=await findCover(name);games.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,platform:detectedPlatform,cover,seconds:0,startedAt:null,lastPlayed:0,favorite:false,addedAt:Date.now()});save();closeForm();render();submit.disabled=false;submit.textContent="Добавить в библиотеку";});
  $("ennieGamesSearch").addEventListener('input',render);
  document.querySelectorAll('[data-game-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.gameFilter;document.querySelectorAll('[data-game-filter]').forEach(x=>x.classList.toggle('active',x===b));render();}));
- grid.addEventListener('click',e=>{
-  const fav=e.target.closest('[data-fav]');if(fav){const g=games.find(x=>x.id===fav.dataset.fav);if(g){g.favorite=!g.favorite;save();render();}return;}
-  const btn=e.target.closest('[data-session]');if(!btn)return;
-  const g=games.find(x=>x.id===btn.dataset.session);if(!g)return;
-  if(g.startedAt){g.seconds=totalSeconds(g);g.startedAt=null;}else{games.forEach(x=>{if(x.startedAt){x.seconds=totalSeconds(x);x.startedAt=null;}});g.startedAt=Date.now();g.lastPlayed=Date.now();}
-  save();render();
- });
+ grid.addEventListener('click',e=>{const fav=e.target.closest('[data-fav]');if(fav){const g=games.find(x=>x.id===fav.dataset.fav);if(g){g.favorite=!g.favorite;save();render();}return;}const btn=e.target.closest('[data-session]');if(!btn)return;const g=games.find(x=>x.id===btn.dataset.session);if(!g)return;if(g.startedAt){g.seconds=totalSeconds(g);g.startedAt=null;}else{games.forEach(x=>{if(x.startedAt){x.seconds=totalSeconds(x);x.startedAt=null;}});g.startedAt=Date.now();g.lastPlayed=Date.now();}save();render();});
  load();render();timer=setInterval(render,15000);
 })();
 </script>
