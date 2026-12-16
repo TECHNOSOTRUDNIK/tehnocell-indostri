@@ -1423,6 +1423,163 @@ body.light-theme .ennie-source-link{border-color:rgba(0,0,0,.13);background:rgba
 <style id="ennieRelationshipStyles">
 .ennie-rel-card{margin:0 0 18px;padding:17px;border:1px solid #ffffff20;border-radius:17px;background:linear-gradient(145deg,#1b1b1b,#0d0d0d);box-shadow:0 12px 32px #0005}.ennie-rel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.ennie-rel-head strong{font-size:13px;letter-spacing:.5px}.ennie-rel-status{font-size:11px;color:#fff;border:1px solid #ffffff25;border-radius:20px;padding:6px 9px;background:#ffffff0b}.ennie-rel-mood{font-size:12px;color:#cfcfcf;margin:-5px 0 14px}.ennie-rel-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.ennie-rel-stat{padding:11px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff0c;min-width:0}.ennie-rel-stat b{display:block;font-size:17px;color:#fff;margin-bottom:4px}.ennie-rel-stat span{font-size:10px;color:#888}.ennie-rel-note{font-size:10px;line-height:1.5;color:#777;margin-top:12px}
 </style>
+
+<style id="tehnocell-liquid-interface-v1">
+/* TEHNOCELL LIQUID INTERFACE — визуальный слой поверх исходной оболочки ENNIE.
+   Не меняет ядро, обработчики, маршруты и структуру рабочих функций. */
+:root{
+  --tc-glass:rgba(20,20,20,.62);
+  --tc-glass-strong:rgba(12,12,12,.82);
+  --tc-glass-line:rgba(255,255,255,.13);
+  --tc-glass-highlight:rgba(255,255,255,.075);
+  --tc-motion:cubic-bezier(.2,.8,.2,1);
+}
+html{background:#050505}
+body{
+  background:
+    radial-gradient(ellipse at 50% -18%,rgba(255,255,255,.105),transparent 43%),
+    radial-gradient(ellipse at 100% 58%,rgba(255,255,255,.035),transparent 38%),
+    radial-gradient(ellipse at 0% 85%,rgba(255,255,255,.025),transparent 34%),
+    #070707!important;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(circle at 50% 34%,rgba(255,255,255,.035),transparent 28%),
+    linear-gradient(115deg,transparent 0 42%,rgba(255,255,255,.018) 50%,transparent 58%);
+  opacity:.9;
+}
+.app{position:relative;isolation:isolate;background:transparent!important}
+.app::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(135deg,rgba(255,255,255,.025),transparent 25%,transparent 72%,rgba(255,255,255,.018));
+}
+.sidebar{
+  background:rgba(10,10,10,.76)!important;
+  border-right:1px solid rgba(255,255,255,.105)!important;
+  box-shadow:18px 0 55px rgba(0,0,0,.24),inset -1px 0 rgba(255,255,255,.025);
+  -webkit-backdrop-filter:blur(28px) saturate(115%);
+  backdrop-filter:blur(28px) saturate(115%);
+}
+.topbar{
+  background:rgba(8,8,8,.56);
+  -webkit-backdrop-filter:blur(24px) saturate(120%);
+  backdrop-filter:blur(24px) saturate(120%);
+  border-bottom-color:rgba(255,255,255,.095)!important;
+}
+.brand-mark,.profile-avatar,.settings-avatar{
+  box-shadow:0 0 0 1px rgba(255,255,255,.13),0 7px 24px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.14);
+}
+.new-chat-btn,.ennie-projects-open,.ennie-space-open,.icon-btn,.top-button{
+  transition:background .28s var(--tc-motion),border-color .28s var(--tc-motion),transform .28s var(--tc-motion),box-shadow .28s var(--tc-motion)!important;
+}
+.new-chat-btn,.ennie-projects-open,.ennie-space-open{
+  background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025))!important;
+  border:1px solid rgba(255,255,255,.105)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.075),0 9px 26px rgba(0,0,0,.16);
+}
+.new-chat-btn:active,.ennie-projects-open:active,.ennie-space-open:active,.icon-btn:active,.top-button:active{
+  transform:scale(.965)!important;
+}
+.new-chat-btn:hover,.ennie-projects-open:hover,.ennie-space-open:hover{
+  border-color:rgba(255,255,255,.23)!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.115),rgba(255,255,255,.04))!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.11),0 12px 30px rgba(0,0,0,.25),0 0 22px rgba(255,255,255,.035);
+}
+.welcome{isolation:isolate}
+.welcome::before{
+  content:"";position:absolute;width:min(78vw,680px);height:min(78vw,680px);
+  left:50%;top:43%;transform:translate(-50%,-50%);z-index:-1;pointer-events:none;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.055),rgba(255,255,255,.018) 34%,transparent 69%);
+  filter:blur(12px);animation:tcAmbientBreathe 9s ease-in-out infinite;
+}
+.welcome-content{position:relative}
+.welcome-eyebrow{opacity:.72;letter-spacing:2.6px}
+.welcome-title{text-shadow:0 2px 28px rgba(255,255,255,.12)!important}
+.widget-card{
+  background:linear-gradient(145deg,rgba(36,36,36,.72),rgba(13,13,13,.74))!important;
+  border:1px solid rgba(255,255,255,.105)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.075),0 12px 32px rgba(0,0,0,.18);
+  -webkit-backdrop-filter:blur(18px);
+  backdrop-filter:blur(18px);
+  transition:transform .42s var(--tc-motion),border-color .35s ease,background .35s ease,box-shadow .35s ease!important;
+}
+.widget-card::before{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(125deg,rgba(255,255,255,.09),transparent 34%,transparent 70%,rgba(255,255,255,.025));
+  opacity:.65;transition:opacity .35s ease;
+}
+.widget-card::after{
+  content:"";position:absolute;top:-65%;left:-35%;width:45%;height:220%;
+  transform:rotate(22deg) translateX(-180%);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.075),transparent);
+  pointer-events:none;transition:transform .8s var(--tc-motion);
+}
+.widget-card:hover{
+  transform:translateY(-4px) scale(1.012)!important;
+  border-color:rgba(255,255,255,.22)!important;
+  background:linear-gradient(145deg,rgba(48,48,48,.82),rgba(17,17,17,.82))!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.12),0 18px 42px rgba(0,0,0,.3),0 0 28px rgba(255,255,255,.035);
+}
+.widget-card:hover::before{opacity:1}
+.widget-card:hover::after{transform:rotate(22deg) translateX(420%)}
+.widget-card:active{transform:scale(.975)!important}
+.composer-area{
+  background:linear-gradient(180deg,transparent,rgba(5,5,5,.72) 24%,rgba(5,5,5,.88));
+  -webkit-backdrop-filter:blur(18px);
+  backdrop-filter:blur(18px);
+}
+.composer{
+  background:rgba(24,24,24,.76)!important;
+  border:1px solid rgba(255,255,255,.16)!important;
+  box-shadow:0 15px 48px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.105),0 0 28px rgba(255,255,255,.025)!important;
+  -webkit-backdrop-filter:blur(26px) saturate(125%);
+  backdrop-filter:blur(26px) saturate(125%);
+  transition:border-color .3s ease,box-shadow .3s ease,background .3s ease!important;
+}
+.composer:focus-within{
+  border-color:rgba(255,255,255,.28)!important;
+  background:rgba(29,29,29,.86)!important;
+  box-shadow:0 18px 54px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.13),0 0 0 3px rgba(255,255,255,.035)!important;
+}
+.send-btn{box-shadow:0 4px 18px rgba(255,255,255,.12);transition:transform .25s var(--tc-motion),box-shadow .25s ease!important}
+.send-btn:active{transform:scale(.9)!important;box-shadow:0 0 0 rgba(255,255,255,0)!important}
+.modal-overlay,.sidebar-overlay{
+  -webkit-backdrop-filter:blur(13px) saturate(110%);
+  backdrop-filter:blur(13px) saturate(110%);
+}
+.modal{
+  background:linear-gradient(145deg,rgba(30,30,30,.94),rgba(12,12,12,.96))!important;
+  border:1px solid rgba(255,255,255,.14)!important;
+  box-shadow:0 32px 100px rgba(0,0,0,.62),inset 0 1px rgba(255,255,255,.10),0 0 50px rgba(255,255,255,.025)!important;
+  -webkit-backdrop-filter:blur(34px) saturate(120%);
+  backdrop-filter:blur(34px) saturate(120%);
+}
+.toast-container>*{
+  background:rgba(24,24,24,.88)!important;
+  border:1px solid rgba(255,255,255,.14)!important;
+  box-shadow:0 14px 42px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.09)!important;
+  -webkit-backdrop-filter:blur(24px);
+  backdrop-filter:blur(24px);
+}
+.history-heading,.section-label{letter-spacing:2px}
+.connection-indicator{opacity:.8}
+@keyframes tcAmbientBreathe{0%,100%{opacity:.55;transform:translate(-50%,-50%) scale(.94)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}}
+@keyframes tcGlassIn{from{opacity:0;transform:translateY(12px) scale(.985);filter:blur(7px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@media(max-width:700px){
+  .sidebar{background:rgba(9,9,9,.91)!important;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+  .topbar{background:rgba(7,7,7,.72)}
+  .widget-card{box-shadow:inset 0 1px rgba(255,255,255,.07),0 8px 24px rgba(0,0,0,.2)}
+  .composer{background:rgba(22,22,22,.88)!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .welcome::before{animation:none}
+  .widget-card,.new-chat-btn,.ennie-projects-open,.ennie-space-open,.icon-btn,.top-button,.send-btn{transition:none!important}
+  .widget-card::after{display:none}
+}
+</style>
+
 </head>
 <body>
 
