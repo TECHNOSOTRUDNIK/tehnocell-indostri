@@ -70,7 +70,7 @@ else{mode="relax";title="Энни готовится ко сну";note="Зака
 if(mode==="work")c.classList.add("work");else if(mode==="sleep")c.classList.add("sleep");else c.classList.add("relax");
 $("activityTitle").textContent=title;$("activityNote").textContent=note;$("timeTag").textContent=tag;$("roomStatus").textContent=status;
 }
-function renderBond(){let p=Math.max(0,Number(state.points)||0),idx=0;for(let i=0;i<stages.length;i++)if(p>=stages[i].need)idx=i;const a=stages[idx],b=stages[idx+1];$("score").textContent=p;$("stageDesc").textContent=a.desc;let pct=b?Math.max(0,Math.min(100,(p-a.need)/(b.need-a.need)*100)):100;$("bondBar").style.width=pct+"%"}
+function renderBond(){let chatPoints=0;try{const activity=JSON.parse(localStorage.getItem(CHAT_KEY)||"{}");chatPoints=Math.max(0,Number(activity.points)||0)}catch(e){}const p=Math.max(0,Number(state.points)||0)+chatPoints;let idx=0;for(let i=0;i<stages.length;i++)if(p>=stages[i].need)idx=i;const a=stages[idx],b=stages[idx+1];$("score").textContent=p;$("stageDesc").textContent=a.desc;let pct=b?Math.max(0,Math.min(100,(p-a.need)/(b.need-a.need)*100)):100;$("bondBar").style.width=pct+"%"}
 const tasks=[
 {id:"hello",type:"ОБЩЕНИЕ",title:"Загляни к Энни",desc:"Поговори с ней о чём-нибудь, что тебе действительно интересно.",points:2,action:"Открыть чат с Энни",prompt:"Привет, Энни! Давай немного пообщаемся."},
 {id:"idea",type:"СОВМЕСТНОЕ ДЕЛО",title:"Придумайте новую идею",desc:"Обсудите небольшую идею для TEHNOCELL или другого проекта.",points:3,action:"Обсудить идею",prompt:"Энни, давай вместе придумаем одну интересную идею для нашего проекта."},
