@@ -6697,6 +6697,7 @@ console.log("ENNIE V11 — all interface systems loaded.");
     if (!value || typeof value !== "object") return;
     mood = { ...mood, ...value };
   };
+  window.ennieGetMood = () => ({ ...mood });
 
   const holdReactions = [
     "Ой, так долго держишь… Я уже решила, что ты пытаешься передать мне секрет азбукой Морзе.",
@@ -7402,49 +7403,76 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
  const cinemaScreen=document.getElementById("ennieCinemaScreen");
  const cinemaShare=document.getElementById("ennieCinemaShare");
  const cinemaAsk=document.getElementById("ennieCinemaAsk");
- let cinemaStream=null,cinemaSearchTab=null;
+ let cinemaStream=null,cinemaSearchTab=null,cinemaAutoTimer=null,cinemaLastFrameHash="",cinemaLastCommentAt=0,cinemaAutoCount=0,cinemaFullscreen=false;
+ function cinemaMoodLine(){
+  const m=typeof window.ennieGetMood==="function"?window.ennieGetMood():{};
+  const playful=Number(m.playfulness??.45),warm=Number(m.warmth??.7),energy=Number(m.energy??.55),state=String(m.current||"");
+  const sets=playful>.65?["Ну что, устраивайся. Я уже приготовила свои комментарии… и да, я буду оценивать героев.","Так, фильм начинается. Только не отвлекай меня каждые пять секунд… хотя ладно, можешь.","Попкорн мысленно взяла. Если герой сделает глупость — я первая это замечу."]:warm>.78?["Я рядом. Давай посмотрим вместе, а после обсудим самые интересные моменты.","Устраивайся поудобнее. Сегодня у нас маленький киносеанс вдвоём.","Всё, я здесь. Смотри спокойно, я не дам случайно испортить тебе впечатление."]:energy>.72?["О-о, вот это настрой! Запускай, я уже вся внимание.","Ну всё, погнали! Надеюсь, фильм не заставит нас скучать.","Я готова. Только бы там было побольше интересных сцен!"]:state.includes("груст")?["Давай просто побудем здесь и посмотрим хорошее кино. Я с тобой.","Сегодня без спешки. Включай фильм, я побуду рядом."]:["Ну что, начинаем? Я буду следить за происходящим и без спойлеров, обещаю.","Фильм — на экране, я — рядом. Посмотрим, чем он нас удивит.","Так, внимание на экран. И никаких спойлеров от меня — слово Энни."]];
+  return sets[Math.floor(Math.random()*sets.length)];
+ }
+ function cinemaSpeakIntro(line){
+  if(localStorage.getItem("ennie_voice_output")==="false"||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
+  try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(line);u.lang="ru-RU";u.rate=.96;u.pitch=1.08;u.volume=1;const voices=window.speechSynthesis.getVoices();u.voice=voices.find(v=>/^ru/i.test(v.lang)&&/female|жен/i.test(v.name))||voices.find(v=>/^ru/i.test(v.lang))||null;window.speechSynthesis.speak(u);}catch(e){console.warn("ENNIE cinema intro voice",e);}
+ }
+ function cinemaFrameBlob(){
+  return new Promise((resolve,reject)=>{try{const w=Math.min(960,cinemaScreen.videoWidth||960),h=Math.round(w*(cinemaScreen.videoHeight||540)/(cinemaScreen.videoWidth||960));const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;const ctx=canvas.getContext("2d",{willReadFrequently:true});ctx.drawImage(cinemaScreen,0,0,w,h);const pixels=ctx.getImageData(0,0,Math.min(32,w),Math.min(18,h)).data;let hash=0;for(let i=0;i<pixels.length;i+=8)hash=(hash*33+pixels[i]+pixels[i+1]+pixels[i+2])|0;canvas.toBlob(blob=>blob?resolve({blob,hash:String(hash)}):reject(new Error("Не удалось получить кадр.")),"image/jpeg",.78);}catch(e){reject(e);}});
+ }
+ function stopCinemaAutoWatch(){if(cinemaAutoTimer){clearInterval(cinemaAutoTimer);cinemaAutoTimer=null;}}
  function stopCinemaCapture(){
+  stopCinemaAutoWatch();
   if(cinemaStream){cinemaStream.getTracks().forEach(track=>track.stop());cinemaStream=null;}
   if(cinemaScreen)cinemaScreen.srcObject=null;
   if(cinemaShare){cinemaShare.disabled=false;cinemaShare.textContent="Поделиться вкладкой Яндекса";}
   if(cinemaAsk)cinemaAsk.disabled=true;
+  cinemaFullscreen=false;
+  if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
  }
  async function startCinemaCapture(){
   if(!navigator.mediaDevices?.getDisplayMedia){ennieSpaceToast("ENNIE CINEMA","Этот браузер не поддерживает демонстрацию вкладки. На телефоне сделай снимок текущей сцены и отправь его Энни через обычную кнопку прикрепления фото в чате.");return;}
+  const intro=cinemaMoodLine();cinemaNowTitle.textContent=intro;cinemaSpeakIntro(intro);
   try{
+   const fsTarget=cinemaPlayerWrap;
+   if(fsTarget?.requestFullscreen){try{await fsTarget.requestFullscreen();cinemaFullscreen=true;}catch(e){console.info("Fullscreen blocked; continuing in normal view",e);}}
    cinemaStream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:5,max:10}},audio:false});
    cinemaScreen.srcObject=cinemaStream;await cinemaScreen.play();
-   const track=cinemaStream.getVideoTracks()[0];
-   track?.addEventListener("ended",stopCinemaCapture,{once:true});
-   cinemaAsk.disabled=false;
-   cinemaNowTitle.textContent="Энни подключилась к изображению выбранной вкладки. Нажми кнопку ниже, чтобы отправить текущий кадр на анализ.";
-   cinemaShare.textContent="Вкладка подключена";
-   cinemaShare.disabled=true;
+   const track=cinemaStream.getVideoTracks()[0];track?.addEventListener("ended",stopCinemaCapture,{once:true});
+   cinemaAsk.disabled=false;cinemaShare.textContent="Вкладка подключена";cinemaShare.disabled=true;
+   if(!currentUser){cinemaNowTitle.textContent=intro+" Для автоматического разбора сцен войди в TEHNOCELL ID; сам просмотр работает и без входа.";return;}
+   cinemaNowTitle.textContent=intro+" Я смотрю вместе с тобой. Буду вмешиваться только когда появится что-то интересное — без спойлеров.";
+   cinemaAutoCount=0;cinemaLastFrameHash="";cinemaLastCommentAt=Date.now()-35000;
+   cinemaAutoTimer=setInterval(async()=>{
+    if(!cinemaStream||!cinemaScreen||cinemaScreen.readyState<2||document.hidden||isSending||cinemaAutoCount>=8)return;
+    try{
+     const sample=await cinemaFrameBlob();if(sample.hash===cinemaLastFrameHash)return;
+     cinemaLastFrameHash=sample.hash;
+     if(Date.now()-cinemaLastCommentAt<38000)return;
+     cinemaLastCommentAt=Date.now();cinemaAutoCount++;
+     const file=new File([sample.blob],"ennie-cinema-scene.jpg",{type:"image/jpeg"});
+     attachedImage=await uploadImage(file);
+     messageInput.value="Ты смотришь фильм вместе со мной в ENNIE CINEMA. Проанализируй только этот текущий кадр и контекст уже просмотренной сцены. Не угадывай будущие события, не намекай на сюжетные повороты, личности или концовку. Не пересказывай очевидное. Если в кадре нет действительно интересного момента, ответь ровно [МОЛЧУ]. Если есть — дай одну короткую живую реплику от лица Энни с характером, без заголовков и спойлеров.";
+     const before=currentMessages.length;await sendMessage();
+     const last=currentMessages[currentMessages.length-1];
+     if(last?.role==="assistant"&&last.content!=="[МОЛЧУ]")cinemaNowTitle.textContent="Энни: "+getEnnieVisibleText(last.content).slice(0,180);
+     else if(currentMessages.length>before)cinemaNowTitle.textContent="Энни смотрит дальше…";
+    }catch(error){console.warn("ENNIE automatic cinema analysis",error);if(/quota|лимит/i.test(String(error?.message||"")))stopCinemaAutoWatch();}
+   },12000);
   }catch(error){
    console.warn("ENNIE CINEMA screen capture",error);
+   if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
    ennieSpaceToast("ENNIE CINEMA","Не удалось подключить вкладку. Разреши демонстрацию экрана и выбери вкладку с фильмом.");
   }
  }
  async function askEnnieAboutScene(){
   if(!cinemaStream||!cinemaScreen||cinemaScreen.readyState<2){ennieSpaceToast("ENNIE CINEMA","Сначала подключи вкладку с фильмом.");return;}
-  if(typeof currentUser==="undefined"||!currentUser){ennieSpaceToast("ENNIE CINEMA","Сначала войди в TEHNOCELL ID.");return;}
+  if(typeof currentUser==="undefined"||!currentUser){ennieSpaceToast("ENNIE CINEMA","Для анализа кадров войди в TEHNOCELL ID. Сам поиск и просмотр доступны без аккаунта.");return;}
   try{
    cinemaAsk.disabled=true;cinemaAsk.textContent="Отправляю кадр…";
-   const canvas=document.createElement("canvas");
-   canvas.width=Math.min(1280,cinemaScreen.videoWidth||1280);
-   canvas.height=Math.round(canvas.width*(cinemaScreen.videoHeight||720)/(cinemaScreen.videoWidth||1280));
-   const ctx=canvas.getContext("2d");ctx.drawImage(cinemaScreen,0,0,canvas.width,canvas.height);
-   const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.82));
-   if(!blob)throw new Error("Не удалось получить кадр.");
-   const file=new File([blob],"ennie-cinema-frame.jpg",{type:"image/jpeg"});
+   const sample=await cinemaFrameBlob();const file=new File([sample.blob],"ennie-cinema-frame.jpg",{type:"image/jpeg"});
    attachedImage=await uploadImage(file);
-   messageInput.value="Посмотри на текущий кадр фильма. Опиши, что происходит именно сейчас. Обсуждай только уже показанное на экране и не раскрывай дальнейшие события, не намекай на будущие повороты и концовку.";
-   await sendMessage();
-   cinemaNowTitle.textContent="Кадр отправлен Энни. Она анализирует только то, что видно на изображении.";
-  }catch(error){
-   console.error("ENNIE CINEMA frame analysis",error);
-   attachedImage=null;ennieSpaceToast("ENNIE CINEMA",error?.message||"Не удалось отправить кадр Энни.");
-  }finally{cinemaAsk.disabled=!cinemaStream;cinemaAsk.textContent="Показать Энни текущую сцену";}
+   messageInput.value="Посмотри на текущий кадр фильма. Обсуждай только уже показанное на экране. Не раскрывай будущие события и не намекай на концовку.";
+   await sendMessage();cinemaNowTitle.textContent="Кадр отправлен Энни.";
+  }catch(error){console.error("ENNIE CINEMA frame analysis",error);attachedImage=null;ennieSpaceToast("ENNIE CINEMA",error?.message||"Не удалось отправить кадр Энни.");}
+  finally{cinemaAsk.disabled=!cinemaStream;cinemaAsk.textContent="Показать Энни текущую сцену";}
  }
  function playCinema(item,openedTab=null){
   const target=window.open(item.url,"_blank");
