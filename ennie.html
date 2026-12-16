@@ -1420,6 +1420,9 @@ body.light-theme .ennie-source-link{border-color:rgba(0,0,0,.13);background:rgba
 .ennie-library-insight b{font-size:10px;color:#eee}.ennie-library-insight span{font-size:9px;line-height:1.6;color:#888}
 @media(max-width:360px){.ennie-library-grid{gap:7px}.ennie-library-game-info{padding:8px}}
 </style>
+<style id="ennieRelationshipStyles">
+.ennie-rel-card{margin:0 0 18px;padding:17px;border:1px solid #ffffff20;border-radius:17px;background:linear-gradient(145deg,#1b1b1b,#0d0d0d);box-shadow:0 12px 32px #0005}.ennie-rel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.ennie-rel-head strong{font-size:13px;letter-spacing:.5px}.ennie-rel-status{font-size:11px;color:#fff;border:1px solid #ffffff25;border-radius:20px;padding:6px 9px;background:#ffffff0b}.ennie-rel-mood{font-size:12px;color:#cfcfcf;margin:-5px 0 14px}.ennie-rel-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.ennie-rel-stat{padding:11px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff0c;min-width:0}.ennie-rel-stat b{display:block;font-size:17px;color:#fff;margin-bottom:4px}.ennie-rel-stat span{font-size:10px;color:#888}.ennie-rel-note{font-size:10px;line-height:1.5;color:#777;margin-top:12px}
+</style>
 </head>
 <body>
 
@@ -1768,6 +1771,16 @@ body.light-theme .ennie-source-link{border-color:rgba(0,0,0,.13);background:rgba
         <button type="button" class="settings-account-copy" id="copyAccountEmail">Копировать email</button>
       </div>
     </section>
+
+<section class="ennie-rel-card" aria-label="Отношения с Энни">
+<div class="ennie-rel-head"><strong>♡ ENNIE RELATIONSHIP</strong><span class="ennie-rel-status" id="ennieRelationshipStatus">Знакомство</span></div>
+<div class="ennie-rel-mood" id="ennieRelationshipMood">Настроение Энни: загружается…</div>
+<div class="ennie-rel-grid">
+<div class="ennie-rel-stat"><b id="ennieRelationshipDays">—</b><span>ДНЕЙ ВМЕСТЕ</span></div>
+<div class="ennie-rel-stat"><b id="ennieRelationshipTime">—</b><span>ВРЕМЯ ОБЩЕНИЯ</span></div>
+<div class="ennie-rel-stat"><b id="ennieRelationshipMessages">—</b><span>ТВОИХ СООБЩЕНИЙ</span></div>
+<div class="ennie-rel-stat"><b id="ennieRelationshipSince">—</b><span>ЗНАКОМЫ С</span></div></div>
+<div class="ennie-rel-note">История отношений хранится отдельно для твоего аккаунта. Статус развивается постепенно, а не только от количества сообщений.</div></section>
 
     <div class="settings-group">
 
@@ -3065,6 +3078,14 @@ const supabaseClient = window.supabase.createClient(
    ПОЛУЧЕНИЕ ПОЛЬЗОВАТЕЛЯ
 ========================================== */
 
+/* ENNIE RELATIONSHIP — per-account stats */
+let ennieRelationship=null,ennieLastActivityAt=Date.now(),ennieRelationshipTimer=null;
+function ennieRelationshipLabel(row){const days=Math.max(0,Math.floor((Date.now()-new Date(row.relationship_started_at).getTime())/86400000)),n=Number(row.message_count||0);if(days>=60&&n>=300)return"Очень близкая связь";if(days>=21&&n>=80)return"Близкая связь";if(days>=7&&n>=25)return"Доверие";if(days>=2&&n>=5)return"Привыкание";return"Знакомство";}
+function renderEnnieRelationship(){const r=ennieRelationship;if(!r)return;const start=new Date(r.relationship_started_at),days=Math.max(0,Math.floor((Date.now()-start.getTime())/86400000)),s=Number(r.active_seconds||0),h=Math.floor(s/3600),m=Math.floor(s%3600/60),mood=window.ennieGetMood?.()||{},name=String(mood.current||"спокойная"),map={спокойная:"спокойное настроение",радостная:"радостное настроение",игривая:"игривое настроение",грустная:"грустное настроение",уставшая:"немного устала",любопытная:"любопытное настроение",взволнованная:"взволнованное настроение"};const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};put("ennieRelationshipStatus",ennieRelationshipLabel(r));put("ennieRelationshipMood","Настроение Энни: "+(map[name]||name));put("ennieRelationshipDays",days+" дн.");put("ennieRelationshipTime",h?h+" ч "+m+" мин":m+" мин");put("ennieRelationshipMessages",String(r.message_count||0));put("ennieRelationshipSince",start.toLocaleDateString("ru-RU",{day:"numeric",month:"short",year:"numeric"}));}
+async function loadEnnieRelationship(){if(!currentUser)return;const owner=currentUser.id;const {data,error}=await supabaseClient.from("ennie_relationships").select("*").eq("user_id",owner).maybeSingle();if(error)throw error;if(!data){const {data:created,error:e}=await supabaseClient.from("ennie_relationships").insert({user_id:owner}).select("*").single();if(e)throw e;ennieRelationship=created;}else ennieRelationship=data;if(currentUser?.id!==owner)return;renderEnnieRelationship();if(ennieRelationshipTimer)clearInterval(ennieRelationshipTimer);ennieLastActivityAt=Date.now();ennieRelationshipTimer=setInterval(async()=>{if(!currentUser||currentUser.id!==owner||!ennieRelationship||document.hidden||Date.now()-ennieLastActivityAt>300000)return;const next=Number(ennieRelationship.active_seconds||0)+60;const {error:e}=await supabaseClient.from("ennie_relationships").update({active_seconds:next,updated_at:new Date().toISOString()}).eq("user_id",owner);if(!e&&currentUser?.id===owner){ennieRelationship.active_seconds=next;renderEnnieRelationship();}},60000);}
+async function countEnnieRelationshipMessage(){if(!currentUser||!ennieRelationship)return;const owner=currentUser.id,next=Number(ennieRelationship.message_count||0)+1;const {error}=await supabaseClient.from("ennie_relationships").update({message_count:next,updated_at:new Date().toISOString()}).eq("user_id",owner);if(!error&&currentUser?.id===owner){ennieRelationship.message_count=next;renderEnnieRelationship();}}
+["pointerdown","keydown","touchstart"].forEach(n=>document.addEventListener(n,()=>{ennieLastActivityAt=Date.now();},{passive:true}));document.addEventListener("visibilitychange",()=>{if(!document.hidden)ennieLastActivityAt=Date.now();});
+
 async function initializeEnnie() {
   try {
     const { data, error } =
@@ -3087,6 +3108,7 @@ async function initializeEnnie() {
     }
 
     currentUser = data.session.user;
+    try { await loadEnnieRelationship(); } catch (relationshipError) { console.warn("ENNIE relationship load failed:", relationshipError); }
 
     const displayName =
       currentUser.user_metadata?.display_name ||
@@ -3765,6 +3787,7 @@ async function sendMessage() {
 
     try {
       savedUserMessage = await saveMessage("user", userContent);
+      await countEnnieRelationshipMessage();
     } catch (saveError) {
       // A history/RLS failure must not prevent the actual assistant request.
       console.warn("ENNIE user message was not saved; continuing request:", saveError);
