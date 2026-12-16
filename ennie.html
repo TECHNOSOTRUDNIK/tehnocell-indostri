@@ -7429,11 +7429,11 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
  function stopCinemaCapture(){
   if(cinemaStream){cinemaStream.getTracks().forEach(track=>track.stop());cinemaStream=null;}
   if(cinemaScreen)cinemaScreen.srcObject=null;
-  if(cinemaShare)cinemaShare.disabled=false;
+  if(cinemaShare){cinemaShare.disabled=false;cinemaShare.textContent="Поделиться вкладкой Яндекса";}
   if(cinemaAsk)cinemaAsk.disabled=true;
  }
  async function startCinemaCapture(){
-  if(!navigator.mediaDevices?.getDisplayMedia){ennieSpaceToast("ENNIE CINEMA","Этот браузер не поддерживает демонстрацию вкладки. Попробуй Chrome на компьютере или другой браузер с захватом экрана.");return;}
+  if(!navigator.mediaDevices?.getDisplayMedia){ennieSpaceToast("ENNIE CINEMA","Этот браузер не поддерживает демонстрацию вкладки. На телефоне сделай снимок текущей сцены и отправь его Энни через обычную кнопку прикрепления фото в чате.");return;}
   try{
    cinemaStream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:5,max:10}},audio:false});
    cinemaScreen.srcObject=cinemaStream;await cinemaScreen.play();
