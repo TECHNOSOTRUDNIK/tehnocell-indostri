@@ -7331,7 +7331,7 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
  const $=id=>document.getElementById(id);
  const grid=$("ennieLibraryGrid"),form=$("ennieAddGameForm");
  if(!grid||!form)return;
- const userKey=()=>{try{return "ennie_space_games_v1_"+(window.currentUser?.id||"local");}catch(e){return "ennie_space_games_v1_local";}};
+ const userKey=()=>{try{return "ennie_space_games_v1_"+((typeof currentUser!=="undefined"&&currentUser?.id)||"local");}catch(e){return "ennie_space_games_v1_local";}};
  let games=[],filter="all",timer=null;
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const hours=seconds=>{const h=seconds/3600;return h<1?Math.round(seconds/60)+" мин":h.toFixed(1)+" ч";};
