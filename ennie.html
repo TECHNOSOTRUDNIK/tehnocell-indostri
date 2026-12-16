@@ -1309,6 +1309,16 @@ body.light-theme .ennie-source-link{border-color:rgba(0,0,0,.13);background:rgba
 @media(prefers-reduced-motion:reduce){.ennie-space-layer.open,.ennie-space-detail.active{animation:none}.ennie-space-open,.ennie-space-card{transition:none}}
 </style>
 
+
+<style id="ennieSpaceIconPolish">
+.ennie-space-symbol svg,.ennie-space-mark svg,.ennie-space-card-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.ennie-space-symbol{color:#f2f2f2}.ennie-space-mark{color:#f2f2f2}
+.ennie-space-card-icon{color:#ededed}
+.ennie-space-card[data-space-module="minecraft"] .ennie-space-card-icon{color:#d8d8d8}
+.ennie-space-card[data-space-module="books"] .ennie-space-card-icon{color:#c6c6c6}
+.ennie-space-card[data-space-module="cinema"] .ennie-space-card-icon{color:#eeeeee}
+.ennie-space-card[data-space-module="worlds"] .ennie-space-card-icon{color:#bcbcbc}
+</style>
 </head>
 <body>
 
@@ -1348,7 +1358,7 @@ body.light-theme .ennie-source-link{border-color:rgba(0,0,0,.13);background:rgba
     </button>
 
     <button class="ennie-space-open" id="ennieSpaceOpen" type="button" aria-haspopup="dialog" aria-controls="ennieSpaceLayer">
-      <span class="ennie-space-symbol" aria-hidden="true">⌘</span>
+      <span class="ennie-space-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 14.3 9.7 21.2 12l-6.9 2.3-2.3 6.9-2.3-6.9L2.8 12l6.9-2.3L12 2.8Z"/><path d="m19 2 .7 2.3L22 5l-2.3.7L19 8l-.7-2.3L16 5l2.3-.7L19 2Z"/></svg></span>
       <span class="ennie-space-label"><strong>ENNIE SPACE</strong><small>Цифровые миры и совместные действия</small></span>
       <span class="ennie-space-arrow" aria-hidden="true">↗</span>
     </button>
@@ -7197,7 +7207,7 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
 <div class="ennie-space-layer" id="ennieSpaceLayer" aria-hidden="true">
  <section class="ennie-space-shell" role="dialog" aria-modal="true" aria-labelledby="ennieSpaceTitle">
   <header class="ennie-space-head">
-   <div class="ennie-space-mark" aria-hidden="true">⌘</div>
+   <div class="ennie-space-mark" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 14.3 9.7 21.2 12l-6.9 2.3-2.3 6.9-2.3-6.9L2.8 12l6.9-2.3L12 2.8Z"/><path d="m19 2 .7 2.3L22 5l-2.3.7L19 8l-.7-2.3L16 5l2.3-.7L19 2Z"/></svg></div>
    <div class="ennie-space-heading"><div class="ennie-space-kicker">TEHNOCELL DIGITAL ENVIRONMENT</div><div class="ennie-space-title" id="ennieSpaceTitle">ENNIE SPACE</div><div class="ennie-space-subtitle">Среда, в которой Энни сможет исследовать цифровые миры и действовать вместе с тобой.</div></div>
    <button class="ennie-space-close" id="ennieSpaceClose" type="button" aria-label="Закрыть">×</button>
   </header>
@@ -7205,21 +7215,21 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
    <section class="ennie-space-intro"><strong>Не просто чат. Целая цифровая среда.</strong><p>SPACE объединит игровые миры, книги, кино и другие интерактивные среды. Для каждого направления будет собственный модуль, а общая система будет отвечать за сеансы, наблюдение, планирование и действия Энни.</p></section>
    <div class="ennie-space-section-title"><h3>БИБЛИОТЕКА МИРОВ</h3><span>МОДУЛИ SPACE</span></div>
    <div class="ennie-space-grid">
-    <button class="ennie-space-card" type="button" data-space-module="minecraft"><span class="ennie-space-card-icon">▦</span><h4>Minecraft Bedrock</h4><p>Первый игровой мир. Совместное исследование, задачи и действия в игре.</p><span class="ennie-space-badge">ПЕРВЫЙ МОДУЛЬ</span></button>
-    <button class="ennie-space-card" type="button" data-space-module="books"><span class="ennie-space-card-icon">▤</span><h4>Книги</h4><p>Чтение загруженных материалов, обсуждение сюжета и заметки по главам.</p><span class="ennie-space-badge">ЗАПЛАНИРОВАНО</span></button>
-    <button class="ennie-space-card" type="button" data-space-module="cinema"><span class="ennie-space-card-icon">▷</span><h4>Кино и видео</h4><p>Совместный просмотр доступного видео и обсуждение происходящего.</p><span class="ennie-space-badge">ЗАПЛАНИРОВАНО</span></button>
-    <button class="ennie-space-card" type="button" data-space-module="worlds"><span class="ennie-space-card-icon">◎</span><h4>Другие миры</h4><p>Расширяемая система для новых приложений и цифровых пространств.</p><span class="ennie-space-badge">РАСШИРЕНИЕ</span></button>
+    <button class="ennie-space-card" type="button" data-space-module="minecraft"><span class="ennie-space-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 8.1 4.5v9.4L12 21.2l-8.1-4.5V7.3L12 2.8Z"/><path d="m3.9 7.3 8.1 4.6 8.1-4.6M12 11.9v9.3M8 5l8.1 4.6"/></svg></span><h4>Minecraft Bedrock</h4><p>Первый игровой мир. Совместное исследование, задачи и действия в игре.</p><span class="ennie-space-badge">ПЕРВЫЙ МОДУЛЬ</span></button>
+    <button class="ennie-space-card" type="button" data-space-module="books"><span class="ennie-space-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.2A2.2 2.2 0 0 1 6.2 3H20v16H6.2A2.2 2.2 0 0 0 4 21V5.2Z"/><path d="M4 17.5a2.2 2.2 0 0 1 2.2-2.2H20M8 7h8M8 10h6"/></svg></span><h4>Книги</h4><p>Чтение загруженных материалов, обсуждение сюжета и заметки по главам.</p><span class="ennie-space-badge">ЗАПЛАНИРОВАНО</span></button>
+    <button class="ennie-space-card" type="button" data-space-module="cinema"><span class="ennie-space-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3V9Z"/></svg></span><h4>Кино и видео</h4><p>Совместный просмотр доступного видео и обсуждение происходящего.</p><span class="ennie-space-badge">ЗАПЛАНИРОВАНО</span></button>
+    <button class="ennie-space-card" type="button" data-space-module="worlds"><span class="ennie-space-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.5 9h17M3.5 15h17M12 3c2.2 2.4 3.2 5.4 3.2 9s-1 6.6-3.2 9c-2.2-2.4-3.2-5.4-3.2-9S9.8 5.4 12 3Z"/></svg></span><h4>Другие миры</h4><p>Расширяемая система для новых приложений и цифровых пространств.</p><span class="ennie-space-badge">РАСШИРЕНИЕ</span></button>
    </div>
    <section class="ennie-space-detail" id="ennieSpaceMinecraft">
-    <div class="ennie-space-detail-head"><span class="ennie-space-card-icon">▦</span><div><h3>Minecraft Bedrock</h3><p>Платформа: Android · Приоритет №1</p></div></div>
+    <div class="ennie-space-detail-head"><span class="ennie-space-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 8.1 4.5v9.4L12 21.2l-8.1-4.5V7.3L12 2.8Z"/><path d="m3.9 7.3 8.1 4.6 8.1-4.6M12 11.9v9.3M8 5l8.1 4.6"/></svg></span><div><h3>Minecraft Bedrock</h3><p>Платформа: Android · Приоритет №1</p></div></div>
     <p>Начинаем с Minecraft Bedrock на телефоне. Цель — чтобы Энни могла не только обсуждать игру, но и получать информацию об игровом мире, планировать шаги и постепенно выполнять действия вместе с тобой.</p>
     <ul><li>Сначала создаём игровой сеанс и безопасный мост между игрой и ENNIE SPACE.</li><li>Затем подключаем получение состояния мира и выбранные игровые действия.</li><li>После этого добавляем планирование задач, проверку результата и обучение на ошибках.</li></ul>
     <div class="ennie-space-note">Сейчас это интерфейс и основа библиотеки. Подключение к Minecraft, наблюдение за экраном и управление персонажем ещё не реализованы. Android требует явного разрешения пользователя для захвата экрана и специальных возможностей; постоянная фоновая запись не планируется.</div>
     <button class="ennie-space-back" id="ennieSpaceBack" type="button">← К библиотеке миров</button>
    </section>
-   <section class="ennie-space-detail" id="ennieSpaceBooks"><div class="ennie-space-detail-head"><span class="ennie-space-card-icon">▤</span><div><h3>Книги</h3><p>Локальная библиотека материалов</p></div></div><p>Позже добавим импорт EPUB, PDF и TXT, чтение по главам, заметки и память о событиях сюжета. Полные тексты книг не будут публиковаться или раздаваться.</p><button class="ennie-space-back" type="button">← К библиотеке миров</button></section>
-   <section class="ennie-space-detail" id="ennieSpaceCinema"><div class="ennie-space-detail-head"><span class="ennie-space-card-icon">▷</span><div><h3>Кино и видео</h3><p>Совместный просмотр</p></div></div><p>Добавим обсуждение сцен и контекста видео. Возможности анализа будут зависеть от источника и защиты контента: некоторые DRM-видео не позволяют захват экрана.</p><button class="ennie-space-back" type="button">← К библиотеке миров</button></section>
-   <section class="ennie-space-detail" id="ennieSpaceWorlds"><div class="ennie-space-detail-head"><span class="ennie-space-card-icon">◎</span><div><h3>Другие миры</h3><p>Модульная архитектура</p></div></div><p>Новые среды будут подключаться отдельными адаптерами к общему движку SPACE, без необходимости строить отдельное приложение для каждого мира.</p><button class="ennie-space-back" type="button">← К библиотеке миров</button></section>
+   <section class="ennie-space-detail" id="ennieSpaceBooks"><div class="ennie-space-detail-head"><span class="ennie-space-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.2A2.2 2.2 0 0 1 6.2 3H20v16H6.2A2.2 2.2 0 0 0 4 21V5.2Z"/><path d="M4 17.5a2.2 2.2 0 0 1 2.2-2.2H20M8 7h8M8 10h6"/></svg></span><div><h3>Книги</h3><p>Локальная библиотека материалов</p></div></div><p>Позже добавим импорт EPUB, PDF и TXT, чтение по главам, заметки и память о событиях сюжета. Полные тексты книг не будут публиковаться или раздаваться.</p><button class="ennie-space-back" type="button">← К библиотеке миров</button></section>
+   <section class="ennie-space-detail" id="ennieSpaceCinema"><div class="ennie-space-detail-head"><span class="ennie-space-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3V9Z"/></svg></span><div><h3>Кино и видео</h3><p>Совместный просмотр</p></div></div><p>Добавим обсуждение сцен и контекста видео. Возможности анализа будут зависеть от источника и защиты контента: некоторые DRM-видео не позволяют захват экрана.</p><button class="ennie-space-back" type="button">← К библиотеке миров</button></section>
+   <section class="ennie-space-detail" id="ennieSpaceWorlds"><div class="ennie-space-detail-head"><span class="ennie-space-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.5 9h17M3.5 15h17M12 3c2.2 2.4 3.2 5.4 3.2 9s-1 6.6-3.2 9c-2.2-2.4-3.2-5.4-3.2-9S9.8 5.4 12 3Z"/></svg></span><div><h3>Другие миры</h3><p>Модульная архитектура</p></div></div><p>Новые среды будут подключаться отдельными адаптерами к общему движку SPACE, без необходимости строить отдельное приложение для каждого мира.</p><button class="ennie-space-back" type="button">← К библиотеке миров</button></section>
   </main>
  </section>
 </div>
