@@ -1103,16 +1103,17 @@ body.dark-theme.birthday-mode .card,body.dark-theme.birthday-mode .panel{border-
 </select>
 <p class="photo-note">Цветовые темы меняют фон. Варианты с пометкой «Эффект» добавляют движение света и пульсацию фона. Автоматические цветные рамки и подсветка аватара не добавляются.</p>
 <p class="photo-note">Цвет меняет фон публичного профиля. Баннер, аватар и публикации остаются без изменений.</p><div class="tc-nickname-icon-settings"><h4>Медиа возле ника</h4><p class="photo-note">Загрузите мини-фотографию или короткое зацикленное видео. Для фото доступна обрезка и настройка кадра.</p><input id="profileNicknameMediaInput" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" hidden><button class="tc-secondary" type="button" id="chooseNicknameMedia">Загрузить фото или видео</button><div class="tc-nickname-crop" id="nicknameCropPanel" hidden><div class="tc-nickname-crop-stage" id="nicknameCropStage"><img id="nicknameMediaImagePreview" alt="Предпросмотр значка" hidden><video id="nicknameMediaVideoPreview" muted loop playsinline hidden></video></div><div class="tc-nickname-crop-controls"><label for="nicknameMediaZoom">Масштаб</label><input id="nicknameMediaZoom" type="range" min="1" max="3" step="0.05" value="1"><label for="nicknameMediaX">По горизонтали</label><input id="nicknameMediaX" type="range" min="0" max="100" value="50"><label for="nicknameMediaY">По вертикали</label><input id="nicknameMediaY" type="range" min="0" max="100" value="50"></div><p class="photo-note" id="nicknameMediaHint">Квадратный значок будет отображаться рядом с именем.</p></div><button class="tc-secondary" type="button" id="removeNicknameMedia">Убрать значок</button><p class="photo-note" id="nicknameMediaCurrent">Значок не установлен.</p></div>
- <div class="tc-sound-settings"><h4>Музыка профиля</h4><p class="photo-note">Загрузите одну композицию — она будет доступна для прослушивания прямо в вашем публичном профиле.</p><label for="profileSoundTitle">Название композиции</label><input type="text" id="profileSoundTitle" maxlength="80" placeholder="Название трека"><label for="profileSoundArtist">Исполнитель</label><input type="text" id="profileSoundArtist" maxlength="80" placeholder="Имя исполнителя"><label>Аудиофайл</label><input type="file" id="profileSoundInput" accept="audio/mpeg,audio/mp4,audio/aac,audio/wav,audio/x-wav,audio/ogg,audio/webm,audio/flac"><p class="photo-note" id="profileSoundCurrent">Файл не выбран. Поддерживаются MP3, M4A, AAC, WAV, OGG, WEBM и FLAC до 20 МБ.</p><label>Обложка композиции</label><input type="file" id="profileSoundCoverInput" accept="image/jpeg,image/png,image/webp"><p class="photo-note">Обложка автоматически берётся из аудиофайла. Если её нет, TEHNOCELL создаст собственную. При желании можно загрузить свою.</p><img id="profileSoundCoverPreview" alt="Обложка композиции" hidden style="width:76px;height:76px;object-fit:cover;border-radius:10px;margin:8px 0;border:1px solid #333"><button class="tc-secondary" type="button" id="removeProfileSound">Убрать музыку из профиля</button></div>
- <div class="tc-multi-song-manager" id="tcMultiSongManager">
- <div class="tc-multi-song-head"><div><span>TEHNOCELL MUSIC</span><h4>Музыка профиля</h4><p>Добавьте несколько композиций — они появятся в вашем профиле отдельным списком.</p></div><b id="tcMultiSongCount">0 / 10</b></div>
- <label>Выбрать композиции <input type="file" id="tcMultiSongFiles" accept="audio/*" multiple></label>
- <p class="photo-note" id="tcMultiSongStatus">До 10 композиций, каждая до 20 МБ.</p>
- <div id="tcMultiSongRows" class="tc-multi-song-rows"></div>
-</div>
-<style id="tc-multi-song-settings-style">
-.tc-multi-song-manager{margin:18px 0;padding:17px;border:1px solid #303030;border-radius:18px;background:linear-gradient(145deg,#171717,#090909)}.tc-multi-song-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.tc-multi-song-head span{font-size:9px;letter-spacing:2px;color:#aaa}.tc-multi-song-head h4{margin:7px 0;font-size:17px}.tc-multi-song-head p{font-size:12px;color:#999;line-height:1.5;margin:0 0 12px}.tc-multi-song-head>b{font-size:11px;color:#bbb}.tc-multi-song-rows{display:grid;gap:8px;margin-top:12px}.tc-multi-song-row{display:flex;align-items:center;gap:10px;padding:9px;border:1px solid #292929;border-radius:13px;background:#111}.tc-multi-song-row img,.tc-multi-song-cover{width:42px;height:42px;border-radius:9px;object-fit:cover;background:#292929;display:grid;place-items:center}.tc-multi-song-row strong{display:block;font-size:12px}.tc-multi-song-row small{color:#999;font-size:10px}.tc-multi-song-row button{margin-left:auto;border:0;background:#292929;color:#ddd;border-radius:9px;padding:8px}
-</style>
+ <div class="tc-sound-settings" hidden aria-hidden="true"><h4>Старая музыка профиля</h4><label for="profileSoundTitle">Название композиции</label><input type="text" id="profileSoundTitle" maxlength="80"><label for="profileSoundArtist">Исполнитель</label><input type="text" id="profileSoundArtist" maxlength="80"><input type="file" id="profileSoundInput" accept="audio/mpeg,audio/mp4,audio/aac,audio/wav,audio/x-wav,audio/ogg,audio/webm,audio/flac"><p id="profileSoundCurrent"></p><input type="file" id="profileSoundCoverInput" accept="image/jpeg,image/png,image/webp"><img id="profileSoundCoverPreview" alt="" hidden><button type="button" id="removeProfileSound">Убрать старую музыку</button></div>
+ <section class="tc-multi-song-manager" id="tcMultiSongManager">
+  <div class="tc-multi-song-head"><div><span>TEHNOCELL MUSIC</span><h4>Музыка профиля</h4><p>Управляйте своей коллекцией здесь. Удерживайте композицию, чтобы открыть большую карточку.</p></div><b id="tcMultiSongCount">0 / 10</b></div>
+  <label class="tc-song-add">＋ Добавить композиции <input type="file" id="tcMultiSongFiles" accept="audio/mpeg,audio/mp4,audio/aac,audio/wav,audio/x-wav,audio/ogg,audio/webm,audio/flac" multiple></label>
+  <p class="photo-note" id="tcMultiSongStatus">Можно добавить до 10 композиций. Аудио — до 20 МБ на файл. Название, исполнитель и обложка редактируются прямо в списке.</p>
+  <div id="tcMultiSongRows" class="tc-multi-song-rows"></div>
+ </section>
+ <div class="tc-song-fullscreen" id="tcSongFullscreen" aria-hidden="true"><button type="button" class="tc-song-close" id="tcSongClose" aria-label="Закрыть">×</button><div class="tc-song-full-cover" id="tcSongFullCover">♫</div><div class="tc-song-full-meta"><span>TEHNOCELL MOMENTS</span><h3 id="tcSongFullTitle">Композиция</h3><p id="tcSongFullArtist">Исполнитель</p></div><audio id="tcSongFullAudio" controls preload="none"></audio></div>
+ <style id="tc-multi-song-settings-style">
+ .tc-sound-settings{display:none!important}.tc-multi-song-manager{margin:18px 0;padding:17px;border:1px solid #303030;border-radius:20px;background:linear-gradient(145deg,#171717,#090909);color:#f5f5f5}.tc-multi-song-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.tc-multi-song-head span,.tc-song-full-meta>span{font-size:9px;letter-spacing:2px;color:#aaa}.tc-multi-song-head h4{margin:7px 0;font-size:18px}.tc-multi-song-head p{font-size:12px;color:#999;line-height:1.5;margin:0 0 14px}.tc-multi-song-head>b{font-size:11px;color:#bbb;white-space:nowrap}.tc-song-add{display:flex!important;align-items:center;justify-content:center;min-height:46px;padding:10px 14px;border:1px dashed #555;border-radius:13px;background:#111;color:#fff;font-size:13px;font-weight:700;cursor:pointer}.tc-song-add input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.tc-multi-song-rows{display:grid;gap:10px;margin-top:14px}.tc-multi-song-row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:start;padding:11px;border:1px solid #292929;border-radius:14px;background:#101010}.tc-multi-song-row img,.tc-multi-song-cover{width:52px;height:52px;border-radius:10px;object-fit:cover;background:#242424;display:grid;place-items:center}.tc-song-fields{min-width:0;display:grid;gap:6px}.tc-song-fields input{width:100%;min-width:0;padding:8px 9px;border:1px solid #303030;border-radius:8px;background:#080808;color:#fff;font-size:12px}.tc-song-actions{display:flex;flex-direction:column;gap:6px}.tc-song-actions button{border:0;background:#292929;color:#eee;border-radius:8px;padding:8px 9px;font-size:11px}.tc-song-actions button[data-delete-song]{color:#ff8585}.tc-song-cover-pick{font-size:10px;color:#aaa}.tc-song-empty{padding:18px;text-align:center;border:1px dashed #333;border-radius:12px;color:#888;font-size:12px}.tc-song-fullscreen{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:22px;padding:28px 22px;background:radial-gradient(ellipse at 50% 20%,#292929,#080808 65%);color:#fff;opacity:0;visibility:hidden;transform:scale(.97);transition:opacity .28s ease,transform .28s ease,visibility .28s}.tc-song-fullscreen.is-open{opacity:1;visibility:visible;transform:scale(1)}.tc-song-close{position:absolute;top:calc(env(safe-area-inset-top) + 18px);right:20px;width:42px;height:42px;border:1px solid #444;border-radius:50%;background:#151515;color:white;font-size:26px}.tc-song-full-cover{width:min(72vw,360px);aspect-ratio:1;border-radius:22px;display:grid;place-items:center;background:linear-gradient(145deg,#252525,#090909);box-shadow:0 25px 80px #0009;overflow:hidden;font-size:64px}.tc-song-full-cover img{width:100%;height:100%;object-fit:cover}.tc-song-full-meta{text-align:center}.tc-song-full-meta h3{font-size:24px;margin:9px 0 4px}.tc-song-full-meta p{margin:0;color:#aaa}.tc-song-fullscreen audio{width:min(100%,420px);filter:grayscale(1)}@media(max-width:380px){.tc-multi-song-manager{padding:13px}.tc-multi-song-row{grid-template-columns:44px minmax(0,1fr) auto;gap:7px}.tc-multi-song-row img,.tc-multi-song-cover{width:44px;height:44px}.tc-song-actions button{padding:7px;font-size:10px}}
+ </style>
 <label for="profileGameInput">Любимая игра</label><input type="text" id="profileGameInput" maxlength="80" placeholder="Например, Minecraft">
  <section class="tc-game-presence-settings"><div class="tc-gps-head"><span>TEHNOCELL GAME PRESENCE</span><b>ИГРОВОЙ ПРОФИЛЬ</b></div><p>Настройте игровую карточку. Сессия запускается вручную; автоматическое обнаружение внешних игр подключается отдельно.</p>
  <div class="tc-gps-cover-row"><div class="tc-gps-cover" id="profileGameCoverPreview">G</div><div><strong>Обложка игры</strong><small>JPG, PNG или WEBP до 5 МБ.</small><div class="tc-gps-cover-actions"><button type="button" class="tc-secondary" id="chooseProfileGameCover">Выбрать обложку</button><button type="button" class="tc-secondary" id="removeProfileGameCover">Убрать</button></div></div></div><input type="file" id="profileGameCoverInput" accept="image/jpeg,image/png,image/webp" hidden>
@@ -1984,33 +1985,86 @@ $("saveCustomization").addEventListener("click",async()=>{
  $("profileBannerInput").value="";currentBannerPath=bannerPath||currentBannerPath;if(bannerPreviewObjectUrl){URL.revokeObjectURL(bannerPreviewObjectUrl);bannerPreviewObjectUrl=null;}if(currentBannerPath)setBannerPreview(db.storage.from(AVATAR_BUCKET).getPublicUrl(currentBannerPath).data.publicUrl,/\.(mp4|webm)$/i.test(currentBannerPath));else setBannerPreview(null);msg.textContent="Оформление профиля сохранено.";showTcToast("Оформление профиля сохранено");
 });
 
+let tcProfileSongsCache=[];
+let tcSongLongPressTimer=null;
 async function tcLoadProfileSongs(){
  const list=$("tcMultiSongRows");if(!list||!currentUser)return;
  const {data,error}=await db.from("tc_profile_songs").select("id,title,artist,audio_path,cover_path,display_order").eq("user_id",currentUser.id).order("display_order").order("created_at");
  if(error){$("tcMultiSongStatus").textContent="Не удалось загрузить список: "+error.message;return;}
- $("tcMultiSongCount").textContent=(data||[]).length+" / 10";
- list.innerHTML=(data||[]).map(song=>'<div class="tc-multi-song-row" data-song="'+song.id+'">'+(song.cover_path?'<img src="'+db.storage.from(AVATAR_BUCKET).getPublicUrl(song.cover_path).data.publicUrl+'" alt="">':'<span class="tc-multi-song-cover">♫</span>')+'<span><strong>'+String(song.title).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</strong><small>'+String(song.artist||"Исполнитель не указан").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</small></span><button type="button" data-delete-song="'+song.id+'">Удалить</button></div>').join("");
- list.querySelectorAll("[data-delete-song]").forEach(btn=>btn.addEventListener("click",async()=>{btn.disabled=true;const song=(data||[]).find(x=>x.id===btn.dataset.deleteSong);const del=await db.from("tc_profile_songs").delete().eq("id",song.id).eq("user_id",currentUser.id);if(del.error){btn.disabled=false;$("tcMultiSongStatus").textContent="Не удалось удалить: "+del.error.message;return;}await db.storage.from(AVATAR_BUCKET).remove([song.audio_path,song.cover_path].filter(Boolean));await tcLoadProfileSongs();}));
+ tcProfileSongsCache=data||[];$("tcMultiSongCount").textContent=tcProfileSongsCache.length+" / 10";
+ list.replaceChildren();
+ if(!tcProfileSongsCache.length){const empty=document.createElement("div");empty.className="tc-song-empty";empty.textContent="Коллекция пока пуста. Добавьте первую композицию.";list.append(empty);return;}
+ tcProfileSongsCache.forEach(song=>{
+  const row=document.createElement("article");row.className="tc-multi-song-row";row.dataset.song=song.id;
+  const cover=song.cover_path?db.storage.from(AVATAR_BUCKET).getPublicUrl(song.cover_path).data.publicUrl:null;
+  const img=document.createElement(cover?"img":"div");if(cover)img.src=cover;else{img.className="tc-multi-song-cover";img.textContent="♫";}img.alt="Обложка";
+  const fields=document.createElement("div");fields.className="tc-song-fields";
+  const title=document.createElement("input");title.type="text";title.maxLength=80;title.value=song.title||"";title.placeholder="Название композиции";title.setAttribute("aria-label","Название композиции");
+  const artist=document.createElement("input");artist.type="text";artist.maxLength=80;artist.value=song.artist||"";artist.placeholder="Исполнитель";artist.setAttribute("aria-label","Исполнитель");
+  const coverLabel=document.createElement("label");coverLabel.className="tc-song-cover-pick";coverLabel.textContent="Изменить обложку";
+  const coverInput=document.createElement("input");coverInput.type="file";coverInput.accept="image/jpeg,image/png,image/webp";coverInput.hidden=true;coverLabel.append(coverInput);
+  fields.append(title,artist,coverLabel);
+  const actions=document.createElement("div");actions.className="tc-song-actions";
+  const save=document.createElement("button");save.type="button";save.textContent="Сохранить";
+  const del=document.createElement("button");del.type="button";del.textContent="Удалить";del.dataset.deleteSong=song.id;
+  actions.append(save,del);row.append(img,fields,actions);list.append(row);
+  let newCover=null;
+  coverInput.addEventListener("change",()=>{newCover=coverInput.files?.[0]||null;if(newCover){if(!["image/jpeg","image/png","image/webp"].includes(newCover.type)||newCover.size>5*1024*1024){$("tcMultiSongStatus").textContent="Обложка должна быть JPG, PNG или WEBP до 5 МБ.";newCover=null;coverInput.value="";return;}if(img.tagName==="IMG")img.src=URL.createObjectURL(newCover);else{const preview=document.createElement("img");preview.src=URL.createObjectURL(newCover);preview.alt="Новая обложка";row.replaceChild(preview,img);}}});
+  save.addEventListener("click",async()=>{save.disabled=true;save.textContent="Сохраняем…";try{
+   const patch={title:title.value.trim()||"Без названия",artist:artist.value.trim()};
+   let uploadedCover=null;
+   if(newCover){const ext=({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[newCover.type];uploadedCover=currentUser.id+"/profile-songs/"+Date.now()+"-"+Math.random().toString(36).slice(2,7)+"-cover."+ext;const up=await db.storage.from(AVATAR_BUCKET).upload(uploadedCover,newCover,{upsert:false,contentType:newCover.type});if(up.error)throw up.error;patch.cover_path=uploadedCover;}
+   const upd=await db.from("tc_profile_songs").update(patch).eq("id",song.id).eq("user_id",currentUser.id);
+   if(upd.error){if(uploadedCover)await db.storage.from(AVATAR_BUCKET).remove([uploadedCover]);throw upd.error;}
+   if(uploadedCover&&song.cover_path)await db.storage.from(AVATAR_BUCKET).remove([song.cover_path]);
+   $("tcMultiSongStatus").textContent="Композиция сохранена.";await tcLoadProfileSongs();
+  }catch(err){$("tcMultiSongStatus").textContent="Не удалось сохранить: "+(err.message||"ошибка");save.disabled=false;save.textContent="Сохранить";}});
+  del.addEventListener("click",async()=>{if(!confirm("Удалить эту композицию из профиля?"))return;del.disabled=true;const result=await db.from("tc_profile_songs").delete().eq("id",song.id).eq("user_id",currentUser.id);if(result.error){del.disabled=false;$("tcMultiSongStatus").textContent="Не удалось удалить: "+result.error.message;return;}await db.storage.from(AVATAR_BUCKET).remove([song.audio_path,song.cover_path].filter(Boolean));$("tcMultiSongStatus").textContent="Композиция удалена.";await tcLoadProfileSongs();});
+  const openCard=()=>tcOpenSongFullscreen(song);
+  row.addEventListener("contextmenu",e=>{e.preventDefault();openCard();});
+  row.addEventListener("touchstart",()=>{tcSongLongPressTimer=setTimeout(openCard,550);},{passive:true});
+  ["touchend","touchmove","touchcancel"].forEach(name=>row.addEventListener(name,()=>{clearTimeout(tcSongLongPressTimer);},{passive:true}));
+  row.addEventListener("dblclick",openCard);
+ });
 }
+function tcOpenSongFullscreen(song){
+ const modal=$("tcSongFullscreen"),cover=$("tcSongFullCover"),audio=$("tcSongFullAudio");if(!modal||!song)return;
+ cover.replaceChildren();if(song.cover_path){const img=document.createElement("img");img.alt="Обложка композиции";img.src=db.storage.from(AVATAR_BUCKET).getPublicUrl(song.cover_path).data.publicUrl;cover.append(img);}else cover.textContent="♫";
+ $("tcSongFullTitle").textContent=song.title||"Без названия";$("tcSongFullArtist").textContent=song.artist||"Исполнитель не указан";
+ audio.pause();audio.src=db.storage.from(AVATAR_BUCKET).getPublicUrl(song.audio_path).data.publicUrl;audio.load();
+ modal.classList.add("is-open");modal.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";
+}
+function tcCloseSongFullscreen(){const modal=$("tcSongFullscreen"),audio=$("tcSongFullAudio");if(!modal)return;modal.classList.remove("is-open");modal.setAttribute("aria-hidden","true");if(audio){audio.pause();audio.removeAttribute("src");audio.load();}document.body.style.overflow="";}
+$("tcSongClose")?.addEventListener("click",tcCloseSongFullscreen);
+$("tcSongFullscreen")?.addEventListener("click",e=>{if(e.target===$("tcSongFullscreen"))tcCloseSongFullscreen();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")tcCloseSongFullscreen();});
 $("tcMultiSongFiles")?.addEventListener("change",async e=>{
- const files=[...e.target.files];if(!files.length)return;
- const status=$("tcMultiSongStatus");const existing=await db.from("tc_profile_songs").select("id",{count:"exact",head:true}).eq("user_id",currentUser.id);let remaining=10-(existing.count||0);
- if(files.length>remaining){status.textContent="Можно добавить ещё "+Math.max(0,remaining)+" композиций.";e.target.value="";return;}
- for(let n=0;n<files.length;n++){
-  const file=files[n];if(!file.type.startsWith("audio/")||file.size>20*1024*1024){status.textContent="Пропущен файл "+file.name+": нужен аудиофайл до 20 МБ.";continue;}
-  status.textContent="Загружаем "+(n+1)+" из "+files.length+"…";
-  const tags=await readSoundTags(file);const title=tags?.title||file.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").trim()||"Без названия";const artist=tags?.artist||"";
-  let cover=null;if(tags?.picture?.data){const pic=tags.picture,mime=pic.format||"image/jpeg";cover=new File([new Uint8Array(pic.data)],"cover."+(mime.split("/").pop()||"jpg"),{type:mime});}if(!cover)cover=await makeIdentityCover(title,artist||"TEHNOCELL");
-  const ext=file.name.split(".").pop().toLowerCase(),base=currentUser.id+"/profile-songs/"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
-  const audioPath=base+"."+ext,coverPath=base+"-cover.jpg";
-  const up=await db.storage.from(AVATAR_BUCKET).upload(audioPath,file,{upsert:false,contentType:file.type});
-  if(up.error){status.textContent="Ошибка загрузки "+file.name+": "+up.error.message;continue;}
-  const cp=await db.storage.from(AVATAR_BUCKET).upload(coverPath,cover,{upsert:false,contentType:cover.type||"image/jpeg"});
-  if(cp.error){await db.storage.from(AVATAR_BUCKET).remove([audioPath]);status.textContent="Не удалось загрузить обложку: "+cp.error.message;continue;}
-  const ins=await db.from("tc_profile_songs").insert({user_id:currentUser.id,title,artist,audio_path:audioPath,cover_path:coverPath,display_order:(existing.count||0)+n});
-  if(ins.error){await db.storage.from(AVATAR_BUCKET).remove([audioPath,coverPath]);status.textContent="Не удалось сохранить композицию: "+ins.error.message;}
+ const files=[...e.target.files||[]];if(!files.length)return;
+ const status=$("tcMultiSongStatus");const allowed=["audio/mpeg","audio/mp4","audio/aac","audio/wav","audio/x-wav","audio/ogg","audio/webm","audio/flac"];
+ const existing=await db.from("tc_profile_songs").select("id",{count:"exact",head:true}).eq("user_id",currentUser.id);
+ if(existing.error){status.textContent="Не удалось проверить лимит: "+existing.error.message;e.target.value="";return;}
+ let remaining=10-(existing.count||0);const queue=files.slice(0,Math.max(0,remaining));
+ if(files.length>remaining)status.textContent="Лимит — 10 композиций. Будут добавлены первые "+queue.length+" файлов.";
+ if(!queue.length){status.textContent="Коллекция уже заполнена. Удалите композицию, чтобы добавить новую.";e.target.value="";return;}
+ let completed=0,failed=0;
+ for(const file of queue){
+  if(!allowed.includes(file.type)||file.size>20*1024*1024){failed++;status.textContent="Пропущен "+file.name+": неподдерживаемый формат или размер больше 20 МБ.";continue;}
+  status.textContent="Загружаем "+(completed+failed+1)+" из "+queue.length+"…";
+  let audioPath=null,coverPath=null;
+  try{
+   const tags=await readSoundTags(file);const title=tags?.title||file.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").trim()||"Без названия";const artist=tags?.artist||"";
+   let cover=null;if(tags?.picture?.data){const pic=tags.picture,mime=pic.format||"image/jpeg";cover=new File([new Uint8Array(pic.data)],"embedded-cover.jpg",{type:mime});}
+   if(!cover)cover=await makeIdentityCover(title,artist||"TEHNOCELL");
+   const ext=({ "audio/mpeg":"mp3","audio/mp4":"m4a","audio/aac":"aac","audio/wav":"wav","audio/x-wav":"wav","audio/ogg":"ogg","audio/webm":"webm","audio/flac":"flac"})[file.type];
+   const base=currentUser.id+"/profile-songs/"+Date.now()+"-"+Math.random().toString(36).slice(2,8);
+   audioPath=base+"."+ext;coverPath=base+"-cover.jpg";
+   const up=await db.storage.from(AVATAR_BUCKET).upload(audioPath,file,{upsert:false,contentType:file.type});if(up.error)throw up.error;
+   const cp=await db.storage.from(AVATAR_BUCKET).upload(coverPath,cover,{upsert:false,contentType:cover.type||"image/jpeg"});if(cp.error)throw cp.error;
+   const ins=await db.from("tc_profile_songs").insert({user_id:currentUser.id,title,artist,audio_path:audioPath,cover_path:coverPath,display_order:(existing.count||0)+completed});
+   if(ins.error)throw ins.error;completed++;
+  }catch(err){failed++;const paths=[audioPath,coverPath].filter(Boolean);if(paths.length)await db.storage.from(AVATAR_BUCKET).remove(paths);status.textContent="Ошибка для "+file.name+": "+(err.message||"не удалось загрузить");}
  }
- e.target.value="";status.textContent="Готово. Музыка профиля обновлена.";await tcLoadProfileSongs();
+ e.target.value="";status.textContent="Готово: добавлено "+completed+", ошибок "+failed+".";await tcLoadProfileSongs();
 });
 /* =====================================
    СМЕНА ПАРОЛЯ
