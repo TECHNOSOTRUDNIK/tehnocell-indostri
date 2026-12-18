@@ -3713,7 +3713,7 @@ function beginEnnieLiveWork(prompt) {
   const host = document.getElementById("ennieLiveSteps");
   if (!panel || !host) return null;
   const work = {
-    titles: ["Подготавливаю задачу", "Передаю запрос ENNIE", "Получаю ответ", "Проверяю целостность кода"],
+    titles: ["Анализирую задачу", "Продумываю решение", "Формирую ответ", "Проверяю структуру ответа"],
     states: ["active", "pending", "pending", "pending"]
   };
   const draw = () => {
@@ -3782,7 +3782,7 @@ function finishEnnieLiveWork(work, answer, messageElement) {
   const note = document.createElement("p");
   note.className = "ennie-live-result-note";
   note.textContent = complete
-    ? "Проверена базовая целостность блоков кода. Это не запуск программы и не гарантия отсутствия ошибок."
+    ? "Проверены закрытие блоков кода и HTML-документа. Это не запуск программы и не гарантия отсутствия ошибок."
     : "Похоже, ответ содержит незакрытый блок кода или неполный HTML-документ. Проверь его перед использованием.";
   card.append(heading, list, note);
   const body = messageElement?.querySelector(".message-body");
