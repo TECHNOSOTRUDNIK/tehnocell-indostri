@@ -3723,7 +3723,7 @@ function ennieCodeIntegrity(answer) {
 function beginEnnieLiveWork(prompt) {
   const panel=document.getElementById("ennieLivePanel"),host=document.getElementById("ennieLiveSteps");
   if(!panel||!host)return null;
-  const titles=["Разбираю требования","Определяю структуру результата","Генерирую исходный код","Получаю и собираю ответ","Проверяю целостность блоков"];
+  const titles=["Определяю, что нужна работа с кодом","Передаю запрос серверу ENNIE","Модель генерирует код","Собираю полученный ответ","Проверяю целостность блоков"];
   const work={titles,states:["done","active","pending","pending","pending"]};
   document.getElementById("typingIndicator")?.classList.add("ennie-live-code");
   panel.hidden=false;
