@@ -1660,10 +1660,7 @@ body.light-theme .ennie-source-link{border-color:rgba(0,0,0,.13);background:rgba
       <div class="typing-indicator" id="typingIndicator" role="status" aria-live="polite" aria-label="ENNIE готовит ответ">
         <div class="typing-keys" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
         <span class="typing-label">ENNIE думает…</span>
-        <div class="ennie-live-panel" id="ennieLivePanel" hidden>
-          <div class="ennie-live-heading"><span class="ennie-live-eyebrow">ENNIE LIVE WORKSPACE</span><strong>Работа над кодом</strong></div>
-          <div class="ennie-live-steps" id="ennieLiveSteps"></div>
-        </div>
+        
       </div>
 
     </section>
@@ -3704,49 +3701,6 @@ function renderEnnieSources(messageElement, sources) {
   else body?.append(card);
 }
 
-
-function isEnnieCodeTask(text) {
-  return /(код|html|css|javascript|typescript|python|sql|скрипт|программ|сайт|веб.?приложен|приложен|игр|файл|файлы|верстк|разработ|исправь.*код|напиши.*код)/i.test(String(text||""));
-}
-function ennieCodeIntegrity(answer) {
-  const value=String(answer||"");
-  const fences=(value.match(/\x60{3}/g)||[]).length;
-  const codeBlocksClosed=fences%2===0;
-  const code=value.match(/\x60{3}[\s\S]*?\x60{3}/g)||[];
-  const hasPlaceholder=code.some(block=>/^\s*(?:\.{3}|…|остальной код|код здесь|добавьте код)\s*$/im.test(block.replace(/^\x60{3}[^\n]*\n?/,"").replace(/\x60{3}$/,"")));
-  const htmlDoc=/<!doctype\s+html|<html[\s>]/i.test(value);
-  const htmlClosed=!htmlDoc||/<\/html\s*>/i.test(value);
-  const hasCode=code.length>0||htmlDoc;
-  return {ok:hasCode&&codeBlocksClosed&&!hasPlaceholder&&htmlClosed};
-}
-function beginEnnieLiveWork(prompt) {
-  const panel=document.getElementById("ennieLivePanel"),host=document.getElementById("ennieLiveSteps");
-  if(!panel||!host)return null;
-  const titles=["Определяю, что нужна работа с кодом","Передаю запрос серверу ENNIE","Модель генерирует код","Собираю полученный ответ","Проверяю целостность блоков"];
-  const work={titles,states:["done","active","pending","pending","pending"]};
-  document.getElementById("typingIndicator")?.classList.add("ennie-live-code");
-  panel.hidden=false;
-  const label=document.querySelector("#typingIndicator .typing-label");if(label)label.textContent="";
-  work.draw=()=>{host.replaceChildren();titles.forEach((title,i)=>{const row=document.createElement("div");row.className="ennie-live-step "+work.states[i];const mark=document.createElement("span");mark.className="ennie-live-step-mark";mark.textContent=work.states[i]==="done"?"✓":work.states[i]==="warning"?"!":"";const name=document.createElement("span");name.className="ennie-live-step-title";name.textContent=title;const status=document.createElement("span");status.className="ennie-live-step-state";status.textContent=work.states[i]==="done"?"Готово":work.states[i]==="active"?"В процессе":work.states[i]==="warning"?"Есть замечание":"Ожидание";row.append(mark,name,status);host.append(row);});};
-  work.draw();return work;
-}
-function advanceEnnieLiveWork(work,index,state) { if(!work)return;work.states[index]=state;work.draw(); }
-function finishEnnieLiveWork(work,answer,messageElement) {
-  if(!work)return;
-  work.states[2]="done";work.states[3]="done";work.states[4]="active";work.draw();
-  const valid=ennieCodeIntegrity(answer).ok;work.states[4]=valid?"done":"warning";work.draw();
-  const card=document.createElement("section");card.className="ennie-live-result";
-  const head=document.createElement("div");head.className="ennie-live-result-head";
-  const title=document.createElement("strong");title.textContent="ENNIE LIVE WORKSPACE";
-  const badge=document.createElement("span");badge.className="ennie-live-result-badge "+(valid?"ok":"warning");badge.textContent=valid?"ЭТАПЫ ЗАВЕРШЕНЫ":"НУЖНА ПРОВЕРКА";head.append(title,badge);
-  const list=document.createElement("div");list.className="ennie-live-result-list";
-  work.titles.forEach((name,i)=>{const row=document.createElement("div");row.className="ennie-live-result-row "+work.states[i];const mark=document.createElement("span");mark.textContent=work.states[i]==="done"?"✓":work.states[i]==="warning"?"!":"·";const label=document.createElement("span");label.textContent=name;row.append(mark,label);list.append(row);});
-  const note=document.createElement("p");note.className="ennie-live-result-note";note.textContent=valid?"Проверены закрытие блоков кода, отсутствие явных заглушек и закрывающий тег HTML, если он нужен. Это базовая проверка формата, не запуск программы.":"Есть признак незакрытого блока или сокращённого кода. Перед использованием попроси Энни дописать или исправить его.";
-  card.append(head,list,note);const body=messageElement?.querySelector(".message-body");if(body)body.append(card);
-  document.getElementById("typingIndicator")?.classList.remove("ennie-live-code");const livePanel=document.getElementById("ennieLivePanel");if(livePanel)livePanel.hidden=true;
-}
-
-
 async function sendMessage() {
   if (isSending) return;
 
@@ -3762,12 +3716,10 @@ async function sendMessage() {
   const requestUserId = currentUser.id;
   let savedUserMessage = null;
   let pendingUserMessageElement = null;
-  let liveWork = null;
   isSending = true;
   document.body.classList.add("ennie-thinking");
   sendBtn.disabled = true;
   setTyping(true, "Подготавливаю запрос…");
-  if (isEnnieCodeTask(text)) liveWork = beginEnnieLiveWork(text);
 
   try {
     const imageData = await getImageForMessage();
@@ -3847,8 +3799,6 @@ async function sendMessage() {
 
     // Отправляем запрос через Supabase SDK:
     // он сам подставляет актуальный JWT и стандартные заголовки.
-    if (liveWork) { advanceEnnieLiveWork(liveWork,1,"done"); advanceEnnieLiveWork(liveWork,2,"active"); }
-
     const { data: result, error: functionError } =
       await supabaseClient.functions.invoke(CHAT_FUNCTION, {
         body: {
@@ -3953,7 +3903,6 @@ async function sendMessage() {
 
     currentMessages.push({role:"assistant",content:assistantStoredContent});
     const assistantMessageElement = addMessage("assistant", assistantStoredContent);
-    if (liveWork) finishEnnieLiveWork(liveWork, answer, assistantMessageElement);
     // Реакции ENNIE: настройка хранится локально на этом устройстве.
     const stickerReactionsEnabled = localStorage.getItem("ennie_sticker_reactions") !== "false";
     if (stickerReactionsEnabled && Math.random() < 0.25) {
@@ -3989,7 +3938,6 @@ async function sendMessage() {
     await loadChats();
 
   } catch (error) {
-    if (liveWork) { document.getElementById("typingIndicator")?.classList.remove("ennie-live-code"); const panel=document.getElementById("ennieLivePanel"); if(panel)panel.hidden=true; }
     console.error("ENNIE send error:", error);
 
     showError(
@@ -7784,42 +7732,5 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
  window.ennieProjectsRefresh=load;
 })();
 </script>
-
-<style id="ennie-live-workspace-styles">
-.typing-indicator.ennie-live-code{align-items:flex-start;gap:12px;padding-top:12px!important;padding-bottom:12px!important}
-.typing-indicator.ennie-live-code .typing-label{display:none}
-.typing-indicator.ennie-live-code .typing-keys{width:34px;height:34px;flex:0 0 34px;border:1px solid rgba(255,255,255,.25);border-radius:10px;display:grid;place-items:center;overflow:hidden;background:linear-gradient(145deg,#ffffff12,#ffffff03);box-shadow:0 0 22px #ffffff12;animation:ennieCodeMarkPulse 2.4s ease-in-out infinite}
-.typing-indicator.ennie-live-code .typing-keys i{display:none}
-.typing-indicator.ennie-live-code .typing-keys:before{content:"</>";position:absolute;inset:0;display:grid;place-items:center;font:800 13px/1 ui-monospace,monospace;letter-spacing:-1px;color:#fff;opacity:1;border:0;transform:none;animation:ennieCodeGlyph 1.8s ease-in-out infinite}
-.typing-indicator.ennie-live-code .typing-keys:after{content:"";position:absolute;width:2px;height:12px;right:5px;top:10px;background:#fff;border-radius:2px;opacity:.85;animation:ennieCodeCursor .8s steps(2,end) infinite}
-.ennie-live-panel{min-width:0;flex:1;display:flex;flex-direction:column;gap:10px;max-width:620px}
-.ennie-live-panel[hidden]{display:none}
-.ennie-live-heading{display:flex;flex-direction:column;gap:3px}
-.ennie-live-eyebrow{font-size:9px;letter-spacing:1.6px;color:#999;font-weight:800}
-.ennie-live-heading strong{font-size:13px;color:#fff;font-weight:750}
-.ennie-live-steps{display:flex;flex-direction:column;gap:7px}
-.ennie-live-step{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:23px;color:#8f8f8f;font-size:11px}
-.ennie-live-step-mark{width:17px;height:17px;border:1px solid #ffffff26;border-radius:50%;display:grid;place-items:center;font-size:10px}
-.ennie-live-step.done{color:#d8d8d8}.ennie-live-step.done .ennie-live-step-mark{background:#ffffff18;border-color:#ffffff50;color:#fff}
-.ennie-live-step.active{color:#fff}.ennie-live-step.active .ennie-live-step-mark{border-color:#fff;border-right-color:transparent;animation:ennieLiveSpin .8s linear infinite}
-.ennie-live-step.warning{color:#f0c98c}.ennie-live-step.warning .ennie-live-step-mark{border-color:#c99a50}
-.ennie-live-step-state{font-size:9px;color:#777;white-space:nowrap}.ennie-live-step.active .ennie-live-step-state{color:#ccc}
-.ennie-live-result{margin:14px 0 3px;padding:12px 13px;border:1px solid #ffffff20;border-radius:13px;background:linear-gradient(145deg,#ffffff0b,#ffffff03);width:100%;box-sizing:border-box}
-.ennie-live-result-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
-.ennie-live-result-head strong{font-size:10px;letter-spacing:1.2px;color:#ddd}
-.ennie-live-result-badge{font-size:8px;font-weight:800;letter-spacing:.7px;padding:5px 7px;border-radius:6px;border:1px solid #ffffff24;color:#ddd}
-.ennie-live-result-badge.warning{color:#e5bd7c;border-color:#b78a4c55}
-.ennie-live-result-list{display:grid;grid-template-columns:1fr 1fr;gap:7px 12px}
-.ennie-live-result-row{display:flex;gap:7px;align-items:center;font-size:10px;color:#888}
-.ennie-live-result-row.done{color:#ddd}.ennie-live-result-row.warning{color:#e5bd7c}
-.ennie-live-result-note{margin:10px 0 0;font-size:10px;line-height:1.55;color:#888}
-@keyframes ennieLiveSpin{to{transform:rotate(360deg)}}
-@keyframes ennieCodeMarkPulse{0%,100%{box-shadow:0 0 12px #ffffff08;transform:translateY(0)}50%{box-shadow:0 0 23px #ffffff20;transform:translateY(-1px)}}
-@keyframes ennieCodeGlyph{0%,100%{letter-spacing:-2px;transform:scale(.94)}50%{letter-spacing:0;transform:scale(1.05)}}
-@keyframes ennieCodeCursor{0%,48%{opacity:1}49%,100%{opacity:0}}
-@media(max-width:520px){.ennie-live-step{grid-template-columns:18px minmax(0,1fr) auto;font-size:10px}.ennie-live-result-list{grid-template-columns:1fr}.ennie-live-result{padding:10px}}
-@media(prefers-reduced-motion:reduce){.typing-indicator.ennie-live-code .typing-keys,.typing-indicator.ennie-live-code .typing-keys:before,.typing-indicator.ennie-live-code .typing-keys:after,.ennie-live-step.active .ennie-live-step-mark{animation:none!important}}
-</style>
-
 </body>
 </html>
