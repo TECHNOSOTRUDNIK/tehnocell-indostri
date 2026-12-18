@@ -2675,7 +2675,7 @@ function renderEnnieWebsiteArtifact(contentElement,rawText){
   const share=document.createElement("button");share.type="button";share.textContent="Поделиться";
   const copyCode=document.createElement("button");copyCode.type="button";copyCode.textContent="Копировать код";
   const codeView=document.createElement("pre");codeView.className="ennie-site-artifact-code";codeView.hidden=true;codeView.textContent=html;
-  const note=document.createElement("div");note.className="ennie-site-artifact-note";note.setAttribute("role","status");note.textContent="Копируется только HTML-код результата, без текста ответа ENNIE.";
+  const note=document.createElement("div");note.className="ennie-site-artifact-note";note.setAttribute("role","status");const rawSource=String(rawText||"");const codeMatches=[...rawSource.matchAll(/\x60{3}(html|htm|xhtml|css|javascript|js)[ \t]*\r?\n([\s\S]*?)\x60{3}/gi)];const completeProjectCode=codeMatches.length?codeMatches.map((match,index)=>{const preceding=rawSource.slice(0,match.index).split(/\r?\n/).slice(-4).reverse();const label=preceding.find(line=>/\b[\w.-]+\.(?:html?|xhtml|css|js)\b/i.test(line))?.trim().replace(/^\*+|\*+$/g,"")||("Файл "+(index+1));return label+"\n"+String(match[2]||"").replace(/\s+$/,"");}).join("\n\n"):html;note.textContent=codeMatches.length>1?"Копируется полный код всех файлов проекта.":"Копируется полный код результата.";
   const overlay=document.createElement("div");overlay.className="ennie-site-preview-overlay";overlay.hidden=true;
   const bar=document.createElement("div");bar.className="ennie-site-preview-bar";
   const barTitle=document.createElement("strong");barTitle.textContent=isGame?"ЗАПУСК ИГРЫ":"ПРЕДПРОСМОТР САЙТА";
@@ -2687,18 +2687,19 @@ function renderEnnieWebsiteArtifact(contentElement,rawText){
   preview.addEventListener("click",()=>{frame.srcdoc=html;overlay.hidden=false;document.body.style.overflow="hidden";});
   overlay.addEventListener("keydown",event=>{if(event.key==="Escape")closePreview();});
   async function copyHtml(){
+    let nativeError=null;
     try{
-      if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(html);
+      if(navigator.clipboard&&navigator.clipboard.writeText){try{await navigator.clipboard.writeText(completeProjectCode);}catch(error){nativeError=error;}}
+      if(!nativeError&&navigator.clipboard&&navigator.clipboard.writeText){note.textContent="Полный код проекта скопирован."; }
       else{
-        const area=document.createElement("textarea");area.value=html;area.setAttribute("readonly","");area.style.cssText="position:fixed;left:-9999px;top:0;opacity:0";
-        document.body.appendChild(area);area.select();area.setSelectionRange(0,area.value.length);
-        const ok=document.execCommand("copy");area.remove();if(!ok)throw new Error("Clipboard unavailable");
+        const area=document.createElement("textarea");area.value=completeProjectCode;area.setAttribute("readonly","");
+        area.style.cssText="position:fixed;left:0;top:0;width:2px;height:2px;padding:0;border:0;opacity:.01;z-index:2147483647;font-size:16px";
+        document.body.appendChild(area);area.focus({preventScroll:true});area.select();area.setSelectionRange(0,area.value.length);
+        const ok=document.execCommand("copy");area.remove();if(!ok)throw nativeError||new Error("Clipboard unavailable");
+        note.textContent="Полный код проекта скопирован резервным способом."; 
       }
-      note.textContent="HTML-код сайта скопирован. Можно вставить его в редактор или файл .html.";
-      copyCode.textContent="Скопировано";
-      setTimeout(()=>{if(copyCode.isConnected)copyCode.textContent="Копировать код";},1800);
-      return true;
-    }catch(error){console.warn("ENNIE SITE COPY:",error);note.textContent="Не удалось обратиться к буферу обмена. Разреши копирование в браузере и попробуй ещё раз.";return false;}
+      copyCode.textContent="Скопировано";setTimeout(()=>{if(copyCode.isConnected)copyCode.textContent="Копировать код";},1800);return true;
+    }catch(error){console.warn("ENNIE SITE COPY:",error);note.textContent="Автокопирование недоступно. Открой код ниже, выдели его и скопируй вручную.";codeView.hidden=false;codeView.textContent=completeProjectCode;return false;}
   }
   copyCode.addEventListener("click",copyHtml);
   download.addEventListener("click",()=>{
