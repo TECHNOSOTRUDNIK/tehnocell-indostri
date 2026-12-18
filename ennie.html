@@ -3721,17 +3721,28 @@ function renderEnnieSources(messageElement, sources) {
 }
 
 function isEnnieCodeTask(text) {
-  return /\b(код|html|css|javascript|typescript|python|sql|скрипт|программ|сайт|веб.?приложен|приложен|игр|файл|файлы|верстк|разработ|исправь.*код|напиши.*код)\b/i.test(String(text || ""));
+  // JavaScript \b is ASCII-oriented and does not recognize Cyrillic word edges.
+  // Match Russian stems directly so requests such as «сделай сайт» start the coding workspace.
+  return /(код|html|css|javascript|typescript|python|sql|скрипт|программ|сайт|веб.?приложен|приложен|игр|файл|файлы|верстк|разработ|исправь.*код|напиши.*код)/i.test(String(text || ""));
 }
 
 function beginEnnieLiveWork(prompt) {
   const panel = document.getElementById("ennieLivePanel");
   const host = document.getElementById("ennieLiveSteps");
   if (!panel || !host) return null;
+  const requestText = String(prompt || "");
+  const isWebsite = /(сайт|веб.?страниц|лендинг|веб.?приложен|страниц[а-я]*)/i.test(requestText);
+  const isGame = !isWebsite && /(игр[а-я]*|геймплей|игров[а-я]*)/i.test(requestText);
   const work = {
-    titles: ["Анализирую задачу", "Продумываю решение", "Формирую ответ", "Проверяю структуру ответа"],
+    titles: isWebsite
+      ? ["Анализирую требования сайта", "Проектирую структуру и интерфейс", "Создаю HTML, стили и логику", "Проверяю готовый сайт"]
+      : isGame
+      ? ["Анализирую задачу игры", "Проектирую механику и управление", "Создаю игровой код", "Проверяю игровой результат"]
+      : ["Анализирую задачу", "Продумываю решение", "Создаю код", "Проверяю результат"],
     states: ["active", "pending", "pending", "pending"]
   };
+  const heading = panel.querySelector(".ennie-live-heading strong");
+  if (heading) heading.textContent = isWebsite ? "Создание сайта" : isGame ? "Разработка игры" : "Работа над кодом";
   const draw = () => {
     host.replaceChildren();
     work.titles.forEach((title, index) => {
@@ -3777,7 +3788,7 @@ function finishEnnieLiveWork(work, answer, messageElement) {
   const heading = document.createElement("div");
   heading.className = "ennie-live-result-head";
   const title = document.createElement("strong");
-  title.textContent = "ENNIE CODE WORKSPACE";
+  title.textContent = "РАЗРАБОТКА ENNIE";
   const badge = document.createElement("span");
   badge.className = "ennie-live-result-badge " + (complete ? "ok" : "warning");
   badge.textContent = complete ? "ЭТАПЫ ЗАВЕРШЕНЫ" : "НУЖНА ПРОВЕРКА";
