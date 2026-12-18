@@ -3773,14 +3773,15 @@ function beginEnnieLiveWork(prompt) {
 
 function finishEnnieLiveWork(work, answer, messageElement) {
   if (!work) return;
-  work.set(2, "done");
-  work.set(3, "active");
   const value = String(answer || "");
+  const failed = /не удалось безопасно завершить генерацию кода|повреждённый черновик не показан|ENNIE_CORE_ERROR/i.test(value);
+  work.set(2, failed ? "warning" : "done");
+  work.set(3, "active");
   const fences = (value.match(/```/g) || []).length;
   const blocksClosed = fences % 2 === 0;
   const hasHtml = /<!doctype\s+html|<html[\s>]/i.test(value);
   const htmlClosed = !hasHtml || /<\/html\s*>/i.test(value);
-  const complete = blocksClosed && htmlClosed;
+  const complete = !failed && blocksClosed && htmlClosed;
   work.set(3, complete ? "done" : "warning");
 
   const card = document.createElement("section");
