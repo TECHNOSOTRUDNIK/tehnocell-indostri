@@ -2649,7 +2649,8 @@ function extractEnnieWebsiteCode(raw){
   const cssMatch=source.match(/```css\s*\n([\s\S]*?)```/i);
   const jsMatch=source.match(/```(?:javascript|js)\s*\n([\s\S]*?)```/i);
   if(cssMatch&&!/<style[\s>]/i.test(html))html=html.replace(/<\/head>/i,"<style>\n"+cssMatch[1]+"\n</style>\n</head>");
-  if(jsMatch&&!/<script[\s>]/i.test(html))html=html.replace(/<\/body>/i,"<script>\n"+jsMatch[1]+"\n</scr"+"ipt>\n</body>");
+  if(jsMatch&&!/<script[\s>]/i.test(html))html=html.replace(/<\/body>/i,"<script>\n"+jsMatch[1]+"\n</scr"+"ipt>
+</body>");
   return html;
 }
 function renderEnnieWebsiteArtifact(contentElement,rawText){
@@ -3706,55 +3707,46 @@ function renderEnnieSources(messageElement, sources) {
 
 
 function isEnnieCodeTask(text) {
-  return /\\b(код|html|css|javascript|typescript|python|sql|скрипт|программ|сайт|веб.?приложен|приложен|игр|файл|файлы|верстк|разработ|исправь.*код|напиши.*код)\\b/i.test(String(text||""));
+  return /\b(код|html|css|javascript|typescript|python|sql|скрипт|программ|сайт|веб.?приложен|приложен|игр|файл|файлы|верстк|разработ|исправь.*код|напиши.*код)\b/i.test(String(text||""));
 }
 function ennieCodeIntegrity(answer) {
   const value=String(answer||"");
-  const fences=(value.match(/```/g)||[]).length;
+  const fences=(value.match(/\x60{3}/g)||[]).length;
   const codeBlocksClosed=fences%2===0;
-  const code=value.match(/```[\\s\\S]*?```/g)||[];
-  const hasPlaceholder=code.some(block=>/^\\s*(?:\\.\\.\\.|…|остальной код|код здесь|добавьте код)\\s*$/im.test(block.replace(/^```[^\\n]*\\n?/,"").replace(/```$/,"")));
-  const htmlDoc=/<\\!doctype\\s+html|<html[\\s>]/i.test(value);
-  const htmlClosed=!htmlDoc||/<\\/html\\s*>/i.test(value);
-  return {ok:codeBlocksClosed&&!hasPlaceholder&&htmlClosed,codeBlocksClosed,hasPlaceholder,htmlClosed};
+  const code=value.match(/\x60{3}[\s\S]*?\x60{3}/g)||[];
+  const hasPlaceholder=code.some(block=>/^\s*(?:\.{3}|…|остальной код|код здесь|добавьте код)\s*$/im.test(block.replace(/^\x60{3}[^\n]*\n?/,"").replace(/\x60{3}$/,"")));
+  const htmlDoc=/<!doctype\s+html|<html[\s>]/i.test(value);
+  const htmlClosed=!htmlDoc||/<\/html\s*>/i.test(value);
+  return {ok:codeBlocksClosed&&!hasPlaceholder&&htmlClosed};
 }
 function beginEnnieLiveWork(prompt) {
-  const panel=document.getElementById("ennieLivePanel"),stepsHost=document.getElementById("ennieLiveSteps");
-  if(!panel||!stepsHost)return null;
+  const panel=document.getElementById("ennieLivePanel"),host=document.getElementById("ennieLiveSteps");
+  if(!panel||!host)return null;
   const titles=["Разбираю требования","Определяю структуру результата","Генерирую исходный код","Получаю и собираю ответ","Проверяю целостность блоков"];
-  const work={titles,states:["done","done","active","pending","pending"],prompt:String(prompt||"").slice(0,500)};
+  const work={titles,states:["done","done","active","pending","pending"]};
   document.getElementById("typingIndicator")?.classList.add("ennie-live-code");
   panel.hidden=false;
   const label=document.querySelector("#typingIndicator .typing-label");if(label)label.textContent="";
-  const draw=()=>{stepsHost.replaceChildren();work.titles.forEach((title,index)=>{
-    const row=document.createElement("div");row.className="ennie-live-step "+work.states[index];
-    const mark=document.createElement("span");mark.className="ennie-live-step-mark";mark.textContent=work.states[index]==="done"?"✓":work.states[index]==="active"?"":work.states[index]==="warning"?"!":"";
-    const copy=document.createElement("span");copy.className="ennie-live-step-title";copy.textContent=title;
-    const state=document.createElement("span");state.className="ennie-live-step-state";state.textContent=work.states[index]==="done"?"Готово":work.states[index]==="active"?"В процессе":work.states[index]==="warning"?"Есть замечание":"Ожидание";
-    row.append(mark,copy,state);stepsHost.append(row);
-  });};
-  work.draw=draw;draw();return work;
+  work.draw=()=>{host.replaceChildren();titles.forEach((title,i)=>{const row=document.createElement("div");row.className="ennie-live-step "+work.states[i];const mark=document.createElement("span");mark.className="ennie-live-step-mark";mark.textContent=work.states[i]==="done"?"✓":work.states[i]==="warning"?"!":"";const name=document.createElement("span");name.className="ennie-live-step-title";name.textContent=title;const status=document.createElement("span");status.className="ennie-live-step-state";status.textContent=work.states[i]==="done"?"Готово":work.states[i]==="active"?"В процессе":work.states[i]==="warning"?"Есть замечание":"Ожидание";row.append(mark,name,status);host.append(row);});};
+  work.draw();return work;
 }
 function finishEnnieLiveWork(work,answer,messageElement) {
   if(!work)return;
   work.states[2]="done";work.states[3]="done";work.states[4]="active";work.draw();
-  const check=ennieCodeIntegrity(answer);
-  work.states[4]=check.ok?"done":"warning";work.draw();
+  const valid=ennieCodeIntegrity(answer).ok;work.states[4]=valid?"done":"warning";work.draw();
   const card=document.createElement("section");card.className="ennie-live-result";
   const head=document.createElement("div");head.className="ennie-live-result-head";
-  const badge=document.createElement("span");badge.className="ennie-live-result-badge "+(check.ok?"ok":"warning");badge.textContent=check.ok?"ЭТАПЫ ЗАВЕРШЕНЫ":"НУЖНА ПРОВЕРКА";
   const title=document.createElement("strong");title.textContent="ENNIE LIVE WORKSPACE";
-  head.append(title,badge);
+  const badge=document.createElement("span");badge.className="ennie-live-result-badge "+(valid?"ok":"warning");badge.textContent=valid?"ЭТАПЫ ЗАВЕРШЕНЫ":"НУЖНА ПРОВЕРКА";head.append(title,badge);
   const list=document.createElement("div");list.className="ennie-live-result-list";
-  work.titles.forEach((name,index)=>{const row=document.createElement("div");row.className="ennie-live-result-row "+work.states[index];const mark=document.createElement("span");mark.textContent=work.states[index]==="done"?"✓":work.states[index]==="warning"?"!":"·";const label=document.createElement("span");label.textContent=name;row.append(mark,label);list.append(row);});
-  const note=document.createElement("p");note.className="ennie-live-result-note";
-  note.textContent=check.ok?"Проверены закрытие блоков кода, отсутствие явных заглушек и закрывающий тег HTML, если он нужен. Это базовая проверка формата, не запуск программы.":"Обнаружен признак неполного или сокращённого кода. Перед использованием проверь ответ и попроси Энни дописать недостающую часть.";
-  card.append(head,list,note);
-  const body=messageElement?.querySelector(".message-body");if(body)body.append(card);
-  document.getElementById("typingIndicator")?.classList.remove("ennie-live-code");
-  const panel=document.getElementById("ennieLivePanel");if(panel)panel.hidden=true;
+  work.titles.forEach((name,i)=>{const row=document.createElement("div");row.className="ennie-live-result-row "+work.states[i];const mark=document.createElement("span");mark.textContent=work.states[i]==="done"?"✓":work.states[i]==="warning"?"!":"·";const label=document.createElement("span");label.textContent=name;row.append(mark,label);list.append(row);});
+  const note=document.createElement("p");note.className="ennie-live-result-note";note.textContent=valid?"Проверены закрытие блоков кода, отсутствие явных заглушек и закрывающий тег HTML, если он нужен. Это базовая проверка формата, не запуск программы.":"Есть признак незакрытого блока или сокращённого кода. Перед использованием попроси Энни дописать или исправить его.";
+  card.append(head,list,note);const body=messageElement?.querySelector(".message-body");if(body)body.append(card);
+  document.getElementById("typingIndicator")?.classList.remove("ennie-live-code");panel.hidden=true;
 }
-\nasync function sendMessage() {
+
+
+async function sendMessage() {
   if (isSending) return;
 
   if (!currentUser) {
@@ -3769,10 +3761,12 @@ function finishEnnieLiveWork(work,answer,messageElement) {
   const requestUserId = currentUser.id;
   let savedUserMessage = null;
   let pendingUserMessageElement = null;
+  let liveWork = null;
   isSending = true;
   document.body.classList.add("ennie-thinking");
   sendBtn.disabled = true;
   setTyping(true, "Подготавливаю запрос…");
+  if (isEnnieCodeTask(text)) liveWork = beginEnnieLiveWork(text);
 
   try {
     const imageData = await getImageForMessage();
@@ -3955,7 +3949,8 @@ function finishEnnieLiveWork(work,answer,messageElement) {
     }
 
     currentMessages.push({role:"assistant",content:assistantStoredContent});
-    const assistantMessageElement = addMessage("assistant", assistantStoredContent);\n    if (liveWork) finishEnnieLiveWork(liveWork, answer, assistantMessageElement);
+    const assistantMessageElement = addMessage("assistant", assistantStoredContent);
+    if (liveWork) finishEnnieLiveWork(liveWork, answer, assistantMessageElement);
     // Реакции ENNIE: настройка хранится локально на этом устройстве.
     const stickerReactionsEnabled = localStorage.getItem("ennie_sticker_reactions") !== "false";
     if (stickerReactionsEnabled && Math.random() < 0.25) {
@@ -3991,6 +3986,7 @@ function finishEnnieLiveWork(work,answer,messageElement) {
     await loadChats();
 
   } catch (error) {
+    if (liveWork) { document.getElementById("typingIndicator")?.classList.remove("ennie-live-code"); const panel=document.getElementById("ennieLivePanel"); if(panel)panel.hidden=true; }
     console.error("ENNIE send error:", error);
 
     showError(
