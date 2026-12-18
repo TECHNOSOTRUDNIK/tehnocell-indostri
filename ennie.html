@@ -3717,7 +3717,8 @@ function ennieCodeIntegrity(answer) {
   const hasPlaceholder=code.some(block=>/^\s*(?:\.{3}|…|остальной код|код здесь|добавьте код)\s*$/im.test(block.replace(/^\x60{3}[^\n]*\n?/,"").replace(/\x60{3}$/,"")));
   const htmlDoc=/<!doctype\s+html|<html[\s>]/i.test(value);
   const htmlClosed=!htmlDoc||/<\/html\s*>/i.test(value);
-  return {ok:codeBlocksClosed&&!hasPlaceholder&&htmlClosed};
+  const hasCode=code.length>0||htmlDoc;
+  return {ok:hasCode&&codeBlocksClosed&&!hasPlaceholder&&htmlClosed};
 }
 function beginEnnieLiveWork(prompt) {
   const panel=document.getElementById("ennieLivePanel"),host=document.getElementById("ennieLiveSteps");
@@ -3742,7 +3743,7 @@ function finishEnnieLiveWork(work,answer,messageElement) {
   work.titles.forEach((name,i)=>{const row=document.createElement("div");row.className="ennie-live-result-row "+work.states[i];const mark=document.createElement("span");mark.textContent=work.states[i]==="done"?"✓":work.states[i]==="warning"?"!":"·";const label=document.createElement("span");label.textContent=name;row.append(mark,label);list.append(row);});
   const note=document.createElement("p");note.className="ennie-live-result-note";note.textContent=valid?"Проверены закрытие блоков кода, отсутствие явных заглушек и закрывающий тег HTML, если он нужен. Это базовая проверка формата, не запуск программы.":"Есть признак незакрытого блока или сокращённого кода. Перед использованием попроси Энни дописать или исправить его.";
   card.append(head,list,note);const body=messageElement?.querySelector(".message-body");if(body)body.append(card);
-  document.getElementById("typingIndicator")?.classList.remove("ennie-live-code");panel.hidden=true;
+  document.getElementById("typingIndicator")?.classList.remove("ennie-live-code");const livePanel=document.getElementById("ennieLivePanel");if(livePanel)livePanel.hidden=true;
 }
 
 
