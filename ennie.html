@@ -2648,8 +2648,14 @@ function extractEnnieWebsiteCode(raw){
   html=html.replace(/^\s*<!--\s*ENNIE_GAME\s*-->\s*/i,"").trim();
   const cssMatch=source.match(/```css\s*\n([\s\S]*?)```/i);
   const jsMatch=source.match(/```(?:javascript|js)\s*\n([\s\S]*?)```/i);
-  if(cssMatch&&!/<style[\s>]/i.test(html))html=html.replace(/<\/head>/i,"<style>\n"+cssMatch[1]+"\n</style>\n</head>");
-  if(jsMatch&&!/<script[\s>]/i.test(html))html=html.replace(/<\/body>/i,"<script>\n"+jsMatch[1]+"\n</scr"+"ipt>\n</body>");
+  if(cssMatch){
+    html=html.replace(/<link\b[^>]*href=["'][^"']*style\.css(?:\?[^"']*)?["'][^>]*>/gi,"");
+    if(!/<style[\s>]/i.test(html))html=html.replace(/<\/head>/i,"<style>\n"+cssMatch[1]+"\n</style>\n</head>");
+  }
+  if(jsMatch){
+    html=html.replace(/<script\b[^>]*src=["'][^"']*script\.js(?:\?[^"']*)?["'][^>]*>\s*<\/script\s*>/gi,"");
+    if(!/<script[\s>]/i.test(html))html=html.replace(/<\/body>/i,"<script>\n"+jsMatch[1]+"\n</scr"+"ipt>\n</body>");
+  }
   return html;
 }
 function renderEnnieWebsiteArtifact(contentElement,rawText){
