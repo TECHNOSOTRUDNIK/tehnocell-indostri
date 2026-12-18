@@ -2705,7 +2705,16 @@ function renderEnnieWebsiteArtifact(contentElement,rawText){
         note.textContent="Полный код проекта скопирован резервным способом."; 
       }
       copyCode.textContent="Скопировано";setTimeout(()=>{if(copyCode.isConnected)copyCode.textContent="Копировать код";},1800);return true;
-    }catch(error){console.warn("ENNIE SITE COPY:",error);note.textContent="Автокопирование недоступно. Открой код ниже, выдели его и скопируй вручную.";codeView.hidden=false;codeView.textContent=completeProjectCode;return false;}
+    }catch(error){
+      console.warn("ENNIE SITE COPY:",error);
+      codeView.textContent=completeProjectCode;
+      codeView.hidden=false;
+      codeView.setAttribute("tabindex","0");
+      note.textContent="Автокопирование заблокировано Android. Полный код всех файлов показан ниже: нажми на код, удерживай, выбери «Выделить всё» → «Копировать».";
+      try{codeView.focus({preventScroll:true});codeView.scrollIntoView({block:"center",behavior:"smooth"});}catch(_){}
+      copyCode.textContent="Выделить весь код";
+      return false;
+    }
   }
   copyCode.addEventListener("click",copyHtml);
   download.addEventListener("click",()=>{
