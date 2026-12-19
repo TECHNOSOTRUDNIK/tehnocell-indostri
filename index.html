@@ -1704,15 +1704,14 @@ if ("caches" in window) {
   overlay.addEventListener("click",e=>{if(e.target===overlay)close()});
   document.addEventListener("keydown",e=>{if(e.key==="Escape" && overlay.classList.contains("is-open"))close()});
   async function readSession(){
-    if(!window.__tcPlatformDb) return;
-    const {data,error}=await window.__tcPlatformDb.auth.getSession();
+    const {data,error}=await db.auth.getSession();
     if(!error){currentUser=data.session?.user||null;showIfAllowed()}
   }
   document.addEventListener("tcPrivacyAccepted",()=>showIfAllowed());
   const privacyButton=document.getElementById("tcPrivacyContinue");
   if(privacyButton) privacyButton.addEventListener("click",()=>setTimeout(showIfAllowed,80));
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",readSession,{once:true});else readSession();
-  if(window.__tcPlatformDb)window.__tcPlatformDb.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;showIfAllowed()});
+  db.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;showIfAllowed()});
   setTimeout(readSession,900);
 })();
 </script>
