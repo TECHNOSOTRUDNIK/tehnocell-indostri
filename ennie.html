@@ -2823,6 +2823,7 @@ function renderEnnieWebsiteArtifact(contentElement,rawText){
   const preview=document.createElement("button");preview.className="primary";preview.type="button";preview.textContent="Открыть предпросмотр";
   const download=document.createElement("button");download.type="button";download.textContent="Скачать сайт";
   const share=document.createElement("button");share.type="button";share.textContent="Поделиться";
+  const edit=document.createElement("button");edit.type="button";edit.textContent="Изменить";edit.title="Передать Энни задачу на изменение этого сайта";
   const copyCode=document.createElement("button");copyCode.type="button";copyCode.textContent="Копировать код";
   const codeView=document.createElement("pre");codeView.className="ennie-site-artifact-code";codeView.hidden=true;codeView.textContent=html;
   const note=document.createElement("div");note.className="ennie-site-artifact-note";note.setAttribute("role","status");const rawSource=String(rawText||"");const codeMatches=[...rawSource.matchAll(/\x60{3}(html|htm|xhtml|css|javascript|js)[ \t]*\r?\n([\s\S]*?)\x60{3}/gi)];const completeProjectCode=codeMatches.length?codeMatches.map((match,index)=>{const preceding=rawSource.slice(0,match.index).split(/\r?\n/).slice(-4).reverse();const label=preceding.find(line=>/\b[\w.-]+\.(?:html?|xhtml|css|js)\b/i.test(line))?.trim().replace(/^\*+|\*+$/g,"")||("Файл "+(index+1));return label+"\n"+String(match[2]||"").replace(/\s+$/,"");}).join("\n\n"):html;note.textContent=codeMatches.length>1?"Копируется полный код всех файлов проекта.":"Копируется полный код результата.";
@@ -2874,6 +2875,15 @@ function renderEnnieWebsiteArtifact(contentElement,rawText){
       copyHtml();
     }
   });
+  edit.addEventListener("click",()=>{
+    const input=document.getElementById("messageInput");
+    if(!input){note.textContent="Поле ввода сейчас недоступно.";return;}
+    input.value="Измени этот сайт: ";
+    input.dispatchEvent(new Event("input",{bubbles:true}));
+    input.focus({preventScroll:true});
+    try{input.scrollIntoView({block:"nearest",behavior:"smooth"});}catch(_){}
+    note.textContent="Напиши, что именно нужно изменить, и отправь сообщение Энни.";
+  });
   share.addEventListener("click",async()=>{
     try{
       if(typeof File!=="undefined"&&navigator.share){
@@ -2884,7 +2894,7 @@ function renderEnnieWebsiteArtifact(contentElement,rawText){
       note.textContent="На этом устройстве отправка HTML-файла не поддерживается. Код сайта скопирован — его можно отправить сообщением.";
     }catch(error){if(error?.name!=="AbortError"){console.warn("ENNIE SITE SHARE:",error);note.textContent="Не удалось открыть отправку файла. Нажми «Копировать код».";}}
   });
-  actions.append(preview,download,share,copyCode);
+  actions.append(preview,edit,download,share,copyCode);
   card.append(head,actions,codeView,note);contentElement.append(card);
 }
 function pickEnnieStickerIndex(userMessage, assistantMessage) {
@@ -8458,6 +8468,29 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
   box-sizing:border-box!important;
   min-height:43px!important;
   max-height:150px!important;
+}
+
+/* ENNIE — composer tap + placeholder fit */
+#sendBtn,#sendBtn:hover,#sendBtn:focus,#sendBtn:active,
+.composer #sendBtn,.composer #sendBtn:hover,.composer #sendBtn:focus,.composer #sendBtn:active{
+  background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(215,222,238,.78))!important;
+  color:#111!important;
+  border-color:rgba(255,255,255,.68)!important;
+  filter:none!important;
+  -webkit-tap-highlight-color:transparent;
+}
+#messageInput{
+  font-size:12.5px!important;
+  letter-spacing:-.2px!important;
+  padding-left:4px!important;
+  padding-right:3px!important;
+  min-width:0!important;
+}
+@media(max-width:390px){
+  .composer{gap:6px!important;padding-left:8px!important;padding-right:8px!important}
+  .composer #attachBtn{width:37px!important;flex:0 0 37px!important}
+  .composer #micBtn,.composer #sendBtn{width:38px!important;flex:0 0 38px!important}
+  #messageInput{font-size:12px!important;letter-spacing:-.3px!important}
 }
 </style>
 
