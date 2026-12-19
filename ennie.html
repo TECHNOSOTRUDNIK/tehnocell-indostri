@@ -2463,21 +2463,16 @@ $("#newChatBtn").addEventListener("click", startNewChat);
    АДАПТАЦИЯ ПОЛЯ ВВОДА
 ========================================== */
 
-messageInput.addEventListener("input", () => {
-  // Базовая высота равна одной строке текста вместе с вертикальными отступами.
-  // Это не даёт полю слегка увеличиваться даже после удаления пары символов.
-  const styles = getComputedStyle(messageInput);
-  const lineHeight = parseFloat(styles.lineHeight) || 22.5;
-  const paddingTop = parseFloat(styles.paddingTop) || 0;
-  const paddingBottom = parseFloat(styles.paddingBottom) || 0;
-  const baseHeight = Math.ceil(lineHeight + paddingTop + paddingBottom);
-
-  // Сбрасываем текущую высоту перед измерением: scrollHeight пересчитывается
-  // по фактическому содержимому, поэтому поле уменьшается и после очистки.
-  messageInput.style.height = baseHeight + "px";
-  const nextHeight = Math.max(baseHeight, Math.min(messageInput.scrollHeight, 150));
+/* Автоматическая высота без накопления лишних пикселей. */
+const resizeEnnieInput = () => {
+  messageInput.style.height = "auto";
+  const nextHeight = Math.max(43, Math.min(messageInput.scrollHeight, 150));
   messageInput.style.height = nextHeight + "px";
-});
+  messageInput.style.overflowY = messageInput.scrollHeight > 150 ? "auto" : "hidden";
+};
+messageInput.addEventListener("input", resizeEnnieInput);
+window.addEventListener("resize", resizeEnnieInput, { passive: true });
+requestAnimationFrame(resizeEnnieInput);
 
 messageInput.addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.shiftKey) {
@@ -8459,6 +8454,31 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
   min-height:43px!important;
   max-height:150px!important;
 }
+/* ENNIE — HARD FIX: stable send button + deterministic textarea sizing */
+.composer #sendBtn,
+.composer #sendBtn:hover,
+.composer #sendBtn:focus,
+.composer #sendBtn:focus-visible,
+.composer #sendBtn:active,
+.composer.has-text #sendBtn,
+.composer.has-text #sendBtn:hover,
+.composer.has-text #sendBtn:focus,
+.composer.has-text #sendBtn:active{
+  background:#f5f5f5!important;background-image:none!important;
+  color:#101010!important;border:0!important;outline:0!important;
+  -webkit-appearance:none!important;appearance:none!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 3px 14px rgba(255,255,255,.12)!important;
+  -webkit-tap-highlight-color:transparent!important;
+}
+.composer #sendBtn svg{width:19px!important;height:19px!important;stroke:#101010!important;fill:none!important;opacity:1!important}
+.composer #sendBtn:active,.composer.has-text #sendBtn:active{background:#f5f5f5!important;color:#101010!important;transform:scale(.93)!important}
+.composer #sendBtn:focus-visible{outline:none!important}
+.composer textarea#messageInput{
+  box-sizing:border-box!important;height:43px;min-height:43px!important;max-height:150px!important;
+  line-height:23px!important;padding:10px 7px!important;margin:0!important;
+  align-self:center!important;overflow-y:hidden;transition:none!important;
+}
+@media(max-width:700px){.composer #sendBtn,.composer.has-text #sendBtn{flex:0 0 41px!important;width:41px!important;height:41px!important}}
 </style>
 
 
