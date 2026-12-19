@@ -4085,8 +4085,8 @@ async function sendMessage() {
         if (context && typeof context.json === "function") {
           errorPayload = await context.json();
           serverMessage =
-            errorPayload?.error ||
             errorPayload?.message ||
+            errorPayload?.error ||
             "";
         }
       } catch {
