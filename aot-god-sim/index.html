@@ -247,7 +247,7 @@ function createArmy(n,st){
 }
 function titanCycle(dt){
  if(titanSource&&titanSource.stage==='ожидает'&&!titanSource.found){
-  const finder=nearest(people.filter(p=>!p.dead&&p.age>=16&&!p.founderHost&&p.state!=='founder'),titanSource,100);
+  const finder=nearest(people.filter(p=>!p.dead&&p.age>=16&&!p.founderHost&&p.state!=='founder'),titanSource,Math.hypot(MW,MH));
   if(finder){
    titanSource.found=true;titanSource.stage='обнаружен';titanSource.finder=finder.id;
    titanSource.animation={t:0,phase:'approach',host:finder.id,contact:0};
