@@ -147,8 +147,9 @@ function action(p){
   if(intent==='farm'&&s&&s.farms>0){setGoal(p,s.x+ri(-5,5),s.y+ri(-5,5),'farm');return}
   if(intent==='rest'&&s){setGoal(p,s.x+ri(-2,2),s.y+ri(-2,2),'rest');return}
  }
- if(localMind(p,s,{tree,rock,berry,animal}))return;
+ if(p.job==='Лесоруб'&&tree&&p.wood<12){setGoal(p,tree.x,tree.y,'wood');return}
  if(p.job==='Охотник'&&animal){setGoal(p,animal.x,animal.y,'hunt');return}
+ if(localMind(p,s,{tree,rock,berry,animal}))return;
  if(p.job==='Собиратель'&&berry){setGoal(p,berry.x,berry.y,'berries');return}
  if((p.job==='Лесоруб'||p.wood<2)&&tree&&p.wood<8){setGoal(p,tree.x,tree.y,'wood');return}
  if((p.job==='Шахтёр'||p.stone<1)&&rock){setGoal(p,rock.x,rock.y,'stone');return}
