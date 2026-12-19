@@ -310,7 +310,7 @@ async function getCachedImageAnalysis(userId: string, imagePath: string) {
     if (!row?.analysis || !row?.updated_at) return null;
     const age = Date.now() - new Date(row.updated_at).getTime();
     return Number.isFinite(age) && age >= 0 && age < 30 * 24 * 60 * 60 * 1000
-      ? String(row.analysis).slice(0, 20000) : null;
+      ? String(row.analysis).slice(0, 6000) : null;
   } catch (error) {
     console.warn("ENNIE IMAGE CACHE READ:", error);
     return null;
@@ -325,7 +325,7 @@ async function saveCachedImageAnalysis(userId: string, imagePath: string, analys
       body: JSON.stringify({
         user_id: userId,
         image_path: imagePath,
-        analysis: analysis.slice(0, 20000),
+        analysis: analysis.slice(0, 6000),
         updated_at: new Date().toISOString(),
       }),
     });
@@ -411,6 +411,32 @@ function systemPrompt(name: string, memory: any, web: string, personality: any, 
     "Сохраняй непрерывность личности ENNIE, но всегда отвечай по существу последнего сообщения. Понимание явного контекста и помощь пользователю важнее демонстративной дерзости или отказа."
   ].filter(Boolean).join("\n\n");
 }
+function compactSystemPrompt(prompt: string, recentUserText: string) {
+  const text = String(recentUserText || "").toLowerCase();
+  const codeTask = /(код|html|css|javascript|typescript|python|sql|скрипт|программ|сайт|веб.?приложен|приложен|игр|файл|файлы|верстк|разработ|исправь.*код|напиши.*код|создай.*(?:страниц|сайт|приложен))/i.test(text);
+  const websiteIntent = /(сайт|веб.?страниц|лендинг|веб.?приложен)/i.test(text);
+  const gameIntent = /(игр[а-я]*|геймплей|игров[а-я]*)/i.test(text);
+  const recipeIntent = /(рецепт|приготов|что приготовить|блюдо)/i.test(text);
+  const peopleIntent = /(кто такой|кто такая|стример|блогер|ютубер|тиктокер|никнейм)/i.test(text);
+  const compareIntent = /(сравни|сравнение|сравнить|что лучше|выбрать)/i.test(text);
+  const cppIntent = /c\+\+|cpp/i.test(text);
+  const conditional: Array<[RegExp, boolean]> = [
+    [/^ГОРИЗОНТАЛЬНЫЕ ИГРЫ/, gameIntent],
+    [/^C\+\+ И СИСТЕМНОЕ/, cppIntent],
+    [/^РАСПОЗНАВАНИЕ СТРИМЕРОВ/, peopleIntent],
+    [/^ВИЗУАЛЬНАЯ ТАБЛИЦА ENNIE VISION/, compareIntent],
+    [/^ENNIE KITCHEN/, recipeIntent],
+    [/^ENNIE VIBE CODING/, codeTask],
+    [/^ЗНАНИЯ ПО РАЗРАБОТКЕ/, codeTask],
+    [/^СОЗДАНИЕ ИГР И ИХ ЗАПУСК В ЧАТЕ/, gameIntent],
+    [/^СОЗДАНИЕ САЙТОВ И ПРЕДПРОСМОТР/, websiteIntent],
+    [/^КАЧЕСТВО КОДА/, codeTask],
+  ];
+  return String(prompt || "").split(/\n\n+/).filter((section) => {
+    const rule = conditional.find(([pattern]) => pattern.test(section));
+    return !rule || rule[1];
+  }).join("\n\n");
+}
 async function webSearch(query: string): Promise<{ context: string; sources: { title: string; url: string; domain: string }[] }> {
   const recipeIntent = /(рецепт|приготов(ь|ить|ления)|как сделать|как приготовить|блюдо из|что приготовить)/i.test(query);
   const peopleIntent = /(кто такой|кто такая|кто это|стример|стрим(ит|ер)|блогер|ютубер|тиктокер|контент-мейкер|бустер|старый бог|старыйбог|никнейм)/i.test(query);
@@ -444,7 +470,7 @@ async function webSearch(query: string): Promise<{ context: string; sources: { t
             .filter((url: string) => /^https:\/\//i.test(url) && url.length < 1800))].slice(0, 4);
           if (candidates.length) parts.unshift("ПОДТВЕРЖДЁННЫЕ КАНДИДАТЫ ФОТО ДЛЯ РЕЦЕПТА (прямые URL, не выдумывай другие):\n" + candidates.map((url: string, i: number) => (i + 1) + ". " + url).join("\n"));
         }
-        if (parts.length) return { context: parts.join("\n\n").slice(0, 3500), sources: webResults.slice(0, 6).map((item: any) => { const url = String(item.url || ""); let domain = ""; try { domain = new URL(url).hostname.replace(/^www\\./, ""); } catch (_) {} return { title: String(item.title || "Материал").slice(0, 120), url, domain }; }).filter((item: any) => item.url.startsWith("https://")) };
+        if (parts.length) return { context: parts.join("\n\n").slice(0, 2500), sources: webResults.slice(0, 6).map((item: any) => { const url = String(item.url || ""); let domain = ""; try { domain = new URL(url).hostname.replace(/^www\\./, ""); } catch (_) {} return { title: String(item.title || "Материал").slice(0, 120), url, domain }; }).filter((item: any) => item.url.startsWith("https://")) };
       } else {
         console.error("ENNIE FIRECRAWL:", r.status, (await r.text()).slice(0, 300));
       }
@@ -462,7 +488,7 @@ async function webSearch(query: string): Promise<{ context: string; sources: { t
         if (data.answer) parts.push("Ответ поиска: " + data.answer);
         const sourceItems = (data.results || []).slice(0, 3);
         for (const item of sourceItems) {
-          parts.push("Источник: " + (item.title || "Материал") + "\nURL: " + item.url + "\n" + String(item.content || "").slice(0, 650));
+          parts.push("Источник: " + (item.title || "Материал") + "\nURL: " + item.url + "\n" + String(item.content || "").slice(0, 500));
         }
         const sourceList = sourceItems.map((item: any) => {
           const url = String(item.url || "");
@@ -470,7 +496,7 @@ async function webSearch(query: string): Promise<{ context: string; sources: { t
           try { domain = new URL(url).hostname.replace(/^www\./, ""); } catch (_) {}
           return { title: String(item.title || "Материал").slice(0, 120), url, domain };
         }).filter((item: any) => item.url.startsWith("https://"));
-        return { context: parts.join("\n\n").slice(0, 3500), sources: sourceList };
+        return { context: parts.join("\n\n").slice(0, 2500), sources: sourceList };
       }
       console.error("ENNIE TAVILY:", r.status);
     }
@@ -480,20 +506,29 @@ async function webSearch(query: string): Promise<{ context: string; sources: { t
   return { context: "", sources: [] };
 }
 function cleanHistory(input: any[]) {
-  // Keep the live conversation useful without resending entire code dumps on every turn.
+  // Preserve the beginning and end of recent turns while keeping the prompt within a safe budget.
   const recent = input.filter((m: any) => m && ["user", "assistant"].includes(m.role)).slice(-14);
   const output: any[] = new Array(recent.length);
-  let remaining = 14000;
+  let remaining = 10000;
   for (let i = recent.length - 1; i >= 0; i--) {
     const message = recent[i];
     const raw = String(message.content || "");
     const isLatest = i === recent.length - 1;
     const isPreviousAssistant = !isLatest && message.role === "assistant" && i === recent.length - 2;
-    const perMessageLimit = isLatest ? 6500 : isPreviousAssistant ? 3500 : 900;
+    const perMessageLimit = isLatest ? 5000 : isPreviousAssistant ? 2500 : 700;
     const keep = Math.min(raw.length, perMessageLimit, remaining);
     if (keep > 0) {
-      output[i] = { role: message.role, content: raw.slice(-keep) };
-      remaining -= keep;
+      let content = raw;
+      if (raw.length > keep && keep > 80) {
+        const marker = "\n[середина сообщения сокращена]\n";
+        const available = Math.max(0, keep - marker.length);
+        const head = Math.ceil(available * 0.62);
+        content = raw.slice(0, head) + marker + raw.slice(-(available - head));
+      } else if (raw.length > keep) {
+        content = raw.slice(-keep);
+      }
+      output[i] = { role: message.role, content };
+      remaining -= content.length;
     }
   }
   return output.filter(Boolean);
@@ -600,7 +635,8 @@ async function askModel(messages: any[]) {
         throw new Error("OpenRouter временно занял бюджет одновременных запросов. Подожди " + Math.ceil(retrySeconds / 60) + " мин. и отправь сообщение ещё раз. Энни не будет запускать скрытые повторы и создавать дополнительные запросы.");
       }
       if (response.status === 402) {
-        const details = [data?.error?.message, ...(data?.error?.metadata?.previous_errors || []).map((item: any) => item?.message)]
+        const previousErrors = Array.isArray(data?.error?.metadata?.previous_errors) ? data.error.metadata.previous_errors : [];
+        const details = [data?.error?.message, ...previousErrors.map((item: any) => item?.message)]
           .filter(Boolean).join(" | ");
         if (/prompt tokens limit exceeded/i.test(details)) {
           throw new Error("Контекст этого диалога превысил окно модели. Я уже ограничиваю историю; сократи старую переписку или начни новый чат.");
@@ -629,6 +665,8 @@ async function askModel(messages: any[]) {
     return { answer: answer.trim(), finishReason: data?.choices?.[0]?.finish_reason || "unknown" };
   };
 
+  const promptChars = messages.reduce((total: number, item: any) => total + String(item.content || "").length, 0);
+  console.info("ENNIE CONTEXT SIZE:", JSON.stringify({ message_count: messages.length, prompt_chars: promptChars, code_task: codeTask, website_intent: websiteIntent }));
   const first = await request(messages, websiteIntent ? 2200 : codeTask ? 2400 : 900);
   console.log("ENNIE MODEL RESULT:", JSON.stringify({ model: p.model, finish_reason: first.finishReason, answer_chars: first.answer.length }));
   let finalAnswer = first.answer;
@@ -916,7 +954,9 @@ Deno.serve(async (req: Request) => {
     const personality = evolvePersonalityState(history, previousPersonality);
     const fresh = await webSearch(last.content);
     const display = user.user_metadata?.display_name || user.user_metadata?.full_name || user.email || "";
-    const modelMessages: any[] = [{ role: "system", content: systemPrompt(display, memory, fresh.context, personality, body.voice_requested === true, user.user_metadata?.preferred_pronouns) }];
+    const recentUserText = history.filter((item: any) => item.role === "user").slice(-5).map((item: any) => String(item.content || "")).join("\n").slice(-9000);
+    const rawSystemPrompt = systemPrompt(display, memory, fresh.context, personality, body.voice_requested === true, user.user_metadata?.preferred_pronouns);
+    const modelMessages: any[] = [{ role: "system", content: compactSystemPrompt(rawSystemPrompt, recentUserText) }];
     modelMessages[0].content += "\n\nВОЗМОЖНОСТИ ОБЫЧНОЙ ENNIE — РАСШИРЕННЫЙ БАЗОВЫЙ УРОВЕНЬ:\n" +
       "Ты универсальная персональная помощница, а не только собеседница. Помогай с учёбой, объяснениями, математикой, переводами, письмом, планированием, анализом, сравнением, идеями, программированием, дизайном, файлами и повседневными задачами. Выбирай глубину по сложности запроса.\n" +
       "РАБОТА С ИНФОРМАЦИЕЙ: если в контексте переданы результаты веб-поиска, используй их как фактическую основу, проверяй даты и согласованность, отделяй подтверждённое от предположений и не придумывай источники. Если пользователь прямо просит поиск, но результаты не переданы, не притворяйся, что поиск выполнен: честно скажи, что сейчас не удалось получить результаты, и помоги доступным способом. Для меняющихся фактов предпочитай свежие подтверждённые данные.\n" +
@@ -979,7 +1019,7 @@ Deno.serve(async (req: Request) => {
               if (!visionResponse.ok || !visionData.success || !visionData.analysis) {
                 throw new Error(visionData.message || "Модуль анализа изображения временно недоступен.");
               }
-              analysis = String(visionData.analysis).slice(0, 20000);
+              analysis = String(visionData.analysis).slice(0, 6000);
               await saveCachedImageAnalysis(user.id, imagePath, analysis);
             }
             const before = markerStart > 0 ? item.content.slice(0, markerStart).trim() : "";
