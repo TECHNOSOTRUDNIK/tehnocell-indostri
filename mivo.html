@@ -2135,5 +2135,84 @@ render(allTracks());renderLocal();renderMixes();renderPlaylists();
 })();
 </script>
 <script src="account-access.js?v=3"></script>
+
+<style id="mivo-queue-style">
+.mivo-queue-trigger{height:34px;min-width:36px;padding:0 10px;border:1px solid #ffffff22;border-radius:18px;background:#ffffff09;color:#eee;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.mivo-queue-trigger:active{background:#ffffff20}
+.mivo-queue-count{min-width:17px;height:17px;border-radius:9px;background:#fff;color:#080808;display:inline-grid;place-items:center;font-size:9px}
+.mivo-queue-backdrop{position:fixed;inset:0;z-index:1000;background:#0009;opacity:0;pointer-events:none;transition:opacity .2s}
+.mivo-queue-backdrop.open{opacity:1;pointer-events:auto}
+.mivo-queue-panel{position:fixed;z-index:1001;right:18px;bottom:calc(var(--player,96px) + 16px);width:min(410px,calc(100vw - 24px));max-height:min(70vh,620px);display:flex;flex-direction:column;background:#101010;border:1px solid #ffffff20;border-radius:20px;box-shadow:0 24px 80px #000b;transform:translateY(12px);opacity:0;pointer-events:none;transition:transform .2s,opacity .2s;overflow:hidden}
+.mivo-queue-panel.open{transform:none;opacity:1;pointer-events:auto}
+.mivo-queue-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 18px;border-bottom:1px solid #ffffff12}
+.mivo-queue-head strong{font-size:15px}.mivo-queue-head small{display:block;color:#888;font-size:10px;margin-top:4px}
+.mivo-queue-actions{display:flex;gap:7px}.mivo-queue-actions button,.mivo-queue-close{border:1px solid #ffffff20;border-radius:10px;background:#ffffff09;color:#ddd;padding:8px 10px;font-size:10px}
+.mivo-queue-list{overflow:auto;padding:7px 10px 12px;overscroll-behavior:contain}
+.mivo-queue-row{display:grid;grid-template-columns:30px 42px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px;border-radius:12px}
+.mivo-queue-row.active{background:#ffffff12}
+.mivo-queue-row .q-index{font-size:10px;color:#777;text-align:center}
+.mivo-queue-row img,.mivo-queue-art{width:42px;height:42px;object-fit:cover;border-radius:8px;background:linear-gradient(145deg,#555,#151515);display:grid;place-items:center;color:#fff}
+.mivo-queue-meta{min-width:0}.mivo-queue-meta strong,.mivo-queue-meta small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mivo-queue-meta strong{font-size:12px}.mivo-queue-meta small{font-size:10px;color:#888;margin-top:4px}
+.mivo-queue-row button{border:0;background:transparent;color:#aaa;padding:6px;font-size:14px}
+.mivo-queue-row button:disabled{opacity:.2}
+.mivo-queue-empty{padding:30px 16px;text-align:center;color:#888;font-size:12px;line-height:1.6}
+@media(max-width:600px){.mivo-queue-panel{right:12px;bottom:calc(var(--player,84px) + 10px);width:calc(100vw - 24px);max-height:min(68vh,560px)}.mivo-queue-row{grid-template-columns:24px 38px minmax(0,1fr) auto;gap:8px}.mivo-queue-row img,.mivo-queue-art{width:38px;height:38px}}
+@media(prefers-reduced-motion:reduce){.mivo-queue-panel,.mivo-queue-backdrop{transition:none}}
+</style>
+<script id="mivo-queue-controller">
+(function(){
+ const $=id=>document.getElementById(id);
+ const footer=document.querySelector(".player");
+ if(!footer||typeof queue==="undefined"||typeof allTracks!=="function")return;
+ const trigger=document.createElement("button");
+ trigger.type="button";trigger.className="mivo-queue-trigger";trigger.setAttribute("aria-label","Открыть очередь воспроизведения");trigger.innerHTML='☷ <span>ОЧЕРЕДЬ</span> <b class="mivo-queue-count">0</b>';
+ const volume=footer.querySelector(".volume");if(volume)volume.prepend(trigger);
+ const backdrop=document.createElement("div");backdrop.className="mivo-queue-backdrop";
+ const panel=document.createElement("section");panel.className="mivo-queue-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","false");panel.setAttribute("aria-label","Очередь воспроизведения");
+ panel.innerHTML='<header class="mivo-queue-head"><div><strong>Очередь MIVO</strong><small class="mivo-queue-sub">Следующие композиции</small></div><div class="mivo-queue-actions"><button type="button" class="mivo-queue-clear">Очистить</button><button type="button" class="mivo-queue-close" aria-label="Закрыть очередь">×</button></div></header><div class="mivo-queue-list"></div>';
+ document.body.append(backdrop,panel);
+ const list=panel.querySelector(".mivo-queue-list"),count=trigger.querySelector(".mivo-queue-count"),sub=panel.querySelector(".mivo-queue-sub");
+ let open=false;
+ const close=()=>{open=false;panel.classList.remove("open");backdrop.classList.remove("open");trigger.setAttribute("aria-expanded","false")};
+ const show=()=>{open=true;render();panel.classList.add("open");backdrop.classList.add("open");trigger.setAttribute("aria-expanded","true")};
+ trigger.setAttribute("aria-expanded","false");trigger.addEventListener("click",()=>open?close():show());
+ panel.querySelector(".mivo-queue-close").addEventListener("click",close);backdrop.addEventListener("click",close);
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&open)close()});
+ function render(){
+  const tracks=allTracks(),active=typeof getCurrentTrack==="function"?getCurrentTrack():null,activeKey=active?trackKey(active):null;
+  const keys=queue.filter(k=>tracks.some(t=>trackKey(t)===k));
+  count.textContent=String(keys.length);sub.textContent=keys.length+" "+(keys.length===1?"композиция":keys.length<5?"композиции":"композиций")+" · порядок воспроизведения";
+  list.replaceChildren();
+  if(!keys.length){const empty=document.createElement("div");empty.className="mivo-queue-empty";empty.textContent="Очередь пока пуста. Запусти альбом, плейлист или подборку — композиции появятся здесь.";list.append(empty);return}
+  keys.forEach((key,index)=>{
+   const t=tracks.find(x=>trackKey(x)===key);if(!t)return;
+   const row=document.createElement("div");row.className="mivo-queue-row"+(key===activeKey?" active":"");
+   const number=document.createElement("span");number.className="q-index";number.textContent=key===activeKey?"♫":String(index+1).padStart(2,"0");
+   let art;if(t.artworkUrl100){art=document.createElement("img");art.src=t.artworkUrl100;art.alt="";art.loading="lazy"}else{art=document.createElement("span");art.className="mivo-queue-art";art.textContent=t.symbol||"♪"}
+   const meta=document.createElement("span");meta.className="mivo-queue-meta";const title=document.createElement("strong");title.textContent=t.title||"Без названия";const artist=document.createElement("small");artist.textContent=t.artist||"Неизвестный исполнитель";meta.append(title,artist);
+   const controls=document.createElement("span");
+   const up=document.createElement("button");up.type="button";up.textContent="↑";up.title="Переместить выше";up.disabled=index===0;
+   up.addEventListener("click",()=>{const at=queue.indexOf(key);if(at>0){[queue[at-1],queue[at]]=[queue[at],queue[at-1]];render()}});
+   const down=document.createElement("button");down.type="button";down.textContent="↓";down.title="Переместить ниже";down.disabled=index===keys.length-1;
+   down.addEventListener("click",()=>{const at=queue.indexOf(key);if(at>=0&&at<queue.length-1){[queue[at+1],queue[at]]=[queue[at],queue[at+1]];render()}});
+   const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.title="Убрать из очереди";
+   remove.addEventListener("click",()=>{queue=queue.filter(k=>k!==key);render()});
+   controls.append(up,down,remove);row.append(number,art,meta,controls);
+   row.addEventListener("click",e=>{if(e.target.closest("button"))return;const index=allTracks().findIndex(x=>trackKey(x)===key);if(index>=0){playTrack(index);render()}});
+   list.append(row);
+  });
+ }
+ const originalStartQueueFrom=startQueueFrom;
+ startQueueFrom=function(){const result=originalStartQueueFrom.apply(this,arguments);if(result)render();return result};
+ const originalPlayTrack=playTrack;
+ playTrack=function(){const result=originalPlayTrack.apply(this,arguments);render();return result};
+ const originalMove=move;
+ move=function(){const result=originalMove.apply(this,arguments);render();return result};
+ panel.querySelector(".mivo-queue-clear").addEventListener("click",()=>{queue=[];render();if(typeof toast==="function")toast("Очередь очищена")});
+ const audio=$("audio");audio?.addEventListener("ended",render);audio?.addEventListener("play",render);
+ render();
+})();
+</script>
+
 </body>
 </html>
