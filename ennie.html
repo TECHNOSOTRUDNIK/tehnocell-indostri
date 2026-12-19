@@ -1107,6 +1107,119 @@ input, textarea, [contenteditable="true"], [role="textbox"] {
 #confirmModal .confirm-modal{border:1px solid rgba(255,255,255,.12);background:linear-gradient(145deg,#191a20,#0c0d11);box-shadow:0 24px 80px rgba(0,0,0,.62);border-radius:24px}
 #confirmModal .confirm-mark{background:rgba(255,255,255,.08);color:#fff}
 #confirmModal .confirm-buttons .primary-btn.danger-btn{background:#e5e5e5;color:#111}
+
+
+/* ENNIE — GLASS COMPOSER REFINEMENT v3
+   Remove individual button outlines; keep the capsule as one continuous surface. */
+.composer-area{padding-top:12px}
+.composer{
+  border:0!important;
+  background:
+    radial-gradient(125% 180% at var(--glass-x,50%) var(--glass-y,50%),rgba(255,255,255,.105),transparent 54%),
+    linear-gradient(120deg,rgba(255,255,255,.075),rgba(255,255,255,.012) 38%,rgba(255,255,255,.045) 100%),
+    rgba(18,18,20,.105)!important;
+  -webkit-backdrop-filter:blur(30px) saturate(235%) contrast(1.06);
+  backdrop-filter:blur(30px) saturate(235%) contrast(1.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.25),
+    inset 0 -1px 0 rgba(255,255,255,.045),
+    0 15px 42px rgba(0,0,0,.24),
+    0 3px 10px rgba(0,0,0,.10)!important;
+  transition:transform .5s cubic-bezier(.18,.85,.25,1.2),box-shadow .45s ease,filter .4s ease!important;
+}
+.composer::before{
+  opacity:.72;
+  background:
+    radial-gradient(190px 90px at var(--glass-x,50%) var(--glass-y,50%),rgba(255,255,255,.16),transparent 72%),
+    linear-gradient(105deg,rgba(255,255,255,.12),transparent 26% 68%,rgba(255,255,255,.055)),
+    linear-gradient(180deg,rgba(255,255,255,.055),transparent 42% 78%,rgba(255,255,255,.018));
+  transition:opacity .45s ease,filter .45s ease;
+}
+.composer::after{display:none}
+.composer:focus-within{
+  transform:translate3d(0,-2px,0) scale(1.008)!important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.31),
+    inset 0 -1px 0 rgba(255,255,255,.06),
+    0 19px 48px rgba(0,0,0,.27),
+    0 0 28px rgba(205,215,255,.055)!important;
+}
+.composer:focus-within::before{opacity:1;filter:brightness(1.12)}
+.composer textarea#messageInput{
+  color:rgba(255,255,255,.96);
+  caret-color:#fff;
+  background:transparent!important;
+  outline:0!important;
+  border:0!important;
+  box-shadow:none!important;
+  font-size:15px;
+  letter-spacing:.005em;
+}
+.composer textarea#messageInput::placeholder{color:rgba(255,255,255,.43);transition:color .25s ease}
+.composer:focus-within textarea#messageInput::placeholder{color:rgba(255,255,255,.32)}
+.composer .composer-btn,
+.composer .send-btn,
+.composer #attachBtn,
+.composer #micBtn,
+.composer #sendBtn{
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  -webkit-appearance:none;
+  appearance:none;
+  background:transparent!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+.composer #attachBtn,.composer #micBtn{
+  color:rgba(255,255,255,.68);
+  opacity:.86;
+  transition:color .25s ease,opacity .25s ease,transform .38s cubic-bezier(.2,.85,.25,1.25),filter .25s ease!important;
+}
+.composer #attachBtn:hover,.composer #micBtn:hover{
+  color:#fff;opacity:1;transform:scale(1.1)!important;
+  filter:drop-shadow(0 0 8px rgba(255,255,255,.22));
+  background:transparent!important;
+}
+.composer #attachBtn:active,.composer #micBtn:active{transform:scale(.88)!important}
+.composer #micBtn.recording{
+  color:#fff!important;
+  filter:drop-shadow(0 0 9px rgba(255,255,255,.48));
+  animation:ennieMicBreath 1.35s ease-in-out infinite;
+}
+.composer #sendBtn{
+  border:0!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(220,226,245,.78))!important;
+  color:#111!important;
+  box-shadow:0 3px 15px rgba(210,220,255,.15),inset 0 1px 0 rgba(255,255,255,.95)!important;
+  transition:opacity .25s ease,transform .42s cubic-bezier(.18,.9,.25,1.35),filter .3s ease,box-shadow .3s ease!important;
+}
+.composer.has-text #sendBtn:hover{
+  filter:brightness(1.08);
+  box-shadow:0 5px 22px rgba(220,230,255,.25),inset 0 1px 0 #fff!important;
+}
+.composer #sendBtn svg,.composer #micBtn svg,.composer #attachBtn svg{
+  transition:transform .35s cubic-bezier(.2,.85,.25,1.25);
+}
+.composer.has-text #sendBtn:hover svg{transform:translate(1px,-1px) rotate(-8deg)}
+@keyframes ennieMicBreath{
+  0%,100%{filter:drop-shadow(0 0 4px rgba(255,255,255,.18))}
+  50%{filter:drop-shadow(0 0 11px rgba(255,255,255,.52))}
+}
+@media(max-width:700px){
+  .composer{
+    background:
+      radial-gradient(125% 180% at var(--glass-x,50%) var(--glass-y,50%),rgba(255,255,255,.095),transparent 54%),
+      linear-gradient(120deg,rgba(255,255,255,.065),rgba(255,255,255,.009) 40%,rgba(255,255,255,.035)),
+      rgba(18,18,20,.075)!important;
+    -webkit-backdrop-filter:blur(32px) saturate(235%) contrast(1.055);
+    backdrop-filter:blur(32px) saturate(235%) contrast(1.055);
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .composer #micBtn.recording{animation:none!important}
+}
+
 </style>
 
 <style id="ennie-touch-styles">
