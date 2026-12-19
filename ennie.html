@@ -1136,15 +1136,17 @@ input, textarea, [contenteditable="true"], [role="textbox"] {
   transition:opacity .45s ease,filter .45s ease;
 }
 .composer::after{display:none}
+/* При фокусе сохраняем тот же спокойный свет, что и в состоянии покоя:
+   без дополнительной светлой кромки, усиления блика и увеличения капсулы. */
 .composer:focus-within{
-  transform:translate3d(0,-2px,0) scale(1.008)!important;
+  transform:none!important;
   box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.31),
-    inset 0 -1px 0 rgba(255,255,255,.06),
-    0 19px 48px rgba(0,0,0,.27),
-    0 0 28px rgba(205,215,255,.055)!important;
+    inset 0 1px 0 rgba(255,255,255,.25),
+    inset 0 -1px 0 rgba(255,255,255,.045),
+    0 15px 42px rgba(0,0,0,.24),
+    0 3px 10px rgba(0,0,0,.10)!important;
 }
-.composer:focus-within::before{opacity:1;filter:brightness(1.12)}
+.composer:focus-within::before{opacity:.72;filter:none}
 .composer textarea#messageInput{
   color:rgba(255,255,255,.96);
   caret-color:#fff;
@@ -1156,7 +1158,7 @@ input, textarea, [contenteditable="true"], [role="textbox"] {
   letter-spacing:.005em;
 }
 .composer textarea#messageInput::placeholder{color:rgba(255,255,255,.43);transition:color .25s ease}
-.composer:focus-within textarea#messageInput::placeholder{color:rgba(255,255,255,.32)}
+.composer:focus-within textarea#messageInput::placeholder{color:rgba(255,255,255,.43)}
 .composer .composer-btn,
 .composer .send-btn,
 .composer #attachBtn,
@@ -2462,9 +2464,11 @@ $("#newChatBtn").addEventListener("click", startNewChat);
 ========================================== */
 
 messageInput.addEventListener("input", () => {
-  messageInput.style.height = "auto";
-  messageInput.style.height =
-    Math.min(messageInput.scrollHeight, 150) + "px";
+  // Сначала возвращаем textarea к базовой высоте, чтобы после удаления
+  // длинного текста она могла действительно уменьшиться.
+  messageInput.style.height = "40px";
+  const nextHeight = Math.max(40, Math.min(messageInput.scrollHeight, 150));
+  messageInput.style.height = nextHeight + "px";
 });
 
 messageInput.addEventListener("keydown", (event) => {
