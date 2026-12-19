@@ -7990,7 +7990,30 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
 .composer-btn{background:linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.018));border-color:rgba(255,255,255,.12)}
 .send-btn{background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(220,220,220,.82))}
 @media(max-width:700px){.composer{-webkit-backdrop-filter:blur(11px) saturate(150%);backdrop-filter:blur(11px) saturate(150%)}}
+/* Keyboard-open glass response: soft elastic settle + moving optical reflection */
+.composer{transition:border-color .32s ease,box-shadow .38s cubic-bezier(.2,.8,.2,1),transform .38s cubic-bezier(.2,.8,.2,1)}
+.composer::before{transform:translateX(-12%);opacity:.52;transition:opacity .35s ease,transform .75s cubic-bezier(.16,1,.3,1)}
+.composer::after{opacity:.72;transition:opacity .4s ease}
+.composer:focus-within::before{opacity:.9;transform:translateX(0);animation:ennieGlassFlow 3.8s ease-in-out infinite alternate}
+.composer:focus-within::after{opacity:1}
+body.ennie-keyboard-open .composer{transform:translateY(-2px);border-color:rgba(255,255,255,.32);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 24px rgba(255,255,255,.035),0 10px 28px rgba(0,0,0,.13)}
+body.ennie-keyboard-open .composer::before{animation:ennieGlassFlow 2.8s cubic-bezier(.45,0,.55,1) infinite alternate}
+@keyframes ennieGlassFlow{0%{background-position:0% 50%;filter:brightness(.88);transform:translateX(-2%) scale(1)}50%{filter:brightness(1.2)}100%{background-position:100% 50%;filter:brightness(.96);transform:translateX(2%) scale(1.015)}}
+@media(prefers-reduced-motion:reduce){.composer,.composer::before,.composer::after{animation:none!important;transition:none!important}}
 </style>
-<script>(()=>{const b=document.querySelector('.composer');if(!b||matchMedia('(prefers-reduced-motion: reduce)').matches)return;let raf=0,x=50,y=50;const move=e=>{const r=b.getBoundingClientRect();x=Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100));y=Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100));if(!raf)raf=requestAnimationFrame(()=>{b.style.setProperty('--glass-x',x+'%');b.style.setProperty('--glass-y',y+'%');raf=0})};b.addEventListener('pointermove',move,{passive:true});b.addEventListener('pointerleave',()=>{b.style.setProperty('--glass-x','50%');b.style.setProperty('--glass-y','50%')},{passive:true})})();</script>
+<script>
+(()=>{const b=document.querySelector('.composer');if(!b)return;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let raf=0,x=50,y=50;
+if(!reduced){const move=e=>{const r=b.getBoundingClientRect();x=Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100));y=Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100));if(!raf)raf=requestAnimationFrame(()=>{b.style.setProperty('--glass-x',x+'%');b.style.setProperty('--glass-y',y+'%');raf=0})};b.addEventListener('pointermove',move,{passive:true});b.addEventListener('pointerleave',()=>{b.style.setProperty('--glass-x','50%');b.style.setProperty('--glass-y','50%')},{passive:true})}
+const vv=window.visualViewport;let baseline=window.innerHeight;
+const sync=()=>{const h=vv?vv.height:window.innerHeight;const keyboard=baseline-h>110;b.classList.toggle('keyboard-open',keyboard);document.body.classList.toggle('ennie-keyboard-open',keyboard)};
+if(vv){vv.addEventListener('resize',sync,{passive:true});vv.addEventListener('scroll',sync,{passive:true})}
+window.addEventListener('resize',()=>{baseline=Math.max(baseline,window.innerHeight);sync()},{passive:true});
+b.querySelector('textarea,input')?.addEventListener('focus',()=>{setTimeout(sync,80);setTimeout(sync,260)},{passive:true});
+b.querySelector('textarea,input')?.addEventListener('blur',()=>{document.body.classList.remove('ennie-keyboard-open');b.classList.remove('keyboard-open')},{passive:true});
+sync();
+})();
+</script>
 </body>
 </html>
