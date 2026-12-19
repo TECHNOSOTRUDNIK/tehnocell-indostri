@@ -8256,6 +8256,44 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
   .composer #micBtn,.composer #sendBtn{transition:none!important}
 }
 
+
+/* Keep the microphone visible: it slides left as the send button enters. */
+.composer #micBtn{
+  width:41px!important;
+  height:41px!important;
+  flex:0 0 41px!important;
+  margin-left:0!important;
+  padding:0!important;
+  border-width:1px!important;
+  opacity:1!important;
+  transform:translateX(0) scale(1)!important;
+  pointer-events:auto!important;
+}
+.composer:not(.has-text) #sendBtn{
+  width:0!important;
+  height:41px!important;
+  flex:0 0 0!important;
+  margin-left:-9px!important;
+  padding-left:0!important;
+  padding-right:0!important;
+  border-width:0!important;
+  opacity:0!important;
+  transform:translateX(7px) scale(.72)!important;
+  pointer-events:none!important;
+}
+.composer.has-text #sendBtn{
+  width:41px!important;
+  height:41px!important;
+  flex:0 0 41px!important;
+  margin-left:0!important;
+  padding:0!important;
+  border-width:1px!important;
+  opacity:1!important;
+  transform:translateX(0) scale(1)!important;
+  pointer-events:auto!important;
+}
+.composer.has-text #sendBtn:active{transform:scale(.91)!important}
+
 </style>
 
 
