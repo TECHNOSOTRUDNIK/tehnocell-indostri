@@ -1109,86 +1109,6 @@ input, textarea, [contenteditable="true"], [role="textbox"] {
 #confirmModal .confirm-buttons .primary-btn.danger-btn{background:#e5e5e5;color:#111}
 
 
-/* ENNIE LIQUID GLASS — isolated input-bar performance test */
-.composer {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border: 1px solid rgba(255,255,255,.22);
-  border-radius: 20px;
-  background:
-    linear-gradient(128deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.045) 42%,rgba(255,255,255,.085) 100%),
-    rgba(17,17,17,.78);
-  -webkit-backdrop-filter: blur(12px) saturate(135%);
-  backdrop-filter: blur(12px) saturate(135%);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.19),
-    inset 0 -1px 0 rgba(255,255,255,.035),
-    0 8px 26px rgba(0,0,0,.2);
-  transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
-}
-.composer::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  border-radius: inherit;
-  background: linear-gradient(112deg,rgba(255,255,255,.11),transparent 34%,transparent 72%,rgba(255,255,255,.055));
-}
-.composer:focus-within {
-  border-color: rgba(255,255,255,.38);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.22),
-    0 8px 28px rgba(0,0,0,.24),
-    0 0 0 1px rgba(255,255,255,.045);
-}
-.composer textarea {
-  position: relative;
-  z-index: 1;
-}
-.composer-btn,
-.send-btn {
-  position: relative;
-  z-index: 2;
-  transition: transform .16s ease, background-color .16s ease, border-color .16s ease;
-}
-.composer-btn {
-  border: 1px solid rgba(255,255,255,.09);
-  background: rgba(255,255,255,.045);
-  border-radius: 13px;
-}
-.composer-btn:active,
-.send-btn:active {
-  transform: scale(.94);
-}
-.send-btn {
-  border: 1px solid rgba(255,255,255,.8);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 2px 8px rgba(0,0,0,.16);
-}
-#micBtn.recording {
-  background: rgba(255,255,255,.16);
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .composer {
-    background: linear-gradient(135deg,rgba(39,39,39,.98),rgba(17,17,17,.98));
-  }
-}
-@media (max-width:700px) {
-  .composer {
-    -webkit-backdrop-filter: blur(9px) saturate(125%);
-    backdrop-filter: blur(9px) saturate(125%);
-    border-radius: 19px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .composer,
-  .composer-btn,
-  .send-btn {
-    transition: none;
-  }
-}
-
 </style>
 
 <style id="ennie-touch-styles">
@@ -7979,6 +7899,87 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
 @keyframes ennieCodeCursor{0%,48%{opacity:1}49%,100%{opacity:0}}
 @media(max-width:520px){.ennie-live-step{font-size:10px}.ennie-live-result-list{grid-template-columns:1fr}.ennie-live-result{padding:10px}}
 @media(prefers-reduced-motion:reduce){.typing-indicator.ennie-live-code .typing-keys,.typing-indicator.ennie-live-code .typing-keys:before,.typing-indicator.ennie-live-code .typing-keys:after,.ennie-live-step.active .ennie-live-step-mark{animation:none!important}}
+/* ENNIE LIQUID GLASS — isolated input-bar performance test */
+.composer {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 20px;
+  background:
+    linear-gradient(128deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.045) 42%,rgba(255,255,255,.085) 100%),
+    rgba(17,17,17,.78);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
+  backdrop-filter: blur(12px) saturate(135%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.19),
+    inset 0 -1px 0 rgba(255,255,255,.035),
+    0 8px 26px rgba(0,0,0,.2);
+  transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
+}
+.composer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(112deg,rgba(255,255,255,.11),transparent 34%,transparent 72%,rgba(255,255,255,.055));
+}
+.composer:focus-within {
+  border-color: rgba(255,255,255,.38);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.22),
+    0 8px 28px rgba(0,0,0,.24),
+    0 0 0 1px rgba(255,255,255,.045);
+}
+.composer textarea {
+  position: relative;
+  z-index: 1;
+}
+.composer-btn,
+.send-btn {
+  position: relative;
+  z-index: 2;
+  transition: transform .16s ease, background-color .16s ease, border-color .16s ease;
+}
+.composer-btn {
+  border: 1px solid rgba(255,255,255,.09);
+  background: rgba(255,255,255,.045);
+  border-radius: 13px;
+}
+.composer-btn:active,
+.send-btn:active {
+  transform: scale(.94);
+}
+.send-btn {
+  border: 1px solid rgba(255,255,255,.8);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 2px 8px rgba(0,0,0,.16);
+}
+#micBtn.recording {
+  background: rgba(255,255,255,.16);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .composer {
+    background: linear-gradient(135deg,rgba(39,39,39,.98),rgba(17,17,17,.98));
+  }
+}
+@media (max-width:700px) {
+  .composer {
+    -webkit-backdrop-filter: blur(9px) saturate(125%);
+    backdrop-filter: blur(9px) saturate(125%);
+    border-radius: 19px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .composer,
+  .composer-btn,
+  .send-btn {
+    transition: none;
+  }
+}
+
+
 </style>
 </body>
 </html>
