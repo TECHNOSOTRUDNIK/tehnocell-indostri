@@ -2464,10 +2464,18 @@ $("#newChatBtn").addEventListener("click", startNewChat);
 ========================================== */
 
 messageInput.addEventListener("input", () => {
-  // Сначала возвращаем textarea к базовой высоте, чтобы после удаления
-  // длинного текста она могла действительно уменьшиться.
-  messageInput.style.height = "40px";
-  const nextHeight = Math.max(40, Math.min(messageInput.scrollHeight, 150));
+  // Базовая высота равна одной строке текста вместе с вертикальными отступами.
+  // Это не даёт полю слегка увеличиваться даже после удаления пары символов.
+  const styles = getComputedStyle(messageInput);
+  const lineHeight = parseFloat(styles.lineHeight) || 22.5;
+  const paddingTop = parseFloat(styles.paddingTop) || 0;
+  const paddingBottom = parseFloat(styles.paddingBottom) || 0;
+  const baseHeight = Math.ceil(lineHeight + paddingTop + paddingBottom);
+
+  // Сбрасываем текущую высоту перед измерением: scrollHeight пересчитывается
+  // по фактическому содержимому, поэтому поле уменьшается и после очистки.
+  messageInput.style.height = baseHeight + "px";
+  const nextHeight = Math.max(baseHeight, Math.min(messageInput.scrollHeight, 150));
   messageInput.style.height = nextHeight + "px";
 });
 
@@ -8430,6 +8438,27 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
 }
 .composer.has-text #sendBtn:active{transform:scale(.91)!important}
 
+
+
+/* ENNIE — final composer consistency override
+   Keep the capsule visually identical on focus and prevent a one-line height jump. */
+.composer:focus-within{
+  transform:none!important;
+  border-color:rgba(255,255,255,.075)!important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.34),
+    inset 1px 0 0 rgba(255,255,255,.10),
+    inset -1px 0 0 rgba(255,255,255,.055),
+    inset 0 -1px 0 rgba(255,255,255,.09),
+    0 12px 34px rgba(0,0,0,.17),
+    0 1px 2px rgba(255,255,255,.035)!important;
+}
+.composer:focus-within::before{animation:none!important;opacity:.86!important}
+#messageInput{
+  box-sizing:border-box!important;
+  min-height:43px!important;
+  max-height:150px!important;
+}
 </style>
 
 
