@@ -115,7 +115,11 @@ const menu=document.getElementById('menu'),hasSave=()=>!!(localStorage.getItem('
 function showMenu(){menu.classList.remove('hidden');speed=0;document.querySelectorAll('[data-speed]').forEach(x=>x.classList.toggle('active',x.dataset.speed==='0'));document.getElementById('menuContinue').disabled=!hasSave();document.getElementById('menuContinue').style.opacity=hasSave()?'1':'.42'}
 function hideMenu(){menu.classList.add('hidden');speed=1;document.querySelectorAll('[data-speed]').forEach(x=>x.classList.toggle('active',x.dataset.speed==='1'))}
 document.getElementById('menuToggle').onclick=()=>menu.classList.contains('hidden')?showMenu():hideMenu();
-document.getElementById('menuClose').onclick=hideMenu;\ndocument.getElementById('menuGod').onclick=()=>{hideMenu();document.getElementById('drawer').classList.add('open')};\ndocument.getElementById('menuPause').onclick=()=>{speed=speed?0:1;document.querySelectorAll('[data-speed]').forEach(x=>x.classList.toggle('active',+x.dataset.speed===speed));toast(speed?'Симуляция продолжена':'Симуляция на паузе')};\ndocument.getElementById('menuZoomIn').onclick=()=>zoomAt(W/2,H/2,cam.z*1.25);\ndocument.getElementById('menuZoomOut').onclick=()=>zoomAt(W/2,H/2,cam.z/1.25);
+document.getElementById('menuClose').onclick=hideMenu;
+document.getElementById('menuGod').onclick=()=>{hideMenu();document.getElementById('drawer').classList.add('open')};
+document.getElementById('menuPause').onclick=()=>{speed=speed?0:1;document.querySelectorAll('[data-speed]').forEach(x=>x.classList.toggle('active',+x.dataset.speed===speed));toast(speed?'Симуляция продолжена':'Симуляция на паузе')};
+document.getElementById('menuZoomIn').onclick=()=>zoomAt(W/2,H/2,cam.z*1.25);
+document.getElementById('menuZoomOut').onclick=()=>zoomAt(W/2,H/2,cam.z/1.25);
 document.getElementById('menuSave').onclick=()=>{save();toast('Сохранение готово')};
 document.getElementById('menuContinue').onclick=()=>{if(!hasSave()){toast('Сохранение пока не найдено');return}load();hideMenu()};
 document.getElementById('menuNew').onclick=()=>{if(confirm('Начать новый мир? Существующее сохранение останется доступно через «Загрузить».')){generate();fly(MW/2,MH/2);hideMenu();toast('Новый мир готов')}};
