@@ -8070,74 +8070,151 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
 }
 
 
-/* ENNIE — LIQUID GLASS FINAL SURFACE: static optics, no moving glow */
+/* ENNIE — FLOATING LIQUID GLASS CAPSULE */
+.composer-area{
+  width:100%;
+  max-width:860px;
+  padding:13px 18px 18px;
+}
 .composer{
-  background:rgba(20,20,20,.12)!important;
-  border:1px solid rgba(255,255,255,.17)!important;
-  -webkit-backdrop-filter:blur(18px) saturate(190%) contrast(1.04);
-  backdrop-filter:blur(18px) saturate(190%) contrast(1.04);
+  --glass-x:50%;
+  --glass-y:50%;
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  min-height:62px;
+  padding:9px 10px;
+  gap:9px;
+  border-radius:999px;
+  border:1px solid rgba(255,255,255,.19)!important;
+  background:rgba(18,18,20,.13)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(220%) contrast(1.08);
+  backdrop-filter:blur(24px) saturate(220%) contrast(1.08);
   box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.30),
-    inset 0 0 0 1px rgba(255,255,255,.035),
-    inset 0 -1px 0 rgba(255,255,255,.07),
-    0 10px 32px rgba(0,0,0,.16)!important;
-  transform:none!important;
-  transition:border-color .22s ease,box-shadow .22s ease!important;
+    inset 0 1px 0 rgba(255,255,255,.32),
+    inset 0 -1px 0 rgba(255,255,255,.075),
+    inset 1px 0 0 rgba(255,255,255,.10),
+    inset -1px 0 0 rgba(255,255,255,.06),
+    0 12px 34px rgba(0,0,0,.24),
+    0 2px 8px rgba(0,0,0,.12)!important;
+  transform:translate3d(0,0,0);
+  transition:
+    transform .48s cubic-bezier(.2,.9,.25,1.25),
+    border-color .35s ease,
+    box-shadow .4s ease,
+    background .35s ease!important;
 }
 .composer::before{
   content:"";
+  position:absolute;
+  inset:1px;
+  z-index:0;
+  border-radius:inherit;
+  pointer-events:none;
+  opacity:.88;
   background:
-    linear-gradient(118deg,rgba(255,255,255,.12) 0%,rgba(255,255,255,.025) 19%,transparent 38% 66%,rgba(255,255,255,.045) 100%),
-    radial-gradient(100% 160% at 4% 0%,rgba(255,255,255,.12),transparent 58%),
-    radial-gradient(80% 130% at 100% 100%,rgba(220,230,255,.065),transparent 62%),
-    linear-gradient(180deg,rgba(255,255,255,.035),transparent 38% 76%,rgba(255,255,255,.025));
-  background-size:100% 100%;
-  background-position:center;
-  opacity:.9;
+    radial-gradient(150px 75px at var(--glass-x) var(--glass-y),rgba(255,255,255,.14),transparent 72%),
+    linear-gradient(115deg,rgba(255,255,255,.13),transparent 22% 70%,rgba(255,255,255,.065)),
+    linear-gradient(180deg,rgba(255,255,255,.075),transparent 38% 76%,rgba(255,255,255,.025));
   mix-blend-mode:screen;
-  animation:none!important;
-  filter:none!important;
+  transition:opacity .35s ease;
 }
 .composer::after{
-  border:1px solid rgba(255,255,255,.065);
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:1;
+  border-radius:inherit;
+  pointer-events:none;
+  border:1px solid transparent;
   background:
-    linear-gradient(180deg,rgba(255,255,255,.075),transparent 15% 82%,rgba(255,255,255,.025)),
-    linear-gradient(90deg,rgba(255,255,255,.025),transparent 18% 82%,rgba(255,255,255,.025));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.09);
+    linear-gradient(135deg,rgba(255,255,255,.26),rgba(255,255,255,.025) 28%,transparent 62%,rgba(255,255,255,.12)) border-box;
+  -webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask-composite:exclude;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10);
 }
+.composer textarea,.composer>button,.composer>input{position:relative;z-index:2}
 .composer:focus-within{
-  border-color:rgba(255,255,255,.24)!important;
+  transform:translate3d(0,-3px,0) scale(1.006)!important;
+  border-color:rgba(190,205,255,.36)!important;
   box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.34),
-    inset 0 0 0 1px rgba(255,255,255,.04),
-    0 12px 34px rgba(0,0,0,.18)!important;
-  transform:none!important;
+    inset 0 1px 0 rgba(255,255,255,.4),
+    inset 0 -1px 0 rgba(255,255,255,.10),
+    0 16px 42px rgba(0,0,0,.27),
+    0 0 22px rgba(180,195,255,.075)!important;
 }
-.composer:focus-within::before{
-  opacity:.9;
-  animation:none!important;
-  background-position:center!important;
-}
-.composer .composer-btn,.composer .send-btn,.composer #sendBtn,.composer #attachBtn,.composer #micBtn{
-  -webkit-backdrop-filter:none!important;
-  backdrop-filter:none!important;
-}
+.composer:focus-within::before{opacity:1}
+#messageInput{padding:10px 7px;min-height:40px}
 .composer #sendBtn{
-  background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.035))!important;
-  border:1px solid rgba(255,255,255,.15)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.20)!important;
+  width:41px;height:41px;flex:0 0 41px;
+  border-radius:50%!important;
+  opacity:0;transform:scale(.72) translateX(5px);
+  pointer-events:none;
+  background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(205,215,255,.72))!important;
+  color:#111!important;
+  border:1px solid rgba(255,255,255,.68)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 2px 13px rgba(190,205,255,.18)!important;
+  transition:opacity .28s ease,transform .42s cubic-bezier(.2,.9,.25,1.35),box-shadow .3s ease!important;
 }
-.composer #sendBtn:hover{
-  background:linear-gradient(145deg,rgba(255,255,255,.19),rgba(255,255,255,.055))!important;
+.composer.has-text #sendBtn{
+  opacity:1;transform:scale(1) translateX(0);pointer-events:auto;
+}
+.composer.has-text #sendBtn:disabled{opacity:.42}
+.composer #sendBtn:active{transform:scale(.92)}
+.composer .composer-btn,.composer .send-btn,.composer #attachBtn,.composer #micBtn{
+  border-radius:50%;
+  background:rgba(255,255,255,.025)!important;
+  border-color:rgba(255,255,255,.045)!important;
+  transition:background .25s ease,border-color .25s ease,transform .3s cubic-bezier(.2,.8,.2,1)!important;
+}
+.composer:focus-within .composer-btn,.composer:focus-within #attachBtn,.composer:focus-within #micBtn{
+  border-color:rgba(190,205,255,.16)!important;
 }
 @media(max-width:700px){
+  .composer-area{padding:10px 11px max(14px,env(safe-area-inset-bottom));}
   .composer{
-    -webkit-backdrop-filter:blur(16px) saturate(185%) contrast(1.025);
-    backdrop-filter:blur(16px) saturate(185%) contrast(1.025);
+    min-height:60px;
+    -webkit-backdrop-filter:blur(26px) saturate(220%) contrast(1.08);
+    backdrop-filter:blur(26px) saturate(220%) contrast(1.08);
   }
+}
+@media(prefers-reduced-motion:reduce){
+  .composer,.composer::before,.composer::after,.composer *{transition:none!important;animation:none!important}
+  .composer:focus-within{transform:none!important}
 }
 
 </style>
 
+
+<script>
+/* ENNIE Liquid Glass interaction: live specular response + send reveal */
+(()=>{
+  const capsule=document.querySelector(".composer");
+  const input=document.getElementById("messageInput");
+  const send=document.getElementById("sendBtn");
+  if(!capsule||!input||!send)return;
+  const sync=()=>{
+    const active=input.value.trim().length>0;
+    capsule.classList.toggle("has-text",active);
+    send.setAttribute("aria-hidden",active?"false":"true");
+  };
+  input.addEventListener("input",sync);
+  sync();
+  const move=(x,y)=>{
+    const r=capsule.getBoundingClientRect();
+    capsule.style.setProperty("--glass-x",Math.max(0,Math.min(100,(x-r.left)/r.width*100))+"%");
+    capsule.style.setProperty("--glass-y",Math.max(0,Math.min(100,(y-r.top)/r.height*100))+"%");
+  };
+  capsule.addEventListener("pointermove",e=>move(e.clientX,e.clientY),{passive:true});
+  capsule.addEventListener("pointerleave",()=>{
+    capsule.style.setProperty("--glass-x","50%");
+    capsule.style.setProperty("--glass-y","50%");
+  },{passive:true});
+  capsule.addEventListener("touchstart",e=>{
+    const t=e.touches&&e.touches[0];if(t)move(t.clientX,t.clientY);
+  },{passive:true});
+})();
+</script>
 </body>
 </html>
