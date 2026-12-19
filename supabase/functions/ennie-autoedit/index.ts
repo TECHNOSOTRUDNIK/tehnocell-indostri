@@ -5,10 +5,8 @@ const ANON = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISH
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("ENNIE_SERVICE_ROLE_KEY") || "";
 const BUCKET = "ennie-attachments";
 const MODELS = [
-  "google/gemma-4-26b-a4b-it:free",
-  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-  "nvidia/nemotron-3.5-super-vl:free",
-  "google/gemma-4-31b-it:free",
+  // ENNIE AutoEdit uses the same paid NVIDIA vision model; never switch to free models.
+  "nvidia/nemotron-3.5-super-vl",
 ];
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -82,7 +80,7 @@ Deno.serve(async (req: Request) => {
 
     const key = Deno.env.get("OPENROUTER_API_KEY");
     if (!key) return reply({ success: false, error: "OPENROUTER_KEY_MISSING" }, 503);
-    const prompt = String(body.caption || "").slice(0, 12000);
+    const prompt = String(body.caption || "").slice(0, 7000);
     if (prompt.length < 40) return reply({ success: false, error: "PROMPT_REQUIRED" }, 400);
 
     let lastStatus = 502;
@@ -99,7 +97,8 @@ Deno.serve(async (req: Request) => {
         body: JSON.stringify({
           model,
           temperature: 0.2,
-          max_tokens: 3400,
+          max_tokens: 1800,
+          provider: { allow_fallbacks: false, sort: "throughput" },
           messages: [
             {
               role: "system",
@@ -124,26 +123,28 @@ Deno.serve(async (req: Request) => {
       }
       lastStatus = response.status;
       console.error("ENNIE AUTOEDIT PROVIDER:", model, response.status, JSON.stringify(data).slice(0, 500));
-      const limitSource = data?.error?.metadata?.limit_source;
-      if (response.status === 429 && limitSource === "openrouter_free_tier_daily") {
-        const resetMs = Number(data?.error?.metadata?.headers?.["X-RateLimit-Reset"] || 0);
-        const resetText = resetMs
-          ? new Intl.DateTimeFormat("ru-RU", { timeZone: "Europe/Moscow", dateStyle: "short", timeStyle: "short" }).format(new Date(resetMs))
-          : "после суточного сброса";
+      if (response.status === 402) {
         return reply({
           success: false,
-          error: "AUTOEDIT_DAILY_LIMIT",
-          message: "Дневной лимит бесплатных запросов AI исчерпан. Он обновится " + resetText + " по московскому времени.",
+          error: "AUTOEDIT_BUDGET_LIMIT",
+          message: "Для AutoEdit сейчас недостаточно доступного бюджета платной модели NVIDIA. Бесплатная модель не будет подключаться.",
+          provider_status: 402,
+        }, 503);
+      }
+      if (response.status === 429) {
+        return reply({
+          success: false,
+          error: "AUTOEDIT_RATE_LIMITED",
+          message: "Платная модель NVIDIA временно ограничила частоту запросов. Попробуй немного позже.",
           provider_status: 429,
-          retry_at: resetMs ? new Date(resetMs).toISOString() : null,
-        }, 200);
+        }, 503);
       }
       if (![408, 429, 500, 502, 503, 504].includes(response.status)) break;
     }
     return reply({
       success: false,
       error: lastStatus === 429 ? "AUTOEDIT_RATE_LIMITED" : "AUTOEDIT_PROVIDER_ERROR",
-      message: "Сейчас бесплатные модели ENNIE AutoEdit перегружены. Попробуй немного позже.",
+      message: "Платная модель NVIDIA для AutoEdit временно недоступна. Попробуй немного позже.",
       provider_status: lastStatus,
     }, 503);
   } catch (error) {
