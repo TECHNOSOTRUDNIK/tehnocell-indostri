@@ -78,7 +78,7 @@ Deno.serve(async (req: Request) => {
       try {
         response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
           method: "POST",
-          signal: AbortSignal.timeout(12000),
+          signal: AbortSignal.timeout(45000),
           headers: {
             Authorization: "Bearer " + key,
             "Content-Type": "application/json",
@@ -89,7 +89,7 @@ Deno.serve(async (req: Request) => {
             model,
             temperature: 0.2,
             max_tokens: 1200,
-            provider: { allow_fallbacks: true, sort: "throughput" },
+            provider: { allow_fallbacks: false, sort: "throughput" },
             messages: [
               { role: "system", content: "Ты — модуль визуального анализа ENNIE. Твоя задача — точно описать изображение для другой AI-помощницы. Пиши по-русски. Отмечай конкретные объекты, людей без попытки установить личность, действия, окружение, цвета, расположение и читаемый текст. Если это скриншот интерфейса — объясни элементы и видимые ошибки. Если это документ — перепиши доступный текст и структуру. Не додумывай невидимые детали; явно укажи неопределённость. Не обращайся к пользователю и не имитируй характер ENNIE — верни только фактический визуальный разбор." },
               { role: "user", content: [
