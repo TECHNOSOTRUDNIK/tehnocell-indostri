@@ -965,6 +965,37 @@ footer{padding:39px 0}
  .contact-box{padding:38px 25px}
 }
 
+
+/* ENNIE+ owner welcome */
+#tcEnniePlusWelcome{position:fixed;inset:0;z-index:2147482000;display:none;place-items:center;padding:18px;background:rgba(0,0,0,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);opacity:0;transition:opacity .35s ease}
+#tcEnniePlusWelcome.is-open{display:grid;opacity:1}
+#tcEnniePlusWelcome *{box-sizing:border-box}
+.tc-plus-card{position:relative;width:min(920px,100%);min-height:510px;display:grid;grid-template-columns:1.04fr .96fr;overflow:hidden;border:1px solid rgba(255,255,255,.2);border-radius:27px;background:linear-gradient(135deg,#191919 0%,#090909 68%);color:#fff;box-shadow:0 35px 120px #000b;transform:translateY(15px) scale(.985);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+#tcEnniePlusWelcome.is-open .tc-plus-card{transform:translateY(0) scale(1)}
+.tc-plus-copy{position:relative;z-index:2;padding:clamp(28px,5vw,55px);display:flex;flex-direction:column;justify-content:center}
+.tc-plus-brand{display:flex;align-items:center;gap:9px;color:#999;font-size:9px;font-weight:800;letter-spacing:2px;margin-bottom:37px}
+.tc-plus-brand-mark{width:27px;height:27px;border:1px solid #777;border-radius:8px;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:900}
+.tc-plus-kicker{font-size:9px;letter-spacing:2.5px;color:#aaa;font-weight:800;margin-bottom:13px}
+.tc-plus-title{font-size:clamp(43px,7vw,72px);line-height:.95;letter-spacing:-4px;font-weight:850;margin:0 0 17px}
+.tc-plus-title span{color:#8f8f8f}
+.tc-plus-lead{font-size:17px;font-weight:650;line-height:1.35;margin-bottom:9px}
+.tc-plus-desc{max-width:390px;color:#999;font-size:12px;line-height:1.75;margin-bottom:25px}
+.tc-plus-features{display:grid;gap:10px;margin-bottom:27px}
+.tc-plus-feature{display:flex;align-items:center;gap:10px;color:#c7c7c7;font-size:11px}
+.tc-plus-feature i{width:20px;height:20px;border:1px solid #555;border-radius:7px;display:grid;place-items:center;font-style:normal;color:#fff;font-size:10px;flex:0 0 20px}
+.tc-plus-okay{width:100%;max-width:310px;min-height:49px;border:1px solid #fff;border-radius:12px;background:#f4f4f4;color:#101010;font-size:12px;font-weight:850;letter-spacing:.2px;box-shadow:0 8px 25px #fff1;transition:transform .2s,background .2s}
+.tc-plus-okay:active{transform:scale(.97)}
+.tc-plus-okay:hover{background:#ddd}
+.tc-plus-art{position:relative;min-height:510px;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 53% 43%,#555 0%,#252525 28%,#111 62%,#090909 100%)}
+.tc-plus-art:before,.tc-plus-art:after{content:"";position:absolute;width:390px;height:390px;border:1px solid #ffffff20;border-radius:50%;box-shadow:0 0 70px #ffffff0b,inset 0 0 60px #ffffff08}
+.tc-plus-art:after{width:310px;height:310px;border-style:dashed;opacity:.5;animation:tcPlusOrbit 36s linear infinite}
+.tc-plus-portrait{position:relative;z-index:1;width:min(100%,440px);height:auto;max-height:490px;filter:drop-shadow(0 20px 35px #0009)}
+.tc-plus-art-caption{position:absolute;z-index:2;bottom:25px;left:25px;right:25px;display:flex;justify-content:space-between;align-items:center;color:#aaa;font-size:8px;letter-spacing:1.7px}
+.tc-plus-live{display:flex;align-items:center;gap:7px}.tc-plus-live:before{content:"";width:6px;height:6px;border-radius:50%;background:#eee;box-shadow:0 0 12px #fff}
+@keyframes tcPlusOrbit{to{transform:rotate(360deg)}}
+@media(max-width:650px){#tcEnniePlusWelcome{padding:10px}.tc-plus-card{width:min(440px,100%);min-height:0;max-height:calc(100dvh - 20px);overflow-y:auto;grid-template-columns:1fr;border-radius:21px}.tc-plus-copy{padding:25px 23px 24px;order:2}.tc-plus-brand{margin-bottom:20px}.tc-plus-title{font-size:54px}.tc-plus-desc{margin-bottom:18px}.tc-plus-features{gap:8px;margin-bottom:19px}.tc-plus-okay{max-width:none}.tc-plus-art{order:1;min-height:220px;max-height:220px}.tc-plus-art:before{width:200px;height:200px}.tc-plus-art:after{width:160px;height:160px}.tc-plus-portrait{height:220px;width:220px}.tc-plus-art-caption{bottom:12px;left:15px;right:15px;font-size:7px}.tc-plus-brand{font-size:8px}}
+@media(prefers-reduced-motion:reduce){#tcEnniePlusWelcome,.tc-plus-card,.tc-plus-art:after{transition:none!important;animation:none!important}}
+
 </style>
 
 </head>
@@ -1587,6 +1618,101 @@ if ("caches" in window) {
   gate.classList.remove('is-open');
   document.body.classList.remove('tc-privacy-locked');
  });
+})();
+</script>
+
+
+<div id="tcEnniePlusWelcome" aria-hidden="true">
+  <section class="tc-plus-card" role="dialog" aria-modal="true" aria-labelledby="tcPlusTitle">
+    <div class="tc-plus-copy">
+      <div class="tc-plus-brand"><span class="tc-plus-brand-mark">T</span><span>TEHNOCELL · OFFICIAL PRESENTATION</span></div>
+      <div class="tc-plus-kicker">НОВЫЙ ФОРМАТ ВОЗМОЖНОСТЕЙ</div>
+      <h2 class="tc-plus-title" id="tcPlusTitle">ENNIE<span>+</span></h2>
+      <div class="tc-plus-lead">Теперь с вами — ещё ближе.</div>
+      <p class="tc-plus-desc">Знакомьтесь с новым уровнем взаимодействия с Энни — больше возможностей, персонального внимания и помощи в одном пространстве.</p>
+      <div class="tc-plus-features">
+        <div class="tc-plus-feature"><i>✦</i><span>Быстрые ответы и помощь</span></div>
+        <div class="tc-plus-feature"><i>◇</i><span>Умные подсказки и действия</span></div>
+        <div class="tc-plus-feature"><i>＋</i><span>Новые возможности ENNIE+</span></div>
+      </div>
+      <button class="tc-plus-okay" id="tcEnniePlusOkay" type="button">Отлично!</button>
+    </div>
+    <div class="tc-plus-art" aria-hidden="true">
+      <svg class="tc-plus-portrait" viewBox="0 0 440 500" role="img" aria-label="">
+        <defs>
+          <linearGradient id="tcHair" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f3edf0"/><stop offset=".48" stop-color="#bdb5c0"/><stop offset="1" stop-color="#77727d"/></linearGradient>
+          <linearGradient id="tcFace" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0e9"/><stop offset="1" stop-color="#c9b8b8"/></linearGradient>
+          <linearGradient id="tcClothes" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#343434"/><stop offset="1" stop-color="#090909"/></linearGradient>
+        </defs>
+        <ellipse cx="220" cy="480" rx="145" ry="17" fill="#000" opacity=".35"/>
+        <path d="M92 470 Q60 300 88 135 Q102 30 220 28 Q352 25 367 145 Q390 315 346 470 L290 450 L150 455Z" fill="url(#tcHair)" stroke="#eee" stroke-opacity=".25" stroke-width="2"/>
+        <path d="M145 190 Q125 100 220 82 Q318 91 302 205 L292 305 Q280 365 220 372 Q159 360 148 302Z" fill="url(#tcFace)"/>
+        <path d="M136 207 Q118 94 204 58 Q295 39 331 143 Q291 111 269 107 Q235 151 151 151Z" fill="url(#tcHair)"/>
+        <path d="M143 158 Q108 205 125 340 Q95 390 99 466 L65 472 Q43 300 73 145 Q94 37 210 18 Q106 33 143 158Z" fill="url(#tcHair)"/>
+        <path d="M300 148 Q349 193 329 330 Q366 382 354 468 L386 470 Q407 275 365 133 Q339 42 239 22 Q334 62 300 148Z" fill="url(#tcHair)"/>
+        <path d="M169 225 Q190 210 208 225" fill="none" stroke="#625c67" stroke-width="5" stroke-linecap="round"/>
+        <path d="M236 225 Q258 210 278 225" fill="none" stroke="#625c67" stroke-width="5" stroke-linecap="round"/>
+        <ellipse cx="190" cy="243" rx="10" ry="14" fill="#7e8ba8"/><ellipse cx="257" cy="243" rx="10" ry="14" fill="#7e8ba8"/>
+        <ellipse cx="190" cy="244" rx="4" ry="9" fill="#252532"/><ellipse cx="257" cy="244" rx="4" ry="9" fill="#252532"/>
+        <circle cx="193" cy="238" r="3" fill="#fff"/><circle cx="260" cy="238" r="3" fill="#fff"/>
+        <path d="M219 244 L211 278 Q220 284 230 278" fill="none" stroke="#b18f91" stroke-width="3" stroke-linecap="round"/>
+        <path d="M203 304 Q220 315 238 303" fill="none" stroke="#a56f7a" stroke-width="3" stroke-linecap="round"/>
+        <g fill="none" stroke="#27272c" stroke-width="5"><rect x="163" y="225" width="54" height="39" rx="12"/><rect x="231" y="225" width="54" height="39" rx="12"/><path d="M217 242 Q224 236 231 242"/></g>
+        <path d="M177 361 Q220 384 264 361 L278 418 L162 418Z" fill="url(#tcFace)"/>
+        <path d="M153 402 Q220 380 287 402 L345 500 L95 500Z" fill="url(#tcClothes)" stroke="#777" stroke-opacity=".35" stroke-width="2"/>
+        <path d="M190 392 Q220 407 250 392 L245 417 Q220 430 195 417Z" fill="#090909" stroke="#888" stroke-width="2"/>
+        <path d="M192 416 L248 416" stroke="#ddd" stroke-opacity=".65" stroke-width="2"/>
+        <path d="M150 140 Q118 236 148 320" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="7" stroke-linecap="round"/>
+        <path d="M300 130 Q331 237 300 337" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="6" stroke-linecap="round"/>
+      </svg>
+      <div class="tc-plus-art-caption"><span>ENNIE · DIGITAL COMPANION</span><span class="tc-plus-live">ONLINE</span></div>
+    </div>
+  </section>
+</div>
+
+
+<script id="tcEnniePlusOwnerWelcome">
+(function(){
+  const OWNER_ID = "1762dd53-22ee-4f97-a9e4-1914e7b7f2d4";
+  const SEEN_KEY = "tc_ennie_plus_owner_welcome_v1";
+  const gateKey = "tc_privacy_ack_v1";
+  const overlay = document.getElementById("tcEnniePlusWelcome");
+  const okay = document.getElementById("tcEnniePlusOkay");
+  if(!overlay || !okay) return;
+  let currentUser = null;
+  let shown = false;
+  function showIfAllowed(){
+    if(shown || !currentUser || currentUser.id !== OWNER_ID) return;
+    try{
+      if(localStorage.getItem(SEEN_KEY)==="yes" || localStorage.getItem(gateKey)!=="yes") return;
+    }catch(e){ return; }
+    shown = true;
+    overlay.style.display = "grid";
+    requestAnimationFrame(()=>overlay.classList.add("is-open"));
+    overlay.setAttribute("aria-hidden","false");
+    document.body.style.overflow = "hidden";
+    okay.focus({preventScroll:true});
+  }
+  function close(){
+    overlay.classList.remove("is-open");
+    overlay.setAttribute("aria-hidden","true");
+    try{localStorage.setItem(SEEN_KEY,"yes")}catch(e){}
+    document.body.style.overflow = "";
+    setTimeout(()=>{overlay.style.display="none"},360);
+  }
+  okay.addEventListener("click",close);
+  overlay.addEventListener("click",e=>{if(e.target===overlay)close()});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape" && overlay.classList.contains("is-open"))close()});
+  async function readSession(){
+    const {data,error}=await db.auth.getSession();
+    if(!error){currentUser=data.session?.user||null;showIfAllowed()}
+  }
+  document.addEventListener("tcPrivacyAccepted",()=>showIfAllowed());
+  const privacyButton=document.getElementById("tcPrivacyContinue");
+  if(privacyButton) privacyButton.addEventListener("click",()=>setTimeout(showIfAllowed,80));
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",readSession,{once:true});else readSession();
+  db.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;showIfAllowed()});
+  setTimeout(readSession,900);
 })();
 </script>
 
