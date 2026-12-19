@@ -7897,39 +7897,107 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
 @keyframes ennieCodeCursor{0%,48%{opacity:1}49%,100%{opacity:0}}
 @media(max-width:520px){.ennie-live-step{font-size:10px}.ennie-live-result-list{grid-template-columns:1fr}.ennie-live-result{padding:10px}}
 @media(prefers-reduced-motion:reduce){.typing-indicator.ennie-live-code .typing-keys,.typing-indicator.ennie-live-code .typing-keys:before,.typing-indicator.ennie-live-code .typing-keys:after,.ennie-live-step.active .ennie-live-step-mark{animation:none!important}}
-/* ENNIE LIQUID GLASS — clear, background-visible optical pass */
-.composer{--glass-x:50%;--glass-y:50%;border:1px solid rgba(255,255,255,.17);background:radial-gradient(150% 190% at var(--glass-x) var(--glass-y),rgba(255,255,255,.095),rgba(255,255,255,.025) 25%,transparent 64%),linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.008) 44%,rgba(255,255,255,.045)),rgba(18,18,18,.12);-webkit-backdrop-filter:blur(13px) saturate(155%);backdrop-filter:blur(13px) saturate(155%);box-shadow:inset 0 1px 0 rgba(255,255,255,.23),inset 1px 0 0 rgba(255,255,255,.055),inset -1px 0 0 rgba(255,255,255,.04),0 7px 22px rgba(0,0,0,.13)}
-.composer::before{z-index:0;inset:1px;background:radial-gradient(110% 100% at var(--glass-x) var(--glass-y),rgba(255,255,255,.105),rgba(255,255,255,.018) 32%,transparent 65%),linear-gradient(115deg,rgba(255,255,255,.075),transparent 32% 72%,rgba(255,255,255,.045));opacity:.72;mix-blend-mode:screen}
-.composer::after{content:'';position:absolute;inset:0;z-index:0;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.105),transparent 20% 80%,rgba(255,255,255,.025)),radial-gradient(80% 130% at 50% 0%,rgba(255,255,255,.055),transparent 68%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.045)}
-.composer textarea,.composer > *{position:relative;z-index:1}
-.composer:focus-within{border-color:rgba(255,255,255,.27);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 0 18px rgba(255,255,255,.025),0 8px 24px rgba(0,0,0,.16)}
-.composer-btn,.send-btn{-webkit-backdrop-filter:blur(10px) saturate(145%);backdrop-filter:blur(10px) saturate(145%);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 2px 7px rgba(0,0,0,.10)}
-.composer-btn{background:linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.018));border-color:rgba(255,255,255,.12)}
-.send-btn{background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(220,220,220,.82))}
-@media(max-width:700px){.composer{-webkit-backdrop-filter:blur(11px) saturate(150%);backdrop-filter:blur(11px) saturate(150%)}}
-/* ENNIE GLASS — visible liquid response on input focus */
-.composer{position:relative;transition:border-color .28s ease,box-shadow .32s ease,transform .32s cubic-bezier(.2,.8,.2,1)}
-.composer::before{background-size:230% 230%;background-position:0% 50%;opacity:.48;transition:opacity .25s ease}
-.composer::after{opacity:.68;transition:opacity .3s ease,background-position .5s ease}
-.composer:focus-within{transform:translateY(-3px);border-color:rgba(255,255,255,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 28px rgba(255,255,255,.055),0 12px 30px rgba(0,0,0,.15)}
-.composer:focus-within::before{opacity:1;background-size:260% 260%;animation:ennieLiquidSweep 2.2s cubic-bezier(.45,0,.55,1) infinite alternate}
-.composer:focus-within::after{opacity:1;background-position:50% 100%}
-@keyframes ennieLiquidSweep{0%{background-position:0% 20%;transform:scale(1) translateX(-1.5%);filter:brightness(.85)}50%{filter:brightness(1.3)}100%{background-position:100% 80%;transform:scale(1.035) translateX(1.5%);filter:brightness(1.05)}}
-@media(prefers-reduced-motion:reduce){.composer,.composer::before,.composer::after{animation:none!important;transition:none!important}}
-</style>
-<script>
-(()=>{const b=document.querySelector('.composer');if(!b)return;
-const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let raf=0,x=50,y=50;
-if(!reduced){const move=e=>{const r=b.getBoundingClientRect();x=Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100));y=Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100));if(!raf)raf=requestAnimationFrame(()=>{b.style.setProperty('--glass-x',x+'%');b.style.setProperty('--glass-y',y+'%');raf=0})};b.addEventListener('pointermove',move,{passive:true});b.addEventListener('pointerleave',()=>{b.style.setProperty('--glass-x','50%');b.style.setProperty('--glass-y','50%')},{passive:true})}
-const vv=window.visualViewport;let baseline=window.innerHeight;
-const sync=()=>{const h=vv?vv.height:window.innerHeight;const keyboard=baseline-h>110;b.classList.toggle('keyboard-open',keyboard);document.body.classList.toggle('ennie-keyboard-open',keyboard)};
-if(vv){vv.addEventListener('resize',sync,{passive:true});vv.addEventListener('scroll',sync,{passive:true})}
-window.addEventListener('resize',()=>{baseline=Math.max(baseline,window.innerHeight);sync()},{passive:true});
-b.querySelector('textarea,input')?.addEventListener('focus',()=>{setTimeout(sync,80);setTimeout(sync,260)},{passive:true});
-b.querySelector('textarea,input')?.addEventListener('blur',()=>{document.body.classList.remove('ennie-keyboard-open');b.classList.remove('keyboard-open')},{passive:true});
-sync();
-})();
-</script>
+/* ENNIE LIQUID GLASS — Apple Clear principles, web-safe implementation */
+.composer{
+  --glass-light:rgba(255,255,255,.16);
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.19);
+  border-radius:20px;
+  background:linear-gradient(135deg,rgba(255,255,255,.055),rgba(255,255,255,.012) 48%,rgba(255,255,255,.035));
+  -webkit-backdrop-filter:blur(12px) saturate(180%);
+  backdrop-filter:blur(12px) saturate(180%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 -1px 0 rgba(255,255,255,.055),0 8px 26px rgba(0,0,0,.12);
+  transition:border-color .35s ease,box-shadow .4s cubic-bezier(.2,.8,.2,1),transform .4s cubic-bezier(.2,.8,.2,1);
+}
+.composer::before{
+  content:"";
+  position:absolute;
+  inset:1px;
+  z-index:0;
+  border-radius:inherit;
+  pointer-events:none;
+  background:
+    radial-gradient(75% 180% at 8% 0%,rgba(255,255,255,.13),transparent 66%),
+    radial-gradient(65% 160% at 100% 100%,rgba(255,255,255,.075),transparent 68%),
+    linear-gradient(112deg,transparent 18%,rgba(255,255,255,.025) 37%,rgba(255,255,255,.13) 49%,rgba(255,255,255,.025) 61%,transparent 78%);
+  background-size:100% 100%,100% 100%,240% 240%;
+  background-position:center,center,0% 50%;
+  opacity:.72;
+  mix-blend-mode:screen;
+  transition:opacity .35s ease;
+}
+.composer::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:0;
+  border-radius:inherit;
+  pointer-events:none;
+  border:1px solid rgba(255,255,255,.055);
+  background:linear-gradient(180deg,rgba(255,255,255,.075),transparent 24% 78%,rgba(255,255,255,.018));
+}
+.composer textarea,.composer > *{position:relative;z-index:2}
+.composer:focus-within{
+  border-color:rgba(255,255,255,.3);
+  transform:translateY(-1px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 22px rgba(255,255,255,.035),0 10px 30px rgba(0,0,0,.14);
+}
+.composer:focus-within::before{
+  opacity:1;
+  animation:ennieLiquidLensing 3.1s cubic-bezier(.45,0,.55,1) infinite alternate;
+}
+@keyframes ennieLiquidLensing{
+  0%{background-position:center,center,0% 50%;filter:brightness(.92)}
+  50%{filter:brightness(1.16)}
+  100%{background-position:center,center,100% 50%;filter:brightness(1.02)}
+}
+/* Controls belong to the same glass surface — no separate opaque button tiles. */
+.composer .composer-btn,
+.composer .send-btn,
+.composer #sendBtn,
+.composer #attachBtn,
+.composer #micBtn{
+  background:transparent!important;
+  border:1px solid transparent;
+  color:rgba(255,255,255,.82);
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+  transition:background .22s ease,border-color .22s ease,color .22s ease,transform .22s ease;
+}
+.composer .composer-btn:hover,
+.composer .send-btn:hover,
+.composer #sendBtn:hover,
+.composer #attachBtn:hover,
+.composer #micBtn:hover{
+  background:rgba(255,255,255,.075)!important;
+  border-color:rgba(255,255,255,.10);
+  color:#fff;
+}
+.composer .composer-btn:active,
+.composer .send-btn:active,
+.composer #sendBtn:active,
+.composer #attachBtn:active,
+.composer #micBtn:active{transform:scale(.94)}
+.composer #sendBtn{
+  background:rgba(255,255,255,.10)!important;
+  border-color:rgba(255,255,255,.13);
+  color:#fff;
+}
+.composer #sendBtn:disabled{opacity:.42}
+.composer #micBtn.recording{
+  background:rgba(255,255,255,.16)!important;
+  border-color:rgba(255,255,255,.25);
+  color:#fff;
+}
+@media(max-width:700px){
+  .composer{-webkit-backdrop-filter:blur(10px) saturate(170%);backdrop-filter:blur(10px) saturate(170%)}
+}
+@media(prefers-reduced-motion:reduce){
+  .composer,.composer::before,.composer::after,.composer *{animation:none!important;transition:none!important}
+}</style>
+
 </body>
 </html>
