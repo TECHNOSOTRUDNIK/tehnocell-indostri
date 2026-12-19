@@ -307,7 +307,7 @@ function titanCycle(dt){
   }
  }
  // Реакция поселений: паника жителей и оборона стражи.
- const visibleTitans=titans.filter(t=>!t.shifter);
+ const visibleTitans=titans;
  if(visibleTitans.length&&clock-(titanSource?.lastCrowdReaction||0)>9){
   for(const p of people){if(p.dead||p.transformed||p.insideHouse||p.founderHost||(p.titanReactAt||0)>clock)continue;const danger=nearest(visibleTitans,p,105);if(!danger)continue;p.titanReactAt=clock+ri(12,24);
    if(p.armyId||p.job==='Стражник'){p.state='guard';p.tx=p.x+(p.x-danger.x)*.18;p.ty=p.y+(p.y-danger.y)*.18;bubble(p,rand(['Титан! Держать строй!','Защитить поселение!','Не подпускайте его к домам!']))}
@@ -318,8 +318,8 @@ function titanCycle(dt){
   if(t.shifter){
    const host=people.find(p=>p.id===t.hostId&&!p.dead);if(!host){titans.splice(titans.indexOf(t),1);continue}t.x=host.x;t.y=host.y;
    let target=people.find(p=>p.id===t.targetId&&!p.dead);
-   if(target){t.tx=target.x;t.ty=target.y;if(Math.hypot(target.x-t.x,target.y-t.y)<12&&clock-(t.lastStrike||0)>5){target.health=Math.max(0,target.health-24);t.lastStrike=clock;if(target.health<=0){target.dead=true;log(target.name+' погиб в схватке с титаном Прародителя.',target)}else bubble(host,'Держись подальше от моей семьи!')}}
-   else{let pure=nearest(titans.filter(q=>!q.shifter),t,70);if(pure){t.targetId=pure.id;t.tx=pure.x;t.ty=pure.y}else{t.targetId=null;t.tx=host.x+Math.sin(clock*.025)*8;t.ty=host.y+Math.cos(clock*.025)*8}}
+   if(target){let dx=target.x-host.x,dy=target.y-host.y,d=Math.max(1,Math.hypot(dx,dy));t.tx=target.x;t.ty=target.y;if(d>10){host.x+=dx/d*dt*.42;host.y+=dy/d*dt*.42;t.x=host.x;t.y=host.y}else if(clock-(t.lastStrike||0)>5){target.health=Math.max(0,target.health-24);t.lastStrike=clock;if(target.health<=0){target.dead=true;log(target.name+' погиб в схватке с титаном Прародителя.',target)}else bubble(host,'Держись подальше от моей семьи!')}}
+   else{let pure=nearest(titans.filter(q=>!q.shifter),t,70);if(pure){t.targetId=pure.id;t.tx=pure.x;t.ty=pure.y;let dx=pure.x-host.x,dy=pure.y-host.y,d=Math.max(1,Math.hypot(dx,dy));if(d>12){host.x+=dx/d*dt*.42;host.y+=dy/d*dt*.42;t.x=host.x;t.y=host.y}else if(clock-(t.lastStrike||0)>5){pure.health=Math.max(0,(pure.health||100)-30);t.lastStrike=clock;if(pure.health<=0){titans.splice(titans.indexOf(pure),1);log('Титан Прародителя одолел чистого титана.')}}}else{t.targetId=null;t.tx=host.x+Math.sin(clock*.025)*8;t.ty=host.y+Math.cos(clock*.025)*8}}
    continue
   }
   const prey=nearest(people.filter(p=>!p.dead&&!p.transformed),t,45);
