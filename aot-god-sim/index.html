@@ -78,6 +78,28 @@ function nearest(arr,p,max=999){let best=null,dist=max;for(let o of arr){let d=M
 function setGoal(p,x,y,state){p.tx=clamp(x,2,MW-3);p.ty=clamp(y,2,MH-3);p.state=state;p.wait=ri(1,4)}
 function findFood(p){let b=nearest(berries,p,180);if(b){setGoal(p,b.x,b.y,'berries');return}let prey=nearest(animals,p,130);if(prey){setGoal(p,prey.x,prey.y,'hunt');return}setGoal(p,...Object.values(landSpot()),'wander')}
 function startNation(p){if(p.nation||people.filter(q=>!q.dead&&Math.hypot(q.x-p.x,q.y-p.y)<32).length<5)return;let site=safeLandSpot(48,{x:p.x,y:p.y},65);if(nations.some(q=>Math.hypot(q.x-site.x,q.y-site.y)<q.radius+65))return;let n={name:rand(names.filter(v=>!nations.some(n=>n.name===v)))||('Новая держава '+(nations.length+1)),color:rand(['#e8bd69','#d87863','#70b8d7','#b18bd1','#dc8eb7','#84bb78','#d6d39a']),x:site.x,y:site.y,radius:36,people:0,flag:'⚑',flagImage:null,relations:{}};nations.push(n);let s={name:rand(['Первый Очаг','Тихая Гавань','Речной Предел','Зелёный Холм','Каменный Брод']),x:site.x,y:site.y,nation:n.name,huts:0,campfire:true,level:1,buildings:[]};s.roads=[];s.farms=0;s.barracks=0;s.stores=0;s.smithies=0;s.barns=0;s.level=1;s.crops=0;settlements.push(s);for(let q of people)if(!q.nation&&Math.hypot(q.x-site.x,q.y-site.y)<58){q.nation=n.name;q.home=s.name;q.status=q===p?'Правитель':'Рабочий';if(q!==p&&['Разведчик','Стражник','Охотник'].includes(q.job))q.status='Воин'}let candidates=people.filter(q=>q.nation===n.name&&['Разведчик','Стражник','Охотник'].includes(q.job)).slice(0,4);if(candidates.length>=2){let target=landSpot(),team={id:++serial,name:'Отряд '+(squads.length+1),nation:n.name,leader:candidates[0].id,members:candidates.map(q=>q.id),mode:'Разведка',target,wait:ri(80,150)};candidates[0].tx=target.x;candidates[0].ty=target.y;candidates[0].wait=team.wait;squads.push(team);for(let q of candidates)q.squad=team.name;log('Сформирован '+team.name+' под командованием '+candidates[0].name+'.',candidates[0])}p.tx=site.x;p.ty=site.y;p.state='wander';p.wait=ri(2,5);bubble(p,'Мы основали '+n.name+'!');log('Основано государство '+n.name+'. Первое поселение — '+s.name+'.',p)}
+function localMind(p,s,near){
+ const traits=p.traits||[],history=p.localPlanHistory||[];
+ const scores=[];
+ const add=(intent,score,x,y,state)=>{if(score>0)scores.push({intent,score:score*(history.slice(-2).includes(intent)?.28:1),x,y,state})};
+ const has=t=>traits.includes(t);
+ if(p.hunger>42&&near.berry)add('food',p.hunger*.9,near.berry.x,near.berry.y,'berries');
+ if(p.hunger>48&&near.animal)add('food',p.hunger*.55,near.animal.x,near.animal.y,'hunt');
+ if(near.tree&&p.wood<9)add('wood',(p.job==='Лесоруб'?34:12)+(has('Амбициозный')?5:0),near.tree.x,near.tree.y,'wood');
+ if(near.rock&&p.stone<7)add('stone',(p.job==='Шахтёр'?33:10)+(has('Любопытный')?5:0),near.rock.x,near.rock.y,'stone');
+ if(s&&p.wood>=2&&p.stone>=1&&s.huts<30)add('build',22+(p.job==='Строитель'?22:0)+(has('Амбициозный')?8:0),s.x+ri(-7,7),s.y+ri(-7,7),'build');
+ if(s&&s.farms>0&&p.job==='Фермер')add('farm',34,s.x+ri(-5,5),s.y+ri(-5,5),'farm');
+ if(s&&p.job==='Стражник')add('guard',24+(has('Осторожный')?12:0),s.x+ri(-10,10),s.y+ri(-10,10),'guard');
+ if(p.job==='Разведчик'||has('Любопытный')){let q=landSpot();add('explore',(p.job==='Разведчик'?32:15)+(has('Смелый')?8:0),q.x,q.y,'explore')}
+ if(s&&p.energy<55)add('rest',Math.max(0,55-p.energy)*.8,s.x+ri(-2,2),s.y+ri(-2,2),'rest');
+ if(!scores.length)return false;
+ scores.sort((a,b)=>b.score-a.score);
+ let top=scores.slice(0,Math.min(3,scores.length)),pick=top[Math.floor(Math.random()*top.length)];
+ p.localPlanHistory=history.concat(pick.intent).slice(-5);
+ p.lastLocalDecision=pick.intent;
+ setGoal(p,pick.x,pick.y,pick.state);
+ return true;
+}
 function action(p){
  if(p.dead||p.age<12||p.squad)return;
  let s=settlements.find(q=>q.name===p.home)||nearest(settlements,p,260);
@@ -96,6 +118,7 @@ function action(p){
   if(intent==='farm'&&s&&s.farms>0){setGoal(p,s.x+ri(-5,5),s.y+ri(-5,5),'farm');return}
   if(intent==='rest'&&s){setGoal(p,s.x+ri(-2,2),s.y+ri(-2,2),'rest');return}
  }
+ if(localMind(p,s,{tree,rock,berry,animal}))return;
  if(p.job==='Охотник'&&animal){setGoal(p,animal.x,animal.y,'hunt');return}
  if(p.job==='Собиратель'&&berry){setGoal(p,berry.x,berry.y,'berries');return}
  if((p.job==='Лесоруб'||p.wood<2)&&tree&&p.wood<8){setGoal(p,tree.x,tree.y,'wood');return}
