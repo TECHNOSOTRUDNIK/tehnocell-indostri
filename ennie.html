@@ -8069,6 +8069,74 @@ body.light-theme .message-more-menu button:hover{background:#f0f0f0}
   .composer:focus-within::before{animation:none!important}
 }
 
+
+/* ENNIE — LIQUID GLASS FINAL SURFACE: static optics, no moving glow */
+.composer{
+  background:rgba(20,20,20,.12)!important;
+  border:1px solid rgba(255,255,255,.17)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(190%) contrast(1.04);
+  backdrop-filter:blur(18px) saturate(190%) contrast(1.04);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.30),
+    inset 0 0 0 1px rgba(255,255,255,.035),
+    inset 0 -1px 0 rgba(255,255,255,.07),
+    0 10px 32px rgba(0,0,0,.16)!important;
+  transform:none!important;
+  transition:border-color .22s ease,box-shadow .22s ease!important;
+}
+.composer::before{
+  content:"";
+  background:
+    linear-gradient(118deg,rgba(255,255,255,.12) 0%,rgba(255,255,255,.025) 19%,transparent 38% 66%,rgba(255,255,255,.045) 100%),
+    radial-gradient(100% 160% at 4% 0%,rgba(255,255,255,.12),transparent 58%),
+    radial-gradient(80% 130% at 100% 100%,rgba(220,230,255,.065),transparent 62%),
+    linear-gradient(180deg,rgba(255,255,255,.035),transparent 38% 76%,rgba(255,255,255,.025));
+  background-size:100% 100%;
+  background-position:center;
+  opacity:.9;
+  mix-blend-mode:screen;
+  animation:none!important;
+  filter:none!important;
+}
+.composer::after{
+  border:1px solid rgba(255,255,255,.065);
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.075),transparent 15% 82%,rgba(255,255,255,.025)),
+    linear-gradient(90deg,rgba(255,255,255,.025),transparent 18% 82%,rgba(255,255,255,.025));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09);
+}
+.composer:focus-within{
+  border-color:rgba(255,255,255,.24)!important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.34),
+    inset 0 0 0 1px rgba(255,255,255,.04),
+    0 12px 34px rgba(0,0,0,.18)!important;
+  transform:none!important;
+}
+.composer:focus-within::before{
+  opacity:.9;
+  animation:none!important;
+  background-position:center!important;
+}
+.composer .composer-btn,.composer .send-btn,.composer #sendBtn,.composer #attachBtn,.composer #micBtn{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+.composer #sendBtn{
+  background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.035))!important;
+  border:1px solid rgba(255,255,255,.15)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20)!important;
+}
+.composer #sendBtn:hover{
+  background:linear-gradient(145deg,rgba(255,255,255,.19),rgba(255,255,255,.055))!important;
+}
+@media(max-width:700px){
+  .composer{
+    -webkit-backdrop-filter:blur(16px) saturate(185%) contrast(1.025);
+    backdrop-filter:blur(16px) saturate(185%) contrast(1.025);
+  }
+}
+
 </style>
 
 </body>
