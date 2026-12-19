@@ -1220,6 +1220,25 @@ input, textarea, [contenteditable="true"], [role="textbox"] {
   .composer #micBtn.recording{animation:none!important}
 }
 
+
+
+/* ENNIE — FIX COMPOSER ACTION ALIGNMENT
+   Keep controls vertically centered as the textarea grows to multiple lines. */
+.composer{
+  align-items:center!important;
+}
+.composer #attachBtn,
+.composer #micBtn,
+.composer #sendBtn{
+  align-self:center!important;
+  flex-shrink:0!important;
+}
+.composer textarea#messageInput{
+  align-self:center!important;
+  min-height:40px;
+  max-height:150px;
+}
+
 </style>
 
 <style id="ennie-touch-styles">
