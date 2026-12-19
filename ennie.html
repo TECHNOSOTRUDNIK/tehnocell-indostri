@@ -2654,8 +2654,7 @@ function extractEnnieWebsiteCode(raw){
   }
   if(jsMatch){
     html=html.replace(/<script\b[^>]*src=["'][^"']*script\.js(?:\?[^"']*)?["'][^>]*>\s*<\/script\s*>/gi,"");
-    if(!/<script[\s>]/i.test(html))html=html.replace(/<\/body>/i,"<script>\n"+jsMatch[1]+"\n</scr"+"ipt>\n
-</body>");
+    if(!/<script[\s>]/i.test(html))html=html.replace(/<\/body>/i,"<script>\n"+jsMatch[1]+"\n</scr"+"ipt>\n</body>");
   }
   return html;
 }
