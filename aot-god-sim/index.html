@@ -352,7 +352,7 @@ function buildingCycle(dt){
    else if(b.type==='barn'){const herd=herds.find(h=>h.settlement===st.name);if(herd&&b.workTimer>=80){b.workTimer=0;herd.count=Math.min(60,herd.count+1);b.stock.food=(b.stock.food||0)+Math.max(1,Math.floor(herd.count/12));}}
    b.condition=Math.max(20,(b.condition??100)-elapsed*.0004);
   }
-  const communal=st.buildings.find(b=>b.type==='store');if(communal&&communal.stock.food>0){for(const p of residents.filter(q=>q.hunger>55).slice(0,3)){let take=Math.min(2,communal.stock.food);communal.stock.food-=take;st.stock.food=Math.max(0,(st.stock.food||0)-take);p.food+=take;}}
+  const communal=st.buildings.find(b=>b.type==='store');if(communal){for(const farm of st.buildings.filter(b=>b.type==='farm')){const moved=Math.max(0,farm.stock?.food||0);if(moved){communal.stock.food=(communal.stock.food||0)+moved;farm.stock.food=0;}}}if(communal&&communal.stock.food>0){for(const p of residents.filter(q=>q.hunger>55).slice(0,3)){let take=Math.min(2,communal.stock.food);communal.stock.food-=take;st.stock.food=Math.max(0,(st.stock.food||0)-take);p.food+=take;}}
  }
 }
 function cityDevelopment(dt){
