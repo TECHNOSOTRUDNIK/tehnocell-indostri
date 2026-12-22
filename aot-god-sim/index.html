@@ -271,7 +271,7 @@ function titanCycle(dt){
    a.t+=dt;
    if(a.t>24){
     a.phase='complete';titanSource.stage='носитель';titanSource.carrier=host.id;
-    host.founderHost=true;host.founderPower='Прародитель';host.status='Носитель Прародителя';host.state='wander';host.wait=ri(4,10);
+    host.founderHost=true;host.founderPower='Прародитель';host.founderInheritedYear=year;host.status='Носитель Прародителя';host.state='wander';host.wait=ri(4,10);
     host.life.unshift({year,day,text:'Стал носителем силы Прародителя.'});
     militaryLog('Стал носителем силы Прародителя.',host);bubble(host,'Сила… я слышу каждого из них.');log('Источник Прародителя выбрал носителя — '+host.name+'.',host);
    }
@@ -320,6 +320,7 @@ function titanCycle(dt){
   }if(titanSource)titanSource.lastCrowdReaction=clock;
  }
  for(let t of titans){
+  if(t.health<(t.shifter?220:100)&&(clock-(t.lastDamage||0))>18){t.health=Math.min(t.shifter?220:100,t.health+dt*(t.shifter?.28:.22))}
   if(t.shifter){
    const host=people.find(p=>p.id===t.hostId&&!p.dead);if(!host){titans.splice(titans.indexOf(t),1);continue}t.x=host.x;t.y=host.y;
    let target=people.find(p=>p.id===t.targetId&&!p.dead);
@@ -327,7 +328,7 @@ function titanCycle(dt){
    else{let pure=nearest(titans.filter(q=>!q.shifter),t,70);if(pure){t.targetId=pure.id;t.tx=pure.x;t.ty=pure.y;let dx=pure.x-host.x,dy=pure.y-host.y,d=Math.max(1,Math.hypot(dx,dy));if(d>12){host.x+=dx/d*dt*.42;host.y+=dy/d*dt*.42;t.x=host.x;t.y=host.y}else if(clock-(t.lastStrike||0)>5){pure.health=Math.max(0,(pure.health||100)-30);t.lastStrike=clock;if(pure.health<=0){titans.splice(titans.indexOf(pure),1);log('Титан Прародителя одолел чистого титана.')}}}else{t.targetId=null;t.tx=host.x+Math.sin(clock*.025)*8;t.ty=host.y+Math.cos(clock*.025)*8}}
    continue
   }
-  const prey=nearest(people.filter(p=>!p.dead&&!p.transformed),t,45);
+  const attackers=people.filter(p=>!p.dead&&!p.transformed&&(p.armyId||p.bow||p.weapon)&&Math.hypot(p.x-t.x,p.y-t.y)<26);if(attackers.length&&clock-(t.lastNapeHit||0)>8){const attacker=rand(attackers),hit=Math.random()<.28;t.lastNapeHit=clock;if(hit){t.health=Math.max(0,(t.health||100)-65);t.lastDamage=clock;log(attacker.name+' нанёс удар по затылку чистого титана.',attacker);bubble(attacker,'Целься в затылок!');if(t.health<=0){titans.splice(titans.indexOf(t),1);log('Чистый титан уничтожен ударом в затылок.')}}else{t.health=Math.max(0,(t.health||100)-12);t.lastDamage=clock;log(attacker.name+' атаковал чистого титана, но не попал в затылок.',attacker)}}const prey=nearest(people.filter(p=>!p.dead&&!p.transformed),t,45);
   if(prey){t.tx=prey.x;t.ty=prey.y;t.state='охотится';if(Math.hypot(prey.x-t.x,prey.y-t.y)<4&&Math.random()<dt*.12){prey.health=Math.max(0,prey.health-35);if(prey.health===0){t.kills++;recordDeath(prey,'убит чистым титаном')}}}if(t.health<100&&(clock-(t.lastDamage||0))>18)t.health=Math.min(100,t.health+dt*.22);
   else if(Math.hypot(t.tx-t.x,t.ty-t.y)<3){const q=landSpot();t.tx=q.x;t.ty=q.y;t.state='бродит'}
   const dx=t.tx-t.x,dy=t.ty-t.y,d=Math.hypot(dx,dy);if(d>.2){t.x+=dx/d*dt*t.speed}
