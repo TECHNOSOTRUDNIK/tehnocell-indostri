@@ -393,15 +393,15 @@ function cityDevelopment(dt){
   const has=t=>st.buildings.some(b=>b.type===t);
   if(year<3&&!has('farm'))type='farm';
   else if(year>=3&&!has('farm'))type='farm';
-  else if(residents.length>=8&&!has('barracks'))type='barracks';
-  else if(residents.length>=7&&!has('church'))type='church';
+  else if(year>=5&&residents.length>=8&&!has('barracks'))type='barracks';
+  else if(year>=3&&residents.length>=7&&!has('church'))type='church';
   else if(st.buildings.filter(b=>b.type==='house'||b.type==='longhouse').length<Math.ceil(residents.length/5))type='house';
   else if(!has('store'))type='store';
-  else if(!has('stable')&&residents.length>=7)type='stable';
-  else if(!has('smithy')&&residents.length>=9)type='smithy';
+  else if(year>=6&&!has('stable')&&residents.length>=7)type='stable';
+  else if(year>=5&&!has('smithy')&&residents.length>=9)type='smithy';
   else if(!has('workshop'))type='workshop';
-  else if(!has('watchtower'))type='watchtower';
-  else if(!has('bellTower')&&residents.length>=8)type='bellTower';
+  else if(year>=8&&!has('watchtower'))type='watchtower';
+  else if(year>=8&&!has('bellTower')&&residents.length>=8)type='bellTower';
   else type=['house','barn','longhouse','store','stable'][Math.floor(clock/24)%5];
   let spot=null;
   for(let k=0;k<90;k++){const radius=38+Math.min(190,st.buildings.length*6),x=st.x+ri(-radius,radius),y=st.y+ri(-radius*.72,radius*.72);if(!land(x,y)||st.buildings.some(b=>Math.hypot(b.x-x,b.y-y)<21)||trees.some(t=>Math.hypot(t.x-x,t.y-y)<11)||settlements.some(q=>q!==st&&Math.hypot(q.x-x,q.y-y)<35))continue;spot={x,y};break}
