@@ -1089,6 +1089,9 @@ function restoreHistoryTracks(){
 restoreHistoryTracks();
 function restorePlaybackState(){
  const saved=readStore("mivo_playback_state_v1",null);if(!saved||typeof saved!=="object")return;
+ const snapshots=[...(Array.isArray(saved.queueItems)?saved.queueItems:[]),...(saved.currentTrackSnapshot?[saved.currentTrackSnapshot]:[])];
+ const known=new Set(allTracks().map(trackKey));
+ snapshots.forEach(item=>{if(!item||typeof item!=="object"||item.genre==="Local")return;const key=trackKey(item);if(!known.has(key)){catalogTracks.push(item);known.add(key)}});
  queue=Array.isArray(saved.queue)?saved.queue.filter(k=>typeof k==="string").slice(0,200):[];
  currentTrackKey=typeof saved.currentTrackKey==="string"?saved.currentTrackKey:null;
  pendingResumeTime=Number.isFinite(saved.currentTime)&&saved.currentTime>0?Math.min(saved.currentTime,86400):0;
@@ -1098,7 +1101,11 @@ function restorePlaybackState(){
  if($("volume"))$("volume").value=volumeValue;if($("npVolume"))$("npVolume").value=volumeValue;
  if($("repeat"))$("repeat").style.color=repeat?"var(--accent)":"#888";if($("shuffle"))$("shuffle").style.color=shuffle?"var(--accent)":"#888";
 }
-function persistPlaybackState(){const t=getCurrentTrack();if(!t)return;writeStore("mivo_playback_state_v1",{version:1,currentTrackKey:trackKey(t),currentTime:Number.isFinite(audio.currentTime)?audio.currentTime:0,queue:queue.slice(0,200),repeat,shuffle,volume:audio.volume,savedAt:Date.now()});}
+function persistPlaybackState(){
+ const t=getCurrentTrack();if(!t)return;
+ const tracks=allTracks(),queueItems=queue.map(key=>tracks.find(item=>trackKey(item)===key)).filter(item=>item&&item.genre!=="Local").slice(0,200).map(trackSnapshot);
+ writeStore("mivo_playback_state_v1",{version:2,currentTrackKey:trackKey(t),currentTrackSnapshot:t.genre==="Local"?null:trackSnapshot(t),currentTime:Number.isFinite(audio.currentTime)?audio.currentTime:0,queue:queue.slice(0,200),queueItems,repeat,shuffle,volume:audio.volume,savedAt:Date.now()});
+}
 function hydratePlaylistLibrary(){
  let changed=false;
  playlists.forEach(p=>{
