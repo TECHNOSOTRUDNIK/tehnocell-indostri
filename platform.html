@@ -1385,7 +1385,7 @@ button,a,[role="button"],input,select,textarea,label,[tabindex]{-webkit-tap-high
 <script>
 const SUPABASE_URL="https://jvagiuiregvlrfooxdao.supabase.co";
 const SUPABASE_KEY="sb_publishable_BIv_yX4jprXgeEpauZyjtA_lr0Weo8X";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);window.__tcPlatformDb=db;window.__tcPlatformBootPhase="client-ready";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});window.__tcPlatformDb=db;window.__tcPlatformBootPhase="client-ready";
 let currentUser=null, communities=[], memberships=new Set(), memberCounts=new Map(), currentCommentPost=null, communityFilter="all", activeChatId=null, activeChatName="", chatThreadLoadToken=0, currentPage="home", currentProfileId=null;
 
 let tcNativePushToken="",tcPendingPushOpen=null,tcPushRegisterBusy=false,tcCurrentAccessToken="";
@@ -2054,12 +2054,25 @@ $("storyForm").addEventListener("submit",async e=>{
 });
 
 async function boot(){
- const authResult=await Promise.race([
-  db.auth.getSession(),
-  new Promise(resolve=>setTimeout(()=>resolve({data:{session:null},error:{message:"Время ожидания авторизации истекло."},timedOut:true}),12000))
- ]);
- if(authResult.timedOut||authResult.error){showNotice("Не удалось связаться с авторизацией. Проверьте подключение и обновите страницу.");return;}
- currentUser=authResult.data.session?.user;
+ let authResult;
+ try{
+  authResult=await Promise.race([
+   db.auth.getSession(),
+   new Promise((_,reject)=>setTimeout(()=>reject(new Error("Авторизация не ответила за 18 секунд.")),18000))
+  ]);
+ }catch(authError){
+  console.error("TEHNOCELL auth bootstrap failed:",authError);
+  const gate=document.createElement("section");
+  gate.id="tcAuthRecovery";
+  gate.style.cssText="position:fixed;inset:0;z-index:999999;background:#090909;color:#f5f5f5;display:grid;place-items:center;padding:24px;font:14px Inter,Arial,sans-serif;text-align:center";
+  gate.innerHTML='<div style="width:min(100%,420px);padding:26px;border:1px solid #333;border-radius:20px;background:#141414"><div style="font-size:10px;letter-spacing:2px;color:#999;font-weight:800">TEHNOCELL ID</div><h2 style="font-size:23px;margin:17px 0 9px">Не удалось восстановить вход</h2><p style="color:#aaa;line-height:1.6;margin:0 0 20px">Проверьте подключение к интернету. Сохранённые данные аккаунта не удалены.</p><button id="tcAuthRetry" style="width:100%;padding:14px;border:0;border-radius:12px;background:#eee;color:#111;font-weight:800">Повторить подключение</button><button id="tcAuthLogin" style="width:100%;padding:13px;margin-top:9px;border:1px solid #444;border-radius:12px;background:#171717;color:#eee;font-weight:700">Вернуться ко входу</button></div>';
+  document.body.appendChild(gate);
+  document.getElementById("tcAuthRetry").onclick=()=>location.reload();
+  document.getElementById("tcAuthLogin").onclick=()=>location.replace("login.html?next=platform");
+  return;
+ }
+ if(authResult.error){showNotice("Не удалось проверить сессию: "+(authResult.error.message||"ошибка авторизации"));return;}
+ currentUser=authResult.data?.session?.user||null;
  tcCurrentAccessToken=authResult.data.session?.access_token||"";
  if(currentUser)tcRegisterNativePushToken();
  if(currentUser){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initTcCalls,{once:true});else initTcCalls();}
