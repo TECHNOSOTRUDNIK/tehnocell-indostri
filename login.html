@@ -5,7 +5,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080808">
 <title>Вход — TEHNOCELL ID</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+  function load(src,onerror){
+    const s=document.createElement("script");s.src=src;s.async=true;
+    s.onerror=onerror||function(){};
+    document.head.appendChild(s);
+  }
+  load("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",function(){
+    if(!window.supabase)load("https://unpkg.com/@supabase/supabase-js@2");
+  });
+  setTimeout(function(){
+    if(!window.supabase)load("https://unpkg.com/@supabase/supabase-js@2");
+  },5000);
+})();
+</script>
 <style>
 :root{color-scheme:dark;--w:#f5f5f5;--g:#929292;--line:#ffffff1b}
 *{box-sizing:border-box}
@@ -69,45 +83,88 @@ a:active{color:#aaa}
 <script>
 const SUPABASE_URL = "https://jvagiuiregvlrfooxdao.supabase.co";
 const SUPABASE_KEY = "sb_publishable_BIv_yX4jprXgeEpauZyjtA_lr0Weo8X";
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const form = document.getElementById("loginForm");
 const button = document.getElementById("loginButton");
 const message = document.getElementById("message");
 const passwordInput = document.getElementById("password");
-document.getElementById("togglePassword").addEventListener("click", function () {
-  const showing = passwordInput.type === "text";
-  passwordInput.type = showing ? "password" : "text";
-  this.textContent = showing ? "ПОКАЗАТЬ" : "СКРЫТЬ";
+let db = null, submitting = false;
+function setStatus(text,error=false){
+  message.className="status show"+(error?" error":"");
+  message.textContent=text;
+}
+function resetButton(){
+  submitting=false;button.disabled=false;button.textContent="Войти в аккаунт ↗";
+}
+function waitForSupabase(){
+  return new Promise((resolve,reject)=>{
+    const started=Date.now();
+    const timer=setInterval(()=>{
+      if(window.supabase?.createClient){clearInterval(timer);resolve();}
+      else if(Date.now()-started>15000){clearInterval(timer);reject(new Error("Не удалось загрузить модуль авторизации. Проверьте подключение и обновите страницу."));}
+    },100);
+  });
+}
+function makeClient(){
+  if(db)return db;
+  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+    auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}
+  });
+  window.__tcPlatformDb=db;
+  return db;
+}
+document.getElementById("togglePassword").addEventListener("click",function(){
+  const showing=passwordInput.type==="text";
+  passwordInput.type=showing?"password":"text";
+  this.textContent=showing?"ПОКАЗАТЬ":"СКРЫТЬ";
 });
-form.addEventListener("submit", async function(event) {
+form.addEventListener("submit",async function(event){
   event.preventDefault();
-  const email = document.getElementById("email").value.trim();
-  const password = passwordInput.value;
-  button.disabled = true;
-  button.textContent = "Выполняется вход…";
-  message.className = "status show";
-  message.textContent = "Проверяем данные аккаунта…";
-  const { data, error } = await db.auth.signInWithPassword({ email, password });
-  if (error) {
-    message.className = "status show error";
-    message.textContent = "Не удалось войти. Проверьте почту и пароль.";
-    button.disabled = false;
-    button.textContent = "Войти в аккаунт ↗";
-    return;
+  if(submitting)return;
+  const email=document.getElementById("email").value.trim();
+  const password=passwordInput.value;
+  if(!email||!password){setStatus("Введите электронную почту и пароль.",true);return;}
+  submitting=true;button.disabled=true;button.textContent="Подключаемся…";
+  setStatus("Подключаем защищённое соединение…");
+  try{
+    await waitForSupabase();
+    const client=makeClient();
+    button.textContent="Проверяем данные…";
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),20000);
+    let result;
+    try{
+      result=await Promise.race([
+        client.auth.signInWithPassword({email,password}),
+        new Promise((_,reject)=>setTimeout(()=>reject(new Error("Сервер авторизации не ответил за 20 секунд. Проверьте интернет и попробуйте ещё раз.")),21000))
+      ]);
+    }finally{clearTimeout(timeout);}
+    const {data,error}=result;
+    if(error)throw new Error(/invalid login credentials/i.test(error.message)?"Неверная почта или пароль.":error.message||"Не удалось войти.");
+    if(!data?.session||!data?.user)throw new Error("Сервер не подтвердил вход. Попробуйте ещё раз.");
+    if(!data.user.email_confirmed_at){
+      await client.auth.signOut();
+      throw new Error("Сначала подтвердите электронную почту.");
+    }
+    setStatus("Вход выполнен. Открываем TEHNOCELL…");
+    window.location.replace("platform.html");
+  }catch(error){
+    const msg=error?.name==="AbortError"?"Соединение заняло слишком много времени. Проверьте интернет и повторите попытку.":(error?.message||"Неизвестная ошибка авторизации.");
+    setStatus(msg,true);resetButton();
   }
-  if (!data.user.email_confirmed_at) {
-    await db.auth.signOut();
-    message.className = "status show error";
-    message.textContent = "Сначала подтвердите электронную почту.";
-    button.disabled = false;
-    button.textContent = "Войти в аккаунт ↗";
-    return;
-  }
-  message.className = "status show";
-  message.textContent = "Вход выполнен. Открываем кабинет…";
-  window.location.replace("platform.html");
 });
-</script>
+(async()=>{
+  try{
+    await waitForSupabase();
+    const client=makeClient();
+    const result=await Promise.race([
+      client.auth.getSession(),
+      new Promise((_,reject)=>setTimeout(()=>reject(new Error("Проверка сохранённой сессии заняла слишком много времени.")),12000))
+    ]);
+    if(result.data?.session?.user)window.location.replace("platform.html");
+  }catch(error){
+    setStatus(error?.message||"Не удалось проверить сохранённый вход. Вы можете попробовать войти вручную.",true);
+  }
+})();</script>
 <script src="account-access.js?v=3"></script>
 <script src="ennie-everywhere.js?v=mini-return-20261210" defer></script>
 </body>
