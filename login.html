@@ -107,7 +107,12 @@ function waitForSupabase(){
 function makeClient(){
   if(db)return db;
   db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
-    auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}
+    auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true},
+    global:{fetch:(input,init={})=>{
+      const controller=new AbortController();
+      const timer=setTimeout(()=>controller.abort(),20000);
+      return window.fetch(input,{...init,signal:controller.signal}).finally(()=>clearTimeout(timer));
+    }}
   });
   window.__tcPlatformDb=db;
   return db;
