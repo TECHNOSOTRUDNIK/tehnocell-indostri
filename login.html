@@ -107,12 +107,7 @@ function waitForSupabase(){
 function makeClient(){
   if(db)return db;
   db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
-    auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true},
-    global:{fetch:(input,init={})=>{
-      const controller=new AbortController();
-      const timer=setTimeout(()=>controller.abort(),20000);
-      return window.fetch(input,{...init,signal:controller.signal}).finally(()=>clearTimeout(timer));
-    }}
+    auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}
   });
   window.__tcPlatformDb=db;
   return db;
@@ -134,15 +129,10 @@ form.addEventListener("submit",async function(event){
     await waitForSupabase();
     const client=makeClient();
     button.textContent="Проверяем данные…";
-    const controller=new AbortController();
-    const timeout=setTimeout(()=>controller.abort(),20000);
-    let result;
-    try{
-      result=await Promise.race([
-        client.auth.signInWithPassword({email,password}),
-        new Promise((_,reject)=>setTimeout(()=>reject(new Error("Сервер авторизации не ответил за 20 секунд. Проверьте интернет и попробуйте ещё раз.")),21000))
-      ]);
-    }finally{clearTimeout(timeout);}
+    const result=await Promise.race([
+      client.auth.signInWithPassword({email,password}),
+      new Promise((_,reject)=>setTimeout(()=>reject(new Error("Сервер авторизации не ответил за 25 секунд. Проверьте интернет и попробуйте ещё раз.")),25000))
+    ]);
     const {data,error}=result;
     if(error)throw new Error(/invalid login credentials/i.test(error.message)?"Неверная почта или пароль.":error.message||"Не удалось войти.");
     if(!data?.session||!data?.user)throw new Error("Сервер не подтвердил вход. Попробуйте ещё раз.");
