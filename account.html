@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>TEHNOCELL ID — Личный кабинет</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>TEHNOCELL ID — Личный кабинет</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2'"></script><style>
 * {
     margin: 0;
     padding: 0;
@@ -800,7 +800,7 @@ body.dark-theme.birthday-mode .card,body.dark-theme.birthday-mode .panel{border-
             Настройки
         </button>
 
-        <button class="logout" id="logoutButton">
+        <button type="button" class="logout" id="logoutButton">
             Выйти ↗
         </button>
     </nav>
@@ -1289,7 +1289,7 @@ body.dark-theme.birthday-mode .card,body.dark-theme.birthday-mode .panel{border-
 
             <div class="divider"></div>
 
-            <button class="action danger" id="settingsLogout">
+            <button type="button" class="action danger" id="settingsLogout">
                 Выйти из аккаунта
             </button>
 
