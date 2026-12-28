@@ -10,10 +10,19 @@
   function loadSupabase(){
     if(window.supabase&&window.supabase.createClient)return Promise.resolve();
     return new Promise((resolve,reject)=>{
+      let fallbackStarted=false;
+      const fallback=setTimeout(()=>{
+        if(window.supabase&&window.supabase.createClient)return;
+        fallbackStarted=true;
+        const script=document.createElement("script");
+        script.src="https://unpkg.com/@supabase/supabase-js@2";
+        script.async=true;
+        document.head.appendChild(script);
+      },1800);
       const started=Date.now();
       const timer=setInterval(()=>{
-        if(window.supabase&&window.supabase.createClient){clearInterval(timer);resolve();}
-        else if(Date.now()-started>12000){clearInterval(timer);reject(new Error("Не удалось загрузить модуль авторизации."));}
+        if(window.supabase&&window.supabase.createClient){clearInterval(timer);clearTimeout(fallback);resolve();}
+        else if(Date.now()-started>14000){clearInterval(timer);clearTimeout(fallback);reject(new Error("Не удалось загрузить модуль авторизации."));}
       },100);
     });
   }
