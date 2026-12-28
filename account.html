@@ -2402,30 +2402,49 @@ $("pause24").addEventListener("click", () => {
    ВЫХОД ИЗ АККАУНТА
 ===================================== */
 
-async function logout() {
+let tcLogoutInProgress = false;
 
-    if (presenceChannel) {
+async function logout(event) {
+    event?.preventDefault?.();
+    if (tcLogoutInProgress) return;
+    tcLogoutInProgress = true;
 
-        await presenceChannel.untrack();
+    const buttons = [$("logoutButton"), $("settingsLogout")].filter(Boolean);
+    buttons.forEach(button => {
+        button.disabled = true;
+        button.textContent = "Выходим…";
+    });
 
-        await db.removeChannel(presenceChannel);
-
-        presenceChannel = null;
-
+    try {
+        // Сначала локально завершаем сессию Auth. Не ждём Presence:
+        // зависший realtime-канал не должен блокировать выход.
+        const result = await Promise.race([
+            db.auth.signOut({ scope: "local" }),
+            new Promise(resolve => setTimeout(() => resolve({ error: new Error("logout-timeout") }), 5000))
+        ]);
+        if (result?.error) console.warn("[TEHNOCELL ID] Sign out:", result.error.message);
+    } catch (error) {
+        console.warn("[TEHNOCELL ID] Sign out failed:", error);
+    } finally {
+        try {
+            if (presenceChannel) {
+                const channel = presenceChannel;
+                presenceChannel = null;
+                Promise.resolve(db.removeChannel(channel)).catch(() => {});
+            }
+            setOnlineStatus(false);
+        } catch (error) {
+            console.warn("[TEHNOCELL ID] Presence cleanup:", error);
+        }
+        // Login page will independently verify the session and show the sign-in form.
+        location.replace("login.html?logged_out=1");
     }
-
-    setOnlineStatus(false);
-
-    await db.auth.signOut();
-
-    location.href = "login.html";
-
 }
 
-
-$("logoutButton").addEventListener("click", logout);
-
-$("settingsLogout").addEventListener("click", logout);
+document.addEventListener("click", event => {
+    const button = event.target.closest("#logoutButton, #settingsLogout");
+    if (button) logout(event);
+});
 
 
 /* =====================================
