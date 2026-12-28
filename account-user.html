@@ -2216,29 +2216,35 @@ $("pause24").addEventListener("click", () => {
    ВЫХОД ИЗ АККАУНТА
 ===================================== */
 
-async function logout() {
-
-    if (presenceChannel) {
-
-        await presenceChannel.untrack();
-
-        await db.removeChannel(presenceChannel);
-
-        presenceChannel = null;
-
+let tcUserLogoutBusy = false;
+async function logout(event) {
+    event?.preventDefault?.();
+    if (tcUserLogoutBusy) return;
+    tcUserLogoutBusy = true;
+    document.querySelectorAll("#logoutButton,#settingsLogout").forEach(button => {
+        button.disabled = true;
+        button.textContent = "Выходим…";
+    });
+    try {
+        await Promise.race([
+            db.auth.signOut({ scope: "local" }),
+            new Promise(resolve => setTimeout(resolve, 3500))
+        ]);
+    } catch (error) {
+        console.warn("[TEHNOCELL ID] Sign out:", error);
+    } finally {
+        try {
+            const channel = presenceChannel;
+            presenceChannel = null;
+            if (channel) Promise.resolve(db.removeChannel(channel)).catch(() => {});
+            setOnlineStatus(false);
+        } catch (error) {
+            console.warn("[TEHNOCELL ID] Presence cleanup:", error);
+        }
+        location.replace("login.html?logged_out=1&v=20261228");
     }
-
-    setOnlineStatus(false);
-
-    await db.auth.signOut();
-
-    location.href = "login.html";
-
 }
-
-
 $("logoutButton").addEventListener("click", logout);
-
 $("settingsLogout").addEventListener("click", logout);
 
 
