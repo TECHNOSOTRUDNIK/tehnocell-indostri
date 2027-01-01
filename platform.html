@@ -1401,7 +1401,7 @@ const SUPABASE_URL="https://jvagiuiregvlrfooxdao.supabase.co";
 const SUPABASE_KEY="sb_publishable_BIv_yX4jprXgeEpauZyjtA_lr0Weo8X";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
  auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}
-});window.__tcPlatformDb=db;window.__tcPlatformBootPhase="client-ready";
+});window.__tcPlatformDb=db;window.__tcAccountDb=db;window.__tcPlatformBootPhase="client-ready";
 let currentUser=null, communities=[], memberships=new Set(), memberCounts=new Map(), currentCommentPost=null, communityFilter="all", activeChatId=null, activeChatName="", chatThreadLoadToken=0, currentPage="home", currentProfileId=null;
 
 let tcNativePushToken="",tcPendingPushOpen=null,tcPushRegisterBusy=false,tcCurrentAccessToken="";
