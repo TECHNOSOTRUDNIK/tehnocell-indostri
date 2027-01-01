@@ -28,7 +28,7 @@
   }
   async function getClient(){
     await loadSupabase();
-    if(!client)client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+    if(!client)client=window.__tcAccountDb||window.__tcPlatformDb||window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
       auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:false}
     });
     return client;
