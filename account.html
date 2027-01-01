@@ -1666,17 +1666,12 @@ function renderPublicProfilePreview(profile,user){
    ЗАГРУЗКА АККАУНТА
 ===================================== */
 
-async function tcAccountRequest(promise, timeoutMs, label) {
-    let timer;
-    try {
-      return await Promise.race([
-        promise,
-        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(label)), timeoutMs); })
-      ]);
-    } finally {
-      clearTimeout(timer);
-    }
-  }
+// Do not race a live Supabase request against a UI timer.
+ // Promise.race reports a timeout but leaves the network request running,
+ // which can accumulate work and make later account loads appear stuck.
+async function tcAccountRequest(promise) {
+    return await promise;
+}
 
 async function loadAccount() {
 
@@ -1720,9 +1715,7 @@ async function loadAccount() {
         const profileResult = await tcAccountRequest(
             db.from("profiles")
                 .select("id,display_name,username,bio,status_text,avatar_path,profile_banner_path,profile_theme,profile_music_url,profile_sound_path,profile_sound_title,profile_sound_artist,profile_sound_cover_path,profile_sound_palette,profile_nickname_sticker,profile_nickname_sticker_type,profile_nickname_sticker_position,profile_game,profile_status,selected_avatar_frame_id,show_online,show_activity,created_at")
-                .eq("id", currentUser.id).maybeSingle(),
-            15000,
-            "Профиль загружается слишком долго. Основные данные аккаунта будут показаны без настроек профиля."
+                .eq("id", currentUser.id).maybeSingle()
         );
         savedProfile = profileResult.data;
         profileLoadError = profileResult.error;
