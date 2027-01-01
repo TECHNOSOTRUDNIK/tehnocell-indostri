@@ -1669,8 +1669,14 @@ function renderPublicProfilePreview(profile,user){
 // Do not race a live Supabase request against a UI timer.
  // Promise.race reports a timeout but leaves the network request running,
  // which can accumulate work and make later account loads appear stuck.
-async function tcAccountRequest(promise) {
-    return await promise;
+async function tcAccountRequest(query, timeoutMs = 10000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+        return await query.abortSignal(controller.signal);
+    } finally {
+        clearTimeout(timer);
+    }
 }
 
 async function loadAccount() {
@@ -1791,8 +1797,12 @@ async function loadAccount() {
     currentSoundPalette = activeProfile?.profile_sound_palette || null;
     $("profileSoundCurrent").textContent = activeProfile?.profile_sound_path ? "Музыка уже загружена. Выберите новый файл, чтобы заменить её." : "Файл не выбран. Поддерживаются MP3, M4A, AAC, WAV, OGG, WEBM и FLAC до 20 МБ.";
     currentSoundPath = activeProfile?.profile_sound_path || null;
-    await tcLoadProfileSongs();
     currentSoundCoverPath = activeProfile?.profile_sound_cover_path || null;
+    // The optional song collection must not hold the main account screen hostage.
+    tcLoadProfileSongs().catch(error => {
+        console.warn("[TEHNOCELL ID] Не удалось загрузить коллекцию музыки:", error);
+        $("tcMultiSongStatus").textContent = "Не удалось загрузить коллекцию. Попробуйте обновить её позже.";
+    });
     $("profileGameInput").value = activeProfile?.profile_game || "";
     tcPresencePrivacy={showOnline:activeProfile?.show_online!==false,showActivity:activeProfile?.show_activity!==false};
     $("privacyShowOnline").checked=tcPresencePrivacy.showOnline;
