@@ -2128,12 +2128,21 @@ async function boot(){
  const name=profile?.display_name||fallbackName,path=profile?.avatar_path||fallbackAvatar;
  $("greetingName").textContent=name;$("sideName").innerHTML=escapeHtml(name)+verifiedBadge(currentUser.id);$("profileName").innerHTML=escapeHtml(name)+verifiedBadge(currentUser.id);
  $("sideAvatar").innerHTML=avatarMarkup(name,path);$("mainAvatar").innerHTML=avatarMarkup(name,path);$("composerAvatar").innerHTML=avatarMarkup(name,path);["sideAvatar","mainAvatar","composerAvatar"].forEach(id=>$(id).classList.toggle("tc-avatar-vice-city",!!profile?.selected_avatar_frame_id));
- renderHomeSound(profile);
- const jobs=[["сообщества",loadCommunities],["счётчики",loadHomeCounts],["друзья",loadSocial],["истории",loadStories]];
- const results=await Promise.allSettled(jobs.map(async([label,fn])=>{
-  await Promise.race([fn(),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Тайм-аут загрузки: "+label)),12000))]);
- }));
- results.forEach((result,i)=>{if(result.status==="rejected")showNotice("Не удалось загрузить раздел «"+jobs[i][0]+"». Проверьте соединение.");});
+ try{renderHomeSound(profile);}catch(soundError){console.warn("[TEHNOCELL] Не удалось отобразить музыку профиля:",soundError);}
+ // Keep the first screen responsive: load essential home data in a small batch,
+ // then fetch social and story data in a second batch. A slow secondary section
+ // must never hold the whole Platform boot sequence open.
+ const reportTcLoad=(label,result)=>{
+  if(result.status==="rejected"){
+   console.warn("[TEHNOCELL] Не удалось загрузить раздел "+label+":",result.reason);
+   showNotice("Не удалось загрузить раздел «"+label+"». Остальные разделы продолжают работать.");
+  }
+ };
+ const coreLoads=Promise.allSettled([loadCommunities(),loadHomeCounts()]);
+ coreLoads.then(results=>results.forEach((result,index)=>reportTcLoad(["сообщества","счётчики"][index],result)));
+ const socialLoads=coreLoads.then(()=>Promise.allSettled([loadSocial(),loadStories()]));
+ socialLoads.then(results=>results.forEach((result,index)=>reportTcLoad(["друзья","истории"][index],result)));
+ // Presence and realtime are independent from the content loaders.
  startPresence(profile);startMessengerRealtime();startNotificationsRealtime();
  if(tcPendingPushOpen)tcOpenChatFromPush();
  const directProfileId=new URLSearchParams(location.search).get("profile");
