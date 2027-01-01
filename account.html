@@ -1739,7 +1739,7 @@ async function loadAccount() {
     }
 
     let activeProfile = savedProfile;
-    if (!activeProfile) {
+    if (!activeProfile && !profileLoadError) {
         const { data: createdProfile, error: createProfileError } = await db
             .from("profiles")
             .upsert({ id: currentUser.id, profile_theme: "mono" }, { onConflict: "id", ignoreDuplicates: true })
