@@ -2117,11 +2117,18 @@ async function boot(){
   }));
   startMessengerRealtime();startNotificationsRealtime();
   let profile=null;
+  // A stalled profile request must not keep the whole platform booting forever.
+  // Abort the actual PostgREST request after 8 seconds; the rest of the platform
+  // remains usable with the account metadata fallback already rendered above.
+  const profileAbort=new AbortController();
+  const profileAbortTimer=setTimeout(()=>profileAbort.abort(),8000);
   try{
-   const result=await db.from("profiles").select("display_name,avatar_path,profile_sound_path,profile_sound_title,profile_sound_artist,profile_sound_cover_path,selected_avatar_frame_id,show_online,show_activity").eq("id",currentUser.id).maybeSingle();
+   const result=await db.from("profiles").select("display_name,avatar_path,profile_sound_path,profile_sound_title,profile_sound_artist,profile_sound_cover_path,selected_avatar_frame_id,show_online,show_activity").eq("id",currentUser.id).maybeSingle().abortSignal(profileAbort.signal);
    if(!result.error)profile=result.data;
    else showNotice("Аккаунт открыт, но профиль пока не загрузился: "+result.error.message);
-  }catch(error){showNotice("Не удалось загрузить профиль: "+(error?.message||"ошибка сети"));}
+  }catch(error){
+   showNotice("Профиль не загрузился за отведённое время. Остальные разделы платформы доступны. "+(error?.message||""));
+  }finally{clearTimeout(profileAbortTimer);}
   const name=profile?.display_name||fallbackName,path=profile?.avatar_path||fallbackAvatar;
   $("greetingName").textContent=name;$("sideName").innerHTML=escapeHtml(name)+verifiedBadge(currentUser.id);$("profileName").innerHTML=escapeHtml(name)+verifiedBadge(currentUser.id);
   $("sideAvatar").innerHTML=avatarMarkup(name,path);$("mainAvatar").innerHTML=avatarMarkup(name,path);$("composerAvatar").innerHTML=avatarMarkup(name,path);["sideAvatar","mainAvatar","composerAvatar"].forEach(id=>$(id).classList.toggle("tc-avatar-vice-city",!!profile?.selected_avatar_frame_id));
