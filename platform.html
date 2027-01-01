@@ -2087,10 +2087,9 @@ function showTcAuthRecovery(message){
 async function boot(){
  let authResult;
  try{
-  authResult=await Promise.race([
-   db.auth.getSession(),
-   new Promise((_,reject)=>setTimeout(()=>reject(new Error("Авторизация не ответила за 30 секунд.")),30000))
-  ]);
+  // Never abandon a live Supabase auth operation with Promise.race:
+  // the SDK may still hold its auth lock after the UI timeout.
+  authResult=await db.auth.getSession();
  }catch(authError){
   console.error("TEHNOCELL auth bootstrap failed:",authError);
   showTcAuthRecovery("Проверка сессии не завершилась. "+(authError?.message||"Проверьте подключение и повторите попытку."));
