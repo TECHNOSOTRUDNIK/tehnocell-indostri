@@ -1400,12 +1400,7 @@ button,a,[role="button"],input,select,textarea,label,[tabindex]{-webkit-tap-high
 const SUPABASE_URL="https://jvagiuiregvlrfooxdao.supabase.co";
 const SUPABASE_KEY="sb_publishable_BIv_yX4jprXgeEpauZyjtA_lr0Weo8X";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
- auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true},
- global:{fetch:(input,init={})=>{
-  const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),20000);
-  return window.fetch(input,{...init,signal:controller.signal}).finally(()=>clearTimeout(timer));
- }}
+ auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}
 });window.__tcPlatformDb=db;window.__tcPlatformBootPhase="client-ready";
 let currentUser=null, communities=[], memberships=new Set(), memberCounts=new Map(), currentCommentPost=null, communityFilter="all", activeChatId=null, activeChatName="", chatThreadLoadToken=0, currentPage="home", currentProfileId=null;
 
@@ -2079,7 +2074,7 @@ async function boot(){
  try{
   authResult=await Promise.race([
    db.auth.getSession(),
-   new Promise((_,reject)=>setTimeout(()=>reject(new Error("Авторизация не ответила за 18 секунд.")),18000))
+   new Promise((_,reject)=>setTimeout(()=>reject(new Error("Авторизация не ответила за 30 секунд.")),30000))
   ]);
  }catch(authError){
   console.error("TEHNOCELL auth bootstrap failed:",authError);
