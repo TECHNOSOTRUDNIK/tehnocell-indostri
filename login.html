@@ -87,7 +87,7 @@ const form = document.getElementById("loginForm");
 const button = document.getElementById("loginButton");
 const message = document.getElementById("message");
 const passwordInput = document.getElementById("password");
-let db = null, submitting = false;
+let db = null, submitting = false, authReadyPromise = Promise.resolve();
 function setStatus(text,error=false){
   message.className="status show"+(error?" error":"");
   message.textContent=text;
@@ -126,6 +126,7 @@ form.addEventListener("submit",async function(event){
   submitting=true;button.disabled=true;button.textContent="Подключаемся…";
   setStatus("Подключаем защищённое соединение…");
   try{
+    await authReadyPromise;
     await waitForSupabase();
     const client=makeClient();
     button.textContent="Проверяем данные…";
@@ -147,7 +148,7 @@ form.addEventListener("submit",async function(event){
     setStatus(msg,true);resetButton();
   }
 });
-(async()=>{
+authReadyPromise=(async()=>{
   try{
     await waitForSupabase();
     const client=makeClient();
