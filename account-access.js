@@ -46,6 +46,16 @@
     return el;
   }
 
+  async function boundedRequest(query, timeoutMs = 8000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await query.abortSignal(controller.signal);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async function run() {
     if (busy) return;
     // Reuse the platform's single Supabase client. A second client sharing
@@ -62,9 +72,9 @@
         document.documentElement.style.overflow = "";
         return;
       }
-      const { data: blocks, error } = await db.from("support_account_blocks")
+      const { data: blocks, error } = await boundedRequest(db.from("support_account_blocks")
         .select("id,reason,expires_at,blocked_at").eq("user_id", user.id)
-        .is("unblocked_at", null).order("blocked_at", { ascending: false }).limit(10);
+        .is("unblocked_at", null).order("blocked_at", { ascending: false }).limit(10));
       if (error) return;
       const now = Date.now();
       const block = (blocks || []).find(x => !x.expires_at || new Date(x.expires_at).getTime() > now);
@@ -102,8 +112,8 @@
       button.type = "submit";
       form.append(input, button);
       const footer = node("div", "tc-footer", "TEHNOCELL INDOSTRI · ДОСТУП К ОБЫЧНЫМ ФУНКЦИЯМ ВРЕМЕННО ЗАКРЫТ");
-      const { data: appeals } = await db.from("support_appeals").select("id,status,decision_reason")
-        .eq("block_id", block.id).eq("user_id", user.id).order("submitted_at", { ascending: false }).limit(5);
+      const { data: appeals } = await boundedRequest(db.from("support_appeals").select("id,status,decision_reason")
+        .eq("block_id", block.id).eq("user_id", user.id).order("submitted_at", { ascending: false }).limit(5));
       if ((appeals || []).some(a => a.status === "pending")) {
         status.textContent = "Обжалование уже отправлено и ожидает рассмотрения. Повторно отправлять его не нужно.";
         form.hidden = true;
@@ -117,7 +127,7 @@
         if (!input.value.trim()) return;
         button.disabled = true;
         button.textContent = "Отправляем…";
-        const result = await db.from("support_appeals").insert({ block_id: block.id, user_id: user.id, message: input.value.trim() });
+        const result = await boundedRequest(db.from("support_appeals").insert({ block_id: block.id, user_id: user.id, message: input.value.trim() }), 12000);
         button.disabled = false;
         button.textContent = "Отправить обжалование";
         status.textContent = result.error
@@ -135,7 +145,8 @@
     }
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run, { once: true });
-  else run();
-  setInterval(run, 30000);
+  const safeRun = () => run().catch(error => console.warn("[TEHNOCELL] Проверка статуса аккаунта не удалась:", error));
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", safeRun, { once: true });
+  else safeRun();
+  setInterval(safeRun, 30000);
 })();
