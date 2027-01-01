@@ -201,7 +201,7 @@ body {
     min-width: 0;
 }
 
-.profile-info h2 {
+.profile-info h2 { color: var(--text);
     font-size: 21px;
     margin-bottom: 7px;
 }
@@ -1640,14 +1640,35 @@ function setAvatar(initial, url = null) {
    ЗАГРУЗКА АККАУНТА
 ===================================== */
 
+async function tcAccountRequest(promise, timeoutMs, label) {
+    let timer;
+    try {
+      return await Promise.race([
+        promise,
+        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(label)), timeoutMs); })
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
 async function loadAccount() {
 
     const {
         data: { session },
         error
-    } = await db.auth.getSession();
+    } = await tcAccountRequest(
+        db.auth.getSession(),
+        15000,
+        "Проверка TEHNOCELL ID заняла слишком много времени. Обновите страницу и попробуйте ещё раз."
+    );
 
-    if (error || !session) {
+    if (error) {
+        showMessage("Не удалось проверить вход: " + error.message);
+        return;
+    }
+
+    if (!session) {
 
         location.href = "login.html";
         return;
@@ -1669,11 +1690,21 @@ async function loadAccount() {
 
     // Профильная таблица — основной источник актуальных имени и аватара.
     // Метаданные Auth остаются резервным вариантом для старых аккаунтов.
-    const { data: savedProfile } = await db
-        .from("profiles")
-        .select("display_name,bio,avatar_path,profile_banner_path,profile_theme,profile_music_url,profile_game,profile_status,selected_avatar_frame_id")
-        .eq("id", currentUser.id)
-        .maybeSingle();
+    let savedProfile = null;
+    try {
+        const profileResult = await tcAccountRequest(
+            db.from("profiles")
+                .select("display_name,bio,avatar_path,profile_banner_path,profile_theme,profile_music_url,profile_game,profile_status,selected_avatar_frame_id")
+                .eq("id", currentUser.id).maybeSingle(),
+            15000,
+            "Профиль загружается слишком долго. Попробуйте обновить страницу."
+        );
+        if (profileResult.error) throw profileResult.error;
+        savedProfile = profileResult.data;
+    } catch (profileError) {
+        console.error("[TEHNOCELL ID] Ошибка загрузки профиля:", profileError);
+        showMessage("Не удалось загрузить профиль: " + (profileError.message || "ошибка сети"));
+    }
 
     const displayName =
         savedProfile?.display_name ||
@@ -2267,7 +2298,7 @@ async function startAccount() {
 
 }
 
-startAccount();
+startAccount().catch(error => { console.error('[TEHNOCELL ID] Ошибка запуска аккаунта:', error); showMessage('Не удалось загрузить личный кабинет: ' + (error?.message || 'ошибка сети')); });
 
 
 /* TEHNOCELL SUPPORT */
