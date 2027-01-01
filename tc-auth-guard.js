@@ -55,10 +55,7 @@
     });
     try{
       const db=await getClient();
-      await Promise.race([
-        db.auth.signOut({scope:"local"}),
-        new Promise(resolve=>setTimeout(resolve,3500))
-      ]);
+      await db.auth.signOut({scope:"local"});
     }catch(error){
       console.warn("[TEHNOCELL ID] Завершение сессии:",error);
     }finally{
