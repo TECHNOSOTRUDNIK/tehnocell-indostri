@@ -3618,22 +3618,7 @@ input,textarea,select,[contenteditable="true"],[role="textbox"]{-webkit-touch-ca
 
 <script src="account-access.js?v=4"></script>
 
-<script>
-(async()=>{
- try{
-  if('serviceWorker' in navigator){
-   const registrations=await navigator.serviceWorker.getRegistrations();
-   for(const registration of registrations){
-    const workerUrl=registration.active?.scriptURL||registration.waiting?.scriptURL||registration.installing?.scriptURL||'';
-    if(workerUrl.endsWith('/sw.js')) await registration.unregister();
-   }
-  }
-  if('caches' in window){
-   for(const key of await caches.keys()) if(key.startsWith('tc-platform-')) await caches.delete(key);
-  }
- }catch(error){console.warn('Platform offline cache cleanup:',error);}
-})();
-</script>
+<!-- Service worker lifecycle is managed by sw.js; do not unregister it on every page load. -->
 
 <script>
 if ("serviceWorker" in navigator) {
