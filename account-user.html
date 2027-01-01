@@ -1354,8 +1354,10 @@ const AVATAR_BUCKET = "profile-avatars";
 
 const db = window.supabase.createClient(
     SUPABASE_URL,
-    SUPABASE_KEY
+    SUPABASE_KEY,
+    { auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true } }
 );
+window.__tcAccountDb = db;
 
 let currentUser = null;
 let currentBannerPath = null;
