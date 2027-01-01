@@ -1683,11 +1683,7 @@ async function loadAccount() {
     const {
         data: { session },
         error
-    } = await tcAccountRequest(
-        db.auth.getSession(),
-        15000,
-        "Проверка TEHNOCELL ID заняла слишком много времени. Обновите страницу и попробуйте ещё раз."
-    );
+    } = await db.auth.getSession();
 
     if (error) {
         showMessage("Не удалось проверить вход: " + error.message);
@@ -2449,10 +2445,7 @@ async function logout(event) {
     try {
         // Сначала локально завершаем сессию Auth. Не ждём Presence:
         // зависший realtime-канал не должен блокировать выход.
-        const result = await Promise.race([
-            db.auth.signOut({ scope: "local" }),
-            new Promise(resolve => setTimeout(() => resolve({ error: new Error("logout-timeout") }), 5000))
-        ]);
+        const result = await db.auth.signOut({ scope: "local" });
         if (result?.error) console.warn("[TEHNOCELL ID] Sign out:", result.error.message);
     } catch (error) {
         console.warn("[TEHNOCELL ID] Sign out failed:", error);
