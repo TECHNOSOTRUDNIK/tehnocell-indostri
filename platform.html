@@ -2069,6 +2069,21 @@ $("storyForm").addEventListener("submit",async e=>{
  btn.disabled=false;closeModal("storyCreateModal");$("storyForm").reset();await loadStories();showNotice("История опубликована на 24 часа.");switchPage("feed");
 });
 
+function showTcAuthRecovery(message){
+ const existing=document.getElementById("tcAuthRecovery");
+ if(existing)existing.remove();
+ const gate=document.createElement("section");
+ gate.id="tcAuthRecovery";
+ gate.style.cssText="position:fixed;inset:0;z-index:999999;background:#090909;color:#f5f5f5;display:grid;place-items:center;padding:24px;font:14px Inter,Arial,sans-serif;text-align:center";
+ const card=document.createElement("div");
+ card.style.cssText="width:min(100%,420px);padding:26px;border:1px solid #333;border-radius:20px;background:#141414";
+ card.innerHTML='<div style="font-size:10px;letter-spacing:2px;color:#999;font-weight:800">TEHNOCELL ID</div><h2 style="font-size:23px;margin:17px 0 9px">Не удалось восстановить вход</h2><p id="tcAuthRecoveryMessage" style="color:#aaa;line-height:1.6;margin:0 0 20px"></p><button id="tcAuthRetry" style="width:100%;padding:14px;border:0;border-radius:12px;background:#eee;color:#111;font-weight:800">Повторить подключение</button><button id="tcAuthLogin" style="width:100%;padding:13px;margin-top:9px;border:1px solid #444;border-radius:12px;background:#171717;color:#eee;font-weight:700">Вернуться ко входу</button>';
+ card.querySelector("#tcAuthRecoveryMessage").textContent=message||"Проверьте подключение к интернету. Сохранённые данные аккаунта не удалены.";
+ gate.appendChild(card);
+ document.body.appendChild(gate);
+ card.querySelector("#tcAuthRetry").onclick=()=>location.reload();
+ card.querySelector("#tcAuthLogin").onclick=()=>location.replace("login.html?next=platform");
+}
 async function boot(){
  let authResult;
  try{
@@ -2078,16 +2093,14 @@ async function boot(){
   ]);
  }catch(authError){
   console.error("TEHNOCELL auth bootstrap failed:",authError);
-  const gate=document.createElement("section");
-  gate.id="tcAuthRecovery";
-  gate.style.cssText="position:fixed;inset:0;z-index:999999;background:#090909;color:#f5f5f5;display:grid;place-items:center;padding:24px;font:14px Inter,Arial,sans-serif;text-align:center";
-  gate.innerHTML='<div style="width:min(100%,420px);padding:26px;border:1px solid #333;border-radius:20px;background:#141414"><div style="font-size:10px;letter-spacing:2px;color:#999;font-weight:800">TEHNOCELL ID</div><h2 style="font-size:23px;margin:17px 0 9px">Не удалось восстановить вход</h2><p style="color:#aaa;line-height:1.6;margin:0 0 20px">Проверьте подключение к интернету. Сохранённые данные аккаунта не удалены.</p><button id="tcAuthRetry" style="width:100%;padding:14px;border:0;border-radius:12px;background:#eee;color:#111;font-weight:800">Повторить подключение</button><button id="tcAuthLogin" style="width:100%;padding:13px;margin-top:9px;border:1px solid #444;border-radius:12px;background:#171717;color:#eee;font-weight:700">Вернуться ко входу</button></div>';
-  document.body.appendChild(gate);
-  document.getElementById("tcAuthRetry").onclick=()=>location.reload();
-  document.getElementById("tcAuthLogin").onclick=()=>location.replace("login.html?next=platform");
+  showTcAuthRecovery("Проверка сессии не завершилась. "+(authError?.message||"Проверьте подключение и повторите попытку."));
   return;
  }
- if(authResult.error){showNotice("Не удалось проверить сессию: "+(authResult.error.message||"ошибка авторизации"));return;}
+ if(authResult.error){
+  console.error("TEHNOCELL auth session error:",authResult.error);
+  showTcAuthRecovery("Не удалось проверить сессию: "+(authResult.error.message||"ошибка авторизации"));
+  return;
+ }
  currentUser=authResult.data?.session?.user||null;
  tcCurrentAccessToken=authResult.data.session?.access_token||"";
  if(currentUser)tcRegisterNativePushToken();
