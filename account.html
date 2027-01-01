@@ -204,7 +204,7 @@ body {
     min-width: 0;
 }
 
-.profile-info h2 {
+.profile-info h2 { color: var(--text);
     font-size: 21px;
     margin-bottom: 7px;
 }
@@ -1666,14 +1666,35 @@ function renderPublicProfilePreview(profile,user){
    ЗАГРУЗКА АККАУНТА
 ===================================== */
 
+async function tcAccountRequest(promise, timeoutMs, label) {
+    let timer;
+    try {
+      return await Promise.race([
+        promise,
+        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(label)), timeoutMs); })
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
 async function loadAccount() {
 
     const {
         data: { session },
         error
-    } = await db.auth.getSession();
+    } = await tcAccountRequest(
+        db.auth.getSession(),
+        15000,
+        "Проверка TEHNOCELL ID заняла слишком много времени. Обновите страницу и попробуйте ещё раз."
+    );
 
-    if (error || !session) {
+    if (error) {
+        showMessage("Не удалось проверить вход: " + error.message);
+        return;
+    }
+
+    if (!session) {
 
         location.href = "login.html";
         return;
@@ -1697,16 +1718,24 @@ async function loadAccount() {
 
     // Профильная таблица — основной источник актуальных имени и аватара.
     // Метаданные Auth остаются резервным вариантом для старых аккаунтов.
-    const { data: savedProfile, error: profileLoadError } = await db
-        .from("profiles")
-        .select("id,display_name,username,bio,status_text,avatar_path,profile_banner_path,profile_theme,profile_music_url,profile_sound_path,profile_sound_title,profile_sound_artist,profile_sound_cover_path,profile_sound_palette,profile_nickname_sticker,profile_nickname_sticker_type,profile_nickname_sticker_position,profile_game,profile_status,selected_avatar_frame_id,show_online,show_activity,created_at")
-        .eq("id", currentUser.id)
-        .maybeSingle();
-
+    let savedProfile = null;
+    let profileLoadError = null;
+    try {
+        const profileResult = await tcAccountRequest(
+            db.from("profiles")
+                .select("id,display_name,username,bio,status_text,avatar_path,profile_banner_path,profile_theme,profile_music_url,profile_sound_path,profile_sound_title,profile_sound_artist,profile_sound_cover_path,profile_sound_palette,profile_nickname_sticker,profile_nickname_sticker_type,profile_nickname_sticker_position,profile_game,profile_status,selected_avatar_frame_id,show_online,show_activity,created_at")
+                .eq("id", currentUser.id).maybeSingle(),
+            15000,
+            "Профиль загружается слишком долго. Основные данные аккаунта будут показаны без настроек профиля."
+        );
+        savedProfile = profileResult.data;
+        profileLoadError = profileResult.error;
+    } catch (loadError) {
+        profileLoadError = loadError;
+    }
     if (profileLoadError) {
         console.error("[TEHNOCELL ID] Не удалось загрузить профиль:", profileLoadError);
         showMessage("Не удалось загрузить настройки профиля: " + profileLoadError.message);
-        return;
     }
 
     let activeProfile = savedProfile;
@@ -2465,7 +2494,7 @@ async function startAccount() {
 
 }
 
-startAccount();
+startAccount().catch(error => { console.error('[TEHNOCELL ID] Ошибка запуска аккаунта:', error); showMessage('Не удалось загрузить личный кабинет: ' + (error?.message || 'ошибка сети')); });
 
 </script>
 
