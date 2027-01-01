@@ -5,21 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080808">
 <title>Вход — TEHNOCELL ID</title>
-<script>
-(function(){
-  function load(src,onerror){
-    const s=document.createElement("script");s.src=src;s.async=true;
-    s.onerror=onerror||function(){};
-    document.head.appendChild(s);
-  }
-  load("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",function(){
-    if(!window.supabase)load("https://unpkg.com/@supabase/supabase-js@2");
-  });
-  setTimeout(function(){
-    if(!window.supabase)load("https://unpkg.com/@supabase/supabase-js@2");
-  },5000);
-})();
-</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
+        onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2'"></script>
 <style>
 :root{color-scheme:dark;--w:#f5f5f5;--g:#929292;--line:#ffffff1b}
 *{box-sizing:border-box}
