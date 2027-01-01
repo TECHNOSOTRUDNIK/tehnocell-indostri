@@ -130,10 +130,18 @@ form.addEventListener("submit",async function(event){
     await waitForSupabase();
     const client=makeClient();
     button.textContent="Проверяем данные…";
-    const result=await Promise.race([
-      client.auth.signInWithPassword({email,password}),
-      new Promise((_,reject)=>setTimeout(()=>reject(new Error("Сервер авторизации не ответил за 25 секунд. Проверьте интернет и попробуйте ещё раз.")),25000))
-    ]);
+    // Do not race signInWithPassword against a timeout: Promise.race does not
+    // cancel the Supabase request and can leave the auth lock held after the UI
+    // reports a timeout. Keep the form locked until the real request settles.
+    const slowNotice=setTimeout(()=>{
+      if(submitting)setStatus("Сервер авторизации обрабатывает запрос. Пожалуйста, не отправляйте его повторно…");
+    },12000);
+    let result;
+    try{
+      result=await client.auth.signInWithPassword({email,password});
+    }finally{
+      clearTimeout(slowNotice);
+    }
     const {data,error}=result;
     if(error)throw new Error(/invalid login credentials/i.test(error.message)?"Неверная почта или пароль.":error.message||"Не удалось войти.");
     if(!data?.session||!data?.user)throw new Error("Сервер не подтвердил вход. Попробуйте ещё раз.");
@@ -152,10 +160,10 @@ authReadyPromise=(async()=>{
   try{
     await waitForSupabase();
     const client=makeClient();
-    const result=await Promise.race([
-      client.auth.getSession(),
-      new Promise((_,reject)=>setTimeout(()=>reject(new Error("Проверка сохранённой сессии заняла слишком много времени.")),12000))
-    ]);
+    // Let the SDK finish session initialization before any sign-in attempt.
+    // A timed-out Promise.race would leave the underlying getSession operation
+    // running and could block the next auth request on Supabase's auth lock.
+    const result=await client.auth.getSession();
     if(result.data?.session?.user)window.location.replace("platform.html");
   }catch(error){
     setStatus(error?.message||"Не удалось проверить сохранённый вход. Вы можете попробовать войти вручную.",true);
