@@ -1640,17 +1640,12 @@ function setAvatar(initial, url = null) {
    ЗАГРУЗКА АККАУНТА
 ===================================== */
 
-async function tcAccountRequest(promise, timeoutMs, label) {
-    let timer;
-    try {
-      return await Promise.race([
-        promise,
-        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(label)), timeoutMs); })
-      ]);
-    } finally {
-      clearTimeout(timer);
-    }
-  }
+// Do not race a live Supabase request against a UI timer.
+ // Promise.race reports a timeout but leaves the network request running,
+ // which can accumulate work and make later account loads appear stuck.
+async function tcAccountRequest(promise) {
+    return await promise;
+}
 
 async function loadAccount() {
 
@@ -1691,9 +1686,7 @@ async function loadAccount() {
         const profileResult = await tcAccountRequest(
             db.from("profiles")
                 .select("display_name,bio,avatar_path,profile_banner_path,profile_theme,profile_music_url,profile_game,profile_status,selected_avatar_frame_id")
-                .eq("id", currentUser.id).maybeSingle(),
-            15000,
-            "Профиль загружается слишком долго. Попробуйте обновить страницу."
+                .eq("id", currentUser.id).maybeSingle()
         );
         if (profileResult.error) throw profileResult.error;
         savedProfile = profileResult.data;
