@@ -50,7 +50,7 @@
     if (busy) return;
     // Reuse the platform's single Supabase client. A second client sharing
     // the same persisted refresh token can race token rotation.
-    if (!db) db = window.__tcPlatformDb || null;
+    if (!db) db = window.__tcPlatformDb || window.__tcAccountDb || null;
     if (!db) return;
     busy = true;
     try {
