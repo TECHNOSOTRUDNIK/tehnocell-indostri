@@ -1451,7 +1451,7 @@ function isOnline(id){return onlineUsers.has(id);}
 function onlineBadge(id){return isOnline(id)?'<span class="online-dot" title="Сейчас в сети" aria-label="В сети"></span>':"";}
 function renderHomeOnline(){const people=[...onlineUsers.values()].filter(p=>p.userId!==currentUser?.id);$("homeOnlineCount").textContent=people.length+" В СЕТИ";$("homeOnlinePeople").innerHTML=people.length?people.slice(0,12).map(p=>'<button class="home-online-person" data-profile="'+escapeHtml(p.userId)+'"><span class="home-online-avatar'+(p.selectedAvatarFrameId?' tc-avatar-vice-city':'')+'">'+avatarMarkup(p.displayName||"Участник",p.avatarPath)+'<i class="home-online-status-dot" aria-hidden="true"></i></span><span>'+escapeHtml(p.displayName||"Участник")+'</span></button>').join(""):'<div class="home-online-placeholder">Пока вы здесь одни. Когда другие участники откроют TEHNOCELL, они появятся здесь.</div>';}
 function applyOnlineAvatarFrames(){document.querySelectorAll("#homeOnlinePeople [data-profile]").forEach(el=>{const p=onlineUsers.get(el.dataset.profile);el.querySelector(".home-online-avatar")?.classList.toggle("tc-avatar-vice-city",!!p?.selectedAvatarFrameId);});}
-async function startPresence(profile){if(onlineChannel||!currentUser)return;onlineChannel=db.channel("tehnocell-online-v1");onlineChannel.on("presence",{event:"sync"},()=>{const state=onlineChannel.presenceState();onlineUsers.clear();Object.values(state).flat().forEach(p=>{if(p.userId&&p.showOnline!==false)onlineUsers.set(p.userId,p);});renderHomeOnline();applyOnlineAvatarFrames();clearTimeout(presenceRefreshTimer);presenceRefreshTimer=setTimeout(()=>{loadSocial();if(currentPage==="messages"){loadConversations();if(activeChatId)$("chatPresence").textContent=isOnline(activeChatId)?"В сети":"Личная переписка";}if($("globalSearchResults")&&!$("globalSearchResults").hidden)loadPeopleSearch();},180);}).subscribe(async status=>{if(status==="SUBSCRIBED"){if(profile?.show_online===false){await onlineChannel.untrack();return;}await onlineChannel.track({userId:currentUser.id,displayName:profile?.display_name||"Участник",avatarPath:profile?.avatar_path||null,selectedAvatarFrameId:profile?.selected_avatar_frame_id||null,showOnline:true,showActivity:profile?.show_activity!==false,onlineAt:new Date().toISOString()});}});}
+async function startPresence(profile){if(onlineChannel||!currentUser)return;onlineChannel=db.channel("tehnocell-online-v1");onlineChannel.on("presence",{event:"sync"},()=>{const state=onlineChannel.presenceState();onlineUsers.clear();Object.values(state).flat().forEach(p=>{if(p.userId&&p.showOnline!==false)onlineUsers.set(p.userId,p);});renderHomeOnline();applyOnlineAvatarFrames();clearTimeout(presenceRefreshTimer);presenceRefreshTimer=setTimeout(()=>{if(currentPage==="profile")loadSocial();if(currentPage==="messages"){loadConversations();if(activeChatId)$("chatPresence").textContent=isOnline(activeChatId)?"В сети":"Личная переписка";}if($("globalSearchResults")&&!$("globalSearchResults").hidden)loadPeopleSearch();},900);}).subscribe(async status=>{if(status==="SUBSCRIBED"){if(profile?.show_online===false){await onlineChannel.untrack();return;}await onlineChannel.track({userId:currentUser.id,displayName:profile?.display_name||"Участник",avatarPath:profile?.avatar_path||null,selectedAvatarFrameId:profile?.selected_avatar_frame_id||null,showOnline:true,showActivity:profile?.show_activity!==false,onlineAt:new Date().toISOString()});}});}
 function renderHomeSound(profile){const box=$("homeSoundCard");if(!profile?.profile_sound_path){box.innerHTML='<div class="home-card-kicker">TEHNOCELL IDENTITY SOUND</div><div class="home-sound-empty"><div class="home-sound-note">♫</div><div><strong>Ваша музыка — часть профиля</strong><p>Добавьте композицию в TEHNOCELL ID, и она появится здесь.</p><a href="account.html" id="homeSoundLink" class="panel-link">Настроить музыку ↗</a></div></div>';return;}const audio=db.storage.from("profile-avatars").getPublicUrl(profile.profile_sound_path).data.publicUrl;const cover=profile.profile_sound_cover_path?db.storage.from("profile-avatars").getPublicUrl(profile.profile_sound_cover_path).data.publicUrl:null;box.innerHTML='<div class="home-card-kicker">TEHNOCELL IDENTITY SOUND</div><div class="home-sound-playing">'+(cover?'<img src="'+escapeHtml(cover)+'" alt="Обложка композиции">':'<div class="home-sound-cover-fallback">♫</div>')+'<div class="home-sound-track"><strong>'+escapeHtml(profile.profile_sound_title||"Без названия")+'</strong><span>'+escapeHtml(profile.profile_sound_artist||"Неизвестный исполнитель")+'</span></div><audio controls preload="metadata" src="'+escapeHtml(audio)+'">Ваш браузер не поддерживает аудио.</audio></div><div class="home-sound-tagline">ВАША КОМПОЗИЦИЯ · ВОСПРОИЗВЕДЕНИЕ ПО НАЖАТИЮ</div>';}
 function switchPage(name){if(name!=="person"){if(window.__tcGamePresenceChannel){db.removeChannel(window.__tcGamePresenceChannel);window.__tcGamePresenceChannel=null;}clearInterval(window.__tcGamePresenceTimer);window.__tcGamePresenceTimer=null;}currentPage=name;document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+name));document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("active",x.dataset.page===name));if(name==="feed"){loadFeed();loadStories();}if(name==="communities")renderCommunities();if(name==="notifications")loadNotifications();if(name==="profile")loadSocial();if(name==="messages")loadConversations();history.replaceState(null,"","#"+name);window.scrollTo({top:0,behavior:"smooth"});}
 document.querySelectorAll("[data-page]").forEach(el=>el.addEventListener("click",e=>{e.preventDefault();switchPage(el.dataset.page);}));
@@ -2116,35 +2116,30 @@ async function boot(){
  $("mainAvatar").innerHTML=avatarMarkup(fallbackName,fallbackAvatar);
  $("composerAvatar").innerHTML=avatarMarkup(fallbackName,fallbackAvatar);
  $("homeAccountLink").href=account;$("accountLink").href=account;$("profileManage").href=account;$("profileManage2").href=account;
- let profile=null;
- try{
-  const result=await Promise.race([
-   db.from("profiles").select("display_name,avatar_path,profile_sound_path,profile_sound_title,profile_sound_artist,profile_sound_cover_path,selected_avatar_frame_id,show_online,show_activity").eq("id",currentUser.id).maybeSingle(),
-   new Promise(resolve=>setTimeout(()=>resolve({data:null,error:{message:"Профиль загружается слишком долго."},timedOut:true}),10000))
-  ]);
-  if(!result.timedOut&&!result.error)profile=result.data;
-  else showNotice("Аккаунт открыт, но профиль пока не загрузился. Остальные разделы продолжают загружаться.");
- }catch(error){showNotice("Не удалось загрузить профиль: "+(error?.message||"ошибка сети"));}
- const name=profile?.display_name||fallbackName,path=profile?.avatar_path||fallbackAvatar;
- $("greetingName").textContent=name;$("sideName").innerHTML=escapeHtml(name)+verifiedBadge(currentUser.id);$("profileName").innerHTML=escapeHtml(name)+verifiedBadge(currentUser.id);
- $("sideAvatar").innerHTML=avatarMarkup(name,path);$("mainAvatar").innerHTML=avatarMarkup(name,path);$("composerAvatar").innerHTML=avatarMarkup(name,path);["sideAvatar","mainAvatar","composerAvatar"].forEach(id=>$(id).classList.toggle("tc-avatar-vice-city",!!profile?.selected_avatar_frame_id));
- try{renderHomeSound(profile);}catch(soundError){console.warn("[TEHNOCELL] Не удалось отобразить музыку профиля:",soundError);}
- // Keep the first screen responsive: load essential home data in a small batch,
- // then fetch social and story data in a second batch. A slow secondary section
- // must never hold the whole Platform boot sequence open.
- const reportTcLoad=(label,result)=>{
-  if(result.status==="rejected"){
-   console.warn("[TEHNOCELL] Не удалось загрузить раздел "+label+":",result.reason);
-   showNotice("Не удалось загрузить раздел «"+label+"». Остальные разделы продолжают работать.");
-  }
- };
- const coreLoads=Promise.allSettled([loadCommunities(),loadHomeCounts()]);
- coreLoads.then(results=>results.forEach((result,index)=>reportTcLoad(["сообщества","счётчики"][index],result)));
- const socialLoads=coreLoads.then(()=>Promise.allSettled([loadSocial(),loadStories()]));
- socialLoads.then(results=>results.forEach((result,index)=>reportTcLoad(["друзья","истории"][index],result)));
- // Presence and realtime are independent from the content loaders.
- startPresence(profile);startMessengerRealtime();startNotificationsRealtime();
- if(tcPendingPushOpen)tcOpenChatFromPush();
+ // Start independent platform sections together. A slow profile/community
+  // request must not prevent the feed, friends, stories or notifications loading.
+  const startupJobs=["сообщества","счётчики","друзья","истории"];
+  const startupLoads=Promise.allSettled([loadCommunities(),loadHomeCounts(),loadSocial(),loadStories()]);
+  startupLoads.then(results=>results.forEach((result,index)=>{
+   if(result.status==="rejected"){
+    console.warn("[TEHNOCELL] Не удалось загрузить раздел "+startupJobs[index]+":",result.reason);
+    showNotice("Не удалось загрузить раздел «"+startupJobs[index]+"». Остальные разделы продолжают работать.");
+   }
+  }));
+  startMessengerRealtime();startNotificationsRealtime();
+  let profile=null;
+  try{
+   const result=await db.from("profiles").select("display_name,avatar_path,profile_sound_path,profile_sound_title,profile_sound_artist,profile_sound_cover_path,selected_avatar_frame_id,show_online,show_activity").eq("id",currentUser.id).maybeSingle();
+   if(!result.error)profile=result.data;
+   else showNotice("Аккаунт открыт, но профиль пока не загрузился: "+result.error.message);
+  }catch(error){showNotice("Не удалось загрузить профиль: "+(error?.message||"ошибка сети"));}
+  const name=profile?.display_name||fallbackName,path=profile?.avatar_path||fallbackAvatar;
+  $("greetingName").textContent=name;$("sideName").innerHTML=escapeHtml(name)+verifiedBadge(currentUser.id);$("profileName").innerHTML=escapeHtml(name)+verifiedBadge(currentUser.id);
+  $("sideAvatar").innerHTML=avatarMarkup(name,path);$("mainAvatar").innerHTML=avatarMarkup(name,path);$("composerAvatar").innerHTML=avatarMarkup(name,path);["sideAvatar","mainAvatar","composerAvatar"].forEach(id=>$(id).classList.toggle("tc-avatar-vice-city",!!profile?.selected_avatar_frame_id));
+  try{renderHomeSound(profile);}catch(soundError){console.warn("[TEHNOCELL] Не удалось отобразить музыку профиля:",soundError);}
+  startPresence(profile);
+  const socialLoads=startupLoads;
+  if(tcPendingPushOpen)tcOpenChatFromPush();
  const directProfileId=new URLSearchParams(location.search).get("profile");
  const momentId=new URLSearchParams(location.search).get("moment");
  if(directProfileId){await openPersonProfile(directProfileId);}
