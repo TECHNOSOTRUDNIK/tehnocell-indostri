@@ -1643,8 +1643,14 @@ function setAvatar(initial, url = null) {
 // Do not race a live Supabase request against a UI timer.
  // Promise.race reports a timeout but leaves the network request running,
  // which can accumulate work and make later account loads appear stuck.
-async function tcAccountRequest(promise) {
-    return await promise;
+async function tcAccountRequest(query, timeoutMs = 10000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+        return await query.abortSignal(controller.signal);
+    } finally {
+        clearTimeout(timer);
+    }
 }
 
 async function loadAccount() {
