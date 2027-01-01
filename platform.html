@@ -2148,7 +2148,7 @@ async function boot(){
  const directProfileId=new URLSearchParams(location.search).get("profile");
  const momentId=new URLSearchParams(location.search).get("moment");
  if(directProfileId){await openPersonProfile(directProfileId);}
- else if(momentId){const target=storyRows.find(x=>x.id===momentId);if(target){switchPage("feed");await openStoryGroup(target.user_id,target.id);}else showNotice("Эта история уже недоступна или у вас нет к ней доступа.");}
+ else if(momentId){await socialLoads;const target=storyRows.find(x=>x.id===momentId);if(target){switchPage("feed");await openStoryGroup(target.user_id,target.id);}else showNotice("Эта история уже недоступна или у вас нет к ней доступа.");}
  else{const hash=location.hash.replace("#","");if(hash==="person")switchPage("home");else if(["home","feed","communities","messages","notifications","profile"].includes(hash))switchPage(hash);}
 }
 async function loadCommunities(){
